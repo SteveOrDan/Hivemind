@@ -1,9 +1,11 @@
 using Console;
 using Console.Database;
 using Console.Output;
+using Input;
 using TMPro;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Chat
@@ -25,9 +27,6 @@ namespace Chat
         [Header("Commands DB")]
         [SerializeField] private CommandDatabaseScrObj database;
 
-        [Header("Settings")]
-        [SerializeField] private KeyCode toggleKey = KeyCode.Alpha0;
-
         [Header("Output Colors")]
         [SerializeField] private Color colorInput = new(0.8f, 0.8f, 0.8f);
         [SerializeField] private Color colorInfo = Color.white;
@@ -36,58 +35,63 @@ namespace Chat
         [SerializeField] private Color colorSystem = new(0.6f, 0.8f, 1f);
         
         private ConsoleController _controller;
-        private bool _isOpen;
+
+        private PlayerInputActions.ChatActions _chatInput; 
+        private PlayerInputActions.DefaultActions _defaultInput; 
         
         private void Awake()
         {
             _controller = new ConsoleController(database);
-            _controller.OnOutput.AddListener(OnConsoleOutput);
-            _controller.OnClear.AddListener(ClearFeed);
 
             chatNetworkManager.OnMessageReceived.AddListener(AppendRaw);
             
             chatRoot.SetActive(false);
         }
         
+        private void OnEnable()
+        {
+            _chatInput = InputManager.Instance.Chat;
+            _defaultInput = InputManager.Instance.Default;
+            
+            _chatInput.SubmitMessage.performed += HandleSubmit;
+            _chatInput.CloseChat.performed += CloseChat;
+            _chatInput.HistoryUp.performed += OnHistoryUp;
+            _chatInput.HistoryDown.performed += OnHistoryDown;
+            
+            _defaultInput.OpenChat.performed += OpenChat;
+            
+            // Subscribe to console events
+            _controller.OnOutput.AddListener(OnConsoleOutput);
+            _controller.OnClear.AddListener(ClearFeed);
+        }
+
         private void OnDisable()
         {
+            _chatInput.SubmitMessage.performed -= HandleSubmit;
+            _chatInput.CloseChat.performed -= CloseChat;
+            _chatInput.HistoryUp.performed -= OnHistoryUp;
+            _chatInput.HistoryDown.performed -= OnHistoryDown;
+            
+            _defaultInput.OpenChat.performed -= OpenChat;
+            
+            // Unsubscribe from console events
             _controller.OnOutput.RemoveListener(OnConsoleOutput);
             _controller.OnClear.RemoveListener(ClearFeed);
         }
-
-        private void Update()
+        
+        private void OnHistoryUp(InputAction.CallbackContext ctx)
         {
-            if (Input.GetKeyDown(toggleKey))
-            {
-                Toggle();
-                return;
-            }
-            
-            if (!_isOpen)
-            {
-                return;
-            }
-            
-            if (Input.GetKeyDown(KeyCode.Return))
-            {
-                HandleSubmit();
-                return;
-            }
-
-            // History navigation
-            if (Input.GetKeyDown(KeyCode.UpArrow))
-            {
-                chatInputField.text = _controller.History.NavigateUp();
-                MoveCaretToEnd();
-            }
-            else if (Input.GetKeyDown(KeyCode.DownArrow))
-            {
-                chatInputField.text = _controller.History.NavigateDown();
-                MoveCaretToEnd();
-            }
+            chatInputField.text = _controller.History.NavigateUp();
+            MoveCaretToEnd();
         }
         
-        private void HandleSubmit()
+        private void OnHistoryDown(InputAction.CallbackContext ctx)
+        {
+            chatInputField.text = _controller.History.NavigateDown();
+            MoveCaretToEnd();
+        }
+        
+        private void HandleSubmit(InputAction.CallbackContext ctx)
         {
             var input = chatInputField.text;
 
@@ -156,16 +160,23 @@ namespace Chat
         // Helpers
         // ==========================================================
 
-        private void Toggle()
+        private void OpenChat(InputAction.CallbackContext ctx)
         {
-            _isOpen = !_isOpen;
-            chatRoot.SetActive(_isOpen);
+            chatRoot.SetActive(true);
 
-            if (_isOpen)
-            {
-                chatInputField.ActivateInputField();
-                chatInputField.Select();
-            }
+            chatInputField.ActivateInputField();
+            chatInputField.Select();
+            
+            InputManager.Instance.Default.Disable();
+            InputManager.Instance.Chat.Enable();
+        }
+
+        private void CloseChat(InputAction.CallbackContext ctx)
+        {
+            chatRoot.SetActive(false);
+            
+            InputManager.Instance.Default.Enable();
+            InputManager.Instance.Chat.Disable();
         }
 
         private void MoveCaretToEnd()
@@ -186,22 +197,5 @@ namespace Chat
             ConsoleOutputType.System => colorSystem,
             _ => colorInfo
         };
-        
-        // ==========================================================
-        // Autocomplete Logic
-        // ==========================================================
-        
-        public void OnInputChanged()
-        {
-            // TODO: Fix for autocomplete, when writing something check for possible completions
-            
-            // var value = inputField.text;
-            //
-            // if (string.IsNullOrEmpty(value))
-            // {
-            //     HideAutocomplete();
-            //     return;
-            // }
-        }
     }
 }

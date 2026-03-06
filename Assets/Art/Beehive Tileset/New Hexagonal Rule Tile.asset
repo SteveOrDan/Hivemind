@@ -132,7 +132,7 @@ MonoBehaviour:
     m_RuleTransform: 1
   - m_Id: 6
     m_Sprites:
-    - {fileID: -89042179811504793, guid: 333ba009743ac0e49b65caf5ebdcc3c9, type: 3}
+    - {fileID: -2538624922941692489, guid: 333ba009743ac0e49b65caf5ebdcc3c9, type: 3}
     m_GameObject: {fileID: 0}
     m_MinAnimationSpeed: 1
     m_MaxAnimationSpeed: 1
