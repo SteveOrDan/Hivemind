@@ -67,8 +67,10 @@ namespace Building
         // ─────────────────────────────────────────────────────────────────
 
         [Header("References")]
-        [SerializeField] private Grid     _grid;
+        [SerializeField] private Grid _grid;
         [SerializeField] private RuleTile _hexRuleTile;
+        [Tooltip("Tilemaps whose cells can never be deleted. Assign in the Inspector.")]
+        [SerializeField] private List<Tilemap> _lockedTilemaps = new();
 
         [Header("Colors")]
         [Tooltip("Tint for cells being painted (pending build).")]
@@ -98,6 +100,7 @@ namespace Building
         private readonly HashSet<Vector3Int>             _paintFrontier        = new();
         private readonly HashSet<Vector3Int>             _pendingCells         = new();
         private readonly HashSet<Vector3Int>             _pendingDeletions     = new();
+        private readonly HashSet<Vector3Int>             _lockedCells          = new();
 
         // Union-Find for the confirmed hive — tracks connectivity efficiently
         private readonly UnionFind _hiveUF = new();
@@ -161,6 +164,12 @@ namespace Building
                     _cellToTilemap[cell] = tm;
                 }
             }
+
+            // Populate locked cells from the Inspector-assigned tilemaps
+            foreach (Tilemap tm in _lockedTilemaps)
+                foreach (Vector3Int cell in tm.cellBounds.allPositionsWithin)
+                    if (tm.HasTile(cell))
+                        _lockedCells.Add(cell);
 
             // Build global frontier
             foreach (Vector3Int cell in _occupiedCells)
@@ -356,6 +365,7 @@ namespace Building
 
             // Case B: mark a confirmed cell for deletion
             if (!_occupiedCells.Contains(cellPos))   return;
+            if (_lockedCells.Contains(cellPos))       return;
             if (_pendingDeletions.Contains(cellPos))  return;
             if (cellPos == _lastHoveredCell)          return;
             _lastHoveredCell = cellPos;

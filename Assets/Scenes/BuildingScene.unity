@@ -465,6 +465,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildingSystem
   _grid: {fileID: 1566417828}
   _hexRuleTile: {fileID: 11400000, guid: c73438cacd1005042a94ab756672bca9, type: 2}
+  _lockedTilemaps:
+  - {fileID: 173223775}
   _previewColor: {r: 1, g: 1, b: 0, a: 0.5}
   _deletionColor: {r: 1, g: 0, b: 0, a: 0.5}
   _availableColor: {r: 0, g: 0, b: 0, a: 0.35}
