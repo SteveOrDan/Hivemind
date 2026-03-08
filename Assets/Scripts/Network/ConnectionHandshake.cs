@@ -1,4 +1,5 @@
-﻿using Unity.Collections;
+﻿using System.Collections.Generic;
+using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Events;
@@ -27,7 +28,12 @@ namespace Network
 
         // CLIENT only - fires when the host rejects this client
         [HideInInspector] public UnityEvent onJoinRejected;
-
+        
+        private readonly HashSet<ulong> _acceptedClients = new();
+        
+        public IReadOnlyList<ulong> AcceptedClients => new List<ulong>(_acceptedClients);
+        public bool IsClientAccepted(ulong clientId) => _acceptedClients.Contains(clientId);
+        
         private void Awake()
         {
             if (gameLobby == null)
@@ -60,8 +66,6 @@ namespace Network
         private void SubscribeToConnectionEvents()
         {
             if (NetworkManager.Singleton == null) return;
-            
-            Debug.Log("[Handshake] Subscribing to connection events.");
 
             // Check for exiting subscriptions to the event to avoid duplicate calls to the handler
             NetworkManager.Singleton.OnConnectionEvent -= OnConnectionEvent;
@@ -97,6 +101,7 @@ namespace Network
         {
             if (NetworkManager.Singleton.IsHost)
             {
+                _acceptedClients.Add(NetworkManager.Singleton.LocalClientId);
                 RegisterHostHandlers();
                 Debug.Log($"[Handshake] Client {clientId} connected, waiting for RequestJoin.");
             }
@@ -107,9 +112,11 @@ namespace Network
             }
         }
 
-        // TODO: Check because it doesn't make sense
+        // TODO: Check because it doesn't make any sense
         private void OnClientDisconnected(ulong clientId)
         {
+            _acceptedClients.Remove(clientId);
+            
             if (!NetworkManager.Singleton.IsHost &&
                 clientId == NetworkManager.ServerClientId)
             {
@@ -184,6 +191,8 @@ namespace Network
         public void AcceptClient(ulong clientId)
         {
             if (!NetworkManager.Singleton.IsHost) return;
+            
+            _acceptedClients.Add(clientId);
 
             var writer = new FastBufferWriter(0, Allocator.Temp);
             using (writer)

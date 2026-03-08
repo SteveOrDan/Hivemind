@@ -2,6 +2,13 @@ using UnityEngine;
 
 namespace Input
 {
+    public enum InputContext
+    {
+        Game,
+        Chat,
+        MainMenu
+    }
+    
     public class InputManager : MonoBehaviour
     {
         private static InputManager _instance;
@@ -17,9 +24,16 @@ namespace Input
         
         private PlayerInputActions _actions;
 
-        public PlayerInputActions.DefaultActions Default => _actions.Default;
+        public PlayerInputActions.GameActions Game => _actions.Game;
         public PlayerInputActions.ChatActions Chat => _actions.Chat;
+        public PlayerInputActions.MainMenuActions MainMenu => _actions.MainMenu;
 
+        // Keep Serialized for debugging purposes
+        [SerializeField] private InputContext _currentContext;
+        public InputContext CurrentContext => _currentContext;
+        
+        [SerializeField] private InputContext initialContext;
+        
         private void Awake()
         {
             if (_instance != null && _instance != this)
@@ -32,22 +46,37 @@ namespace Input
             DontDestroyOnLoad(gameObject);
             
             _actions = new PlayerInputActions();
-            _actions.Default.Enable();
-            _actions.Chat.Disable();
+            SwitchContext(initialContext);
         }
         
-        public void SwitchToChat()
+        public void SwitchContext(InputContext newContext)
         {
-            _actions.Default.Disable();
-            _actions.Chat.Enable();
-        }
-
-        public void SwitchToDefault()
-        {
+            _actions.Game.Disable();
             _actions.Chat.Disable();
-            _actions.Default.Enable();
+            _actions.MainMenu.Disable();
+
+            switch (newContext)
+            {
+                case InputContext.Game:
+                    _actions.Game.Enable();
+                    break;
+                
+                case InputContext.Chat:
+                    _actions.Chat.Enable();
+                    break;
+                
+                case InputContext.MainMenu:
+                    _actions.MainMenu.Enable();
+                    break;
+                
+                default:
+                    Debug.LogError($"[InputManager] Unhandled context {newContext}");
+                    break;
+            }
+
+            _currentContext = newContext;
         }
 
-        private void OnDestroy() => _actions.Dispose();
+        private void OnDestroy() => _actions?.Dispose();
     }
 }

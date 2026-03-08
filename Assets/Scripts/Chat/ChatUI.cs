@@ -37,7 +37,7 @@ namespace Chat
         private ConsoleController _controller;
 
         private PlayerInputActions.ChatActions _chatInput; 
-        private PlayerInputActions.DefaultActions _defaultInput; 
+        private PlayerInputActions.GameActions _defaultInput; 
         
         private void Awake()
         {
@@ -51,7 +51,7 @@ namespace Chat
         private void OnEnable()
         {
             _chatInput = InputManager.Instance.Chat;
-            _defaultInput = InputManager.Instance.Default;
+            _defaultInput = InputManager.Instance.Game;
             
             _chatInput.SubmitMessage.performed += HandleSubmit;
             _chatInput.CloseChat.performed += CloseChat;
@@ -155,10 +155,6 @@ namespace Chat
                 Destroy(child.gameObject);
             }
         }
-        
-        // ==========================================================
-        // Helpers
-        // ==========================================================
 
         private void OpenChat(InputAction.CallbackContext ctx)
         {
@@ -167,16 +163,14 @@ namespace Chat
             chatInputField.ActivateInputField();
             chatInputField.Select();
             
-            InputManager.Instance.Default.Disable();
-            InputManager.Instance.Chat.Enable();
+            InputManager.Instance.SwitchContext(InputContext.Chat);
         }
 
         private void CloseChat(InputAction.CallbackContext ctx)
         {
             chatRoot.SetActive(false);
             
-            InputManager.Instance.Default.Enable();
-            InputManager.Instance.Chat.Disable();
+            InputManager.Instance.SwitchContext(InputContext.Game);
         }
 
         private void MoveCaretToEnd()

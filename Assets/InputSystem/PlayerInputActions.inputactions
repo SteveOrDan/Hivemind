@@ -3,7 +3,7 @@
     "name": "PlayerInputActions",
     "maps": [
         {
-            "name": "Default",
+            "name": "Game",
             "id": "0d5639c3-c73e-4de2-8486-6fbbfe692c81",
             "actions": [
                 {
@@ -113,6 +113,45 @@
                     "processors": "",
                     "groups": "",
                     "action": "HistoryDown",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                }
+            ]
+        },
+        {
+            "name": "MainMenu",
+            "id": "df33717a-d88d-407c-85d8-a603b0b25497",
+            "actions": [
+                {
+                    "name": "Back",
+                    "type": "Button",
+                    "id": "231fb942-e396-4877-90c2-8ff83fcdf8ea",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                }
+            ],
+            "bindings": [
+                {
+                    "name": "",
+                    "id": "a0557c03-974a-4ac6-be8c-9495701c2c43",
+                    "path": "",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Back",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "6b0b3be9-56a5-452e-a3b7-685a8459065c",
+                    "path": "<Keyboard>/escape",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Back",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

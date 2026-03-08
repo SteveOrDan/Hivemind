@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71ef17b9b4604a909b6b7dc70dc6e210, type: 3}
+  m_Name: LoadingTipsData
+  m_EditorClassIdentifier: Assembly-CSharp::UI.LoadingScreen.LoadingTipsData
+  tips:
+  - <b>To <i>bee</i> or not to <i>bee</i>, that is the question.</b>
+  - Bees never sleep on the job. Unlike your CPU right now.
+  - Your hive is being carefully assembled, one hexagon at a time. Precision is key
+    - ask any bee.
+  - <b>Fun fact:</b> A bee visits up to 5000 flowers a day. Your hive probably has
+    fewer cells than that. Hopefully.
+  - Somewhere, a real bee is working harder than both of us right now.
