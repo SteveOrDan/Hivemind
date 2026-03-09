@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Input;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
@@ -8,21 +9,22 @@ namespace Building
     /// <summary>
     /// Manages hex-grid room placement.
     ///
-    /// Controls (Build Mode only):
-    ///   B       - toggle Build Mode
-    ///   LMB     - paint cells / undo a pending deletion
-    ///   RMB     - mark confirmed cells for deletion / erase pending cells
-    ///   Enter   - confirm all pending builds and deletions
-    ///   Escape  - cancel everything
+    /// Controls — bound in the Building action map (toggled from Game map):
+    ///   B (Game)  - toggle Build Mode on/off
+    ///   LMB       - paint cells / undo a pending deletion
+    ///   RMB       - mark confirmed cells for deletion / erase pending cells
+    ///   Enter     - confirm all pending builds and deletions
+    ///   Escape    - cancel everything and return to Game context
     ///
     /// Grid setup: flat-top hexagons, Cell Swizzle = YXZ.
     ///   cell.x = visual row, cell.y = visual column
     ///
-    /// Dependencies: HexGrid, MouseInput, TilemapFactory, UnionFind
+    /// Dependencies: HexGrid, MouseInput, TilemapFactory, UnionFind, InputManager
     /// </summary>
     public class BuildingSystem : MonoBehaviour
     {
-        // Public API consumed by FurnitureSystem
+        // ─── Public API ────────────────────────────────────────────────────
+
         public bool IsBuildMode => _buildMode;
         public HashSet<Vector3Int> OccupiedCells => _occupiedCells;
 
@@ -33,6 +35,8 @@ namespace Building
         public Tilemap GetCellRoom(Vector3Int cell) =>
             _cellToTilemap.TryGetValue(cell, out var tm) ? tm : null;
 
+        // ─── Inspector ─────────────────────────────────────────────────────
+
         [Header("References")]
         [SerializeField] private Grid grid;
         [SerializeField] private RuleTile hexRuleTile;
@@ -40,34 +44,42 @@ namespace Building
         [SerializeField] private List<Tilemap> lockedTilemaps = new();
 
         [Header("Colors")]
-        [SerializeField] private Color previewColor   = new Color(1f, 1f, 0f, 0.5f);
-        [SerializeField] private Color deletionColor  = new Color(1f, 0f, 0f, 0.5f);
+        [SerializeField] private Color previewColor = new Color(1f, 1f, 0f, 0.5f);
+        [SerializeField] private Color deletionColor = new Color(1f, 0f, 0f, 0.5f);
         [SerializeField] private Color availableColor = new Color(0f, 0f, 0f, 0.35f);
 
-        // Tilemaps used ONLY for rendering, never for logic
+        // ─── Rendering ─────────────────────────────────────────────────────
+
         private Tilemap _previewTilemap;
         private Tilemap _deletionTilemap;
         private Tilemap _availableTilemap;
         private readonly List<Tilemap> _placedTilemaps = new();
 
-        // Hive state
-        private readonly HashSet<Vector3Int> _occupiedCells        = new();
-        private readonly HashSet<Vector3Int> _lockedCells          = new();
-        private readonly HashSet<Vector3Int> _availableCells       = new();
-        private readonly HashSet<Vector3Int> _removedFromAvailable = new();
-        private readonly HashSet<Vector3Int> _paintFrontier        = new();
-        private readonly HashSet<Vector3Int> _pendingCells         = new();
-        private readonly HashSet<Vector3Int> _pendingDeletions     = new();
-        private readonly Dictionary<Vector3Int, Tilemap> _cellToTilemap = new();
-        private readonly UnionFind _hiveUf = new();
+        // ─── Hive state ────────────────────────────────────────────────────
 
-        // Input state
+        private readonly HashSet<Vector3Int> _occupiedCells = new();
+        private readonly HashSet<Vector3Int> _lockedCells = new();
+        private readonly HashSet<Vector3Int> _availableCells = new();
+        private readonly HashSet<Vector3Int> _removedFromAvailable = new();
+        private readonly HashSet<Vector3Int> _paintFrontier = new();
+        private readonly HashSet<Vector3Int> _pendingCells = new();
+        private readonly HashSet<Vector3Int> _pendingDeletions = new();
+        private readonly Dictionary<Vector3Int, Tilemap> _cellToTilemap = new();
+        private readonly UnionFind _hiveUF = new();
+
+        // ─── Runtime state ─────────────────────────────────────────────────
+
         private bool _buildMode;
         private bool _isPainting;
         private bool _isDeleting;
         private bool _hasPainted;
         private Vector3Int _hoveredCell;
         private Vector3Int _lastHoveredCell;
+
+        private PlayerInputActions.GameActions _gameInput;
+        private PlayerInputActions.BuildingActions _buildInput;
+
+        // ─── Lifecycle ─────────────────────────────────────────────────────
 
         private void Start()
         {
@@ -92,7 +104,7 @@ namespace Building
                 if (!_occupiedCells.Contains(n))
                     _availableCells.Add(n);
 
-            _hiveUf.Rebuild(_occupiedCells, HexGrid.GetNeighbours);
+            _hiveUF.Rebuild(_occupiedCells, HexGrid.GetNeighbours);
 
             _availableTilemap = TilemapFactory.Create(grid.transform, "_Available", 1);
             _availableTilemap.color = availableColor;
@@ -102,31 +114,69 @@ namespace Building
             _deletionTilemap.color = deletionColor;
         }
 
+        private void OnEnable()
+        {
+            _gameInput = InputManager.Instance.Game;
+            _buildInput = InputManager.Instance.Building;
+
+            _gameInput.ToggleBuildMode.performed += OnToggleBuildMode;
+            _buildInput.ToggleBuildMode.performed += OnToggleBuildMode;
+            _buildInput.Paint.started += OnPaintStarted;
+            _buildInput.Paint.canceled += OnPaintCanceled;
+            _buildInput.Delete.started += OnDeleteStarted;
+            _buildInput.Delete.canceled += OnDeleteCanceled;
+            _buildInput.Confirm.performed += OnConfirm;
+            _buildInput.Cancel.performed += OnCancel;
+        }
+
+        private void OnDisable()
+        {
+            _gameInput.ToggleBuildMode.performed -= OnToggleBuildMode;
+            _buildInput.ToggleBuildMode.performed -= OnToggleBuildMode;
+            _buildInput.Paint.started -= OnPaintStarted;
+            _buildInput.Paint.canceled -= OnPaintCanceled;
+            _buildInput.Delete.started -= OnDeleteStarted;
+            _buildInput.Delete.canceled -= OnDeleteCanceled;
+            _buildInput.Confirm.performed -= OnConfirm;
+            _buildInput.Cancel.performed -= OnCancel;
+        }
+
+        // ─── Input callbacks ───────────────────────────────────────────────
+
+        private void OnToggleBuildMode(InputAction.CallbackContext ctx)
+        {
+            _buildMode = !_buildMode;
+            Debug.Log($"[BuildingSystem] Build mode: {(_buildMode ? "ON" : "OFF")}");
+
+            if (_buildMode)
+            {
+                InputManager.Instance.SwitchContext(InputContext.Building);
+                ShowGlobalFrontier();
+            }
+            else
+            {
+                ClearAll();
+                InputManager.Instance.SwitchContext(InputContext.Game);
+            }
+        }
+
+        private void OnPaintStarted(InputAction.CallbackContext ctx) => _isPainting = true;
+        private void OnPaintCanceled(InputAction.CallbackContext ctx) => _isPainting = false;
+        private void OnDeleteStarted(InputAction.CallbackContext ctx) => _isDeleting = true;
+        private void OnDeleteCanceled(InputAction.CallbackContext ctx) => _isDeleting = false;
+
+        private void OnConfirm(InputAction.CallbackContext ctx) => ConfirmPlacement();
+        private void OnCancel(InputAction.CallbackContext ctx) => CancelPlacement();
+
+        // ─── Update — cursor tracking and per-frame paint/delete ──────────
+
         private void Update()
         {
-            var kb    = Keyboard.current;
-            var mouse = Mouse.current;
-            if (kb == null || mouse == null) return;
-
-            if (kb.bKey.wasPressedThisFrame)
-            {
-                _buildMode = !_buildMode;
-                Debug.Log($"[BuildingSystem] Build mode: {(_buildMode ? "ON" : "OFF")}");
-                if (_buildMode) ShowGlobalFrontier();
-                else ClearAll();
-            }
-
             if (!_buildMode) return;
 
-            if (kb.enterKey.wasPressedThisFrame)  ConfirmPlacement();
-            if (kb.escapeKey.wasPressedThisFrame) CancelPlacement();
+            Vector2 screenPos = _buildInput.CursorPosition.ReadValue<Vector2>();
+            _hoveredCell = MouseInput.GetCell(grid, screenPos);
 
-            if (mouse.leftButton.wasPressedThisFrame)  _isPainting = true;
-            if (mouse.leftButton.wasReleasedThisFrame)  _isPainting = false;
-            if (mouse.rightButton.wasPressedThisFrame)  _isDeleting = true;
-            if (mouse.rightButton.wasReleasedThisFrame) _isDeleting = false;
-
-            _hoveredCell = MouseInput.GetCell(grid);
             if (_isPainting) TryPaintCell(_hoveredCell);
             if (_isDeleting) TryDeleteCell(_hoveredCell);
         }
@@ -175,7 +225,6 @@ namespace Building
 
         private void TryPaintCell(Vector3Int cellPos)
         {
-            // Undo a pending deletion
             if (_pendingDeletions.Contains(cellPos))
             {
                 _pendingDeletions.Remove(cellPos);
@@ -197,7 +246,7 @@ namespace Building
             }
 
             if (_occupiedCells.Contains(cellPos)) return;
-            if (_pendingCells.Contains(cellPos))  return;
+            if (_pendingCells.Contains(cellPos)) return;
 
             if (!_hasPainted)
             {
@@ -208,7 +257,7 @@ namespace Building
             }
             else
             {
-                if (!_paintFrontier.Contains(cellPos))  return;
+                if (!_paintFrontier.Contains(cellPos)) return;
                 if (!IsPendingBlobConnectedWith(cellPos)) return;
                 ClaimCell(cellPos);
                 ShowPaintFrontier();
@@ -219,7 +268,6 @@ namespace Building
 
         private void TryDeleteCell(Vector3Int cellPos)
         {
-            // Erase a pending build cell
             if (_pendingCells.Contains(cellPos))
             {
                 if (_pendingCells.Count > 1 && !IsPendingBlobConnectedWithout(cellPos))
@@ -235,11 +283,10 @@ namespace Building
                 return;
             }
 
-            // Mark a confirmed cell for deletion
-            if (!_occupiedCells.Contains(cellPos))  return;
-            if (_lockedCells.Contains(cellPos))      return;
+            if (!_occupiedCells.Contains(cellPos)) return;
+            if (_lockedCells.Contains(cellPos)) return;
             if (_pendingDeletions.Contains(cellPos)) return;
-            if (cellPos == _lastHoveredCell)         return;
+            if (cellPos == _lastHoveredCell) return;
             _lastHoveredCell = cellPos;
 
             if (!IsHiveConnectedWithout(cellPos))
@@ -265,7 +312,6 @@ namespace Building
 
         // ─── Cell claim / release ──────────────────────────────────────────
 
-        // Marks a cell as pending. Maintains both frontiers incrementally — O(6).
         private void ClaimCell(Vector3Int cell)
         {
             _occupiedCells.Add(cell);
@@ -283,7 +329,6 @@ namespace Building
             _previewTilemap.RefreshAllTiles();
         }
 
-        // Undoes a ClaimCell. Restores only cells that were previously in _availableCells.
         private void ReleaseCell(Vector3Int cell)
         {
             _occupiedCells.Remove(cell);
@@ -308,8 +353,6 @@ namespace Building
 
         // ─── Connectivity checks ───────────────────────────────────────────
 
-        // Before adding a cell: verifies the pending blob stays one connected
-        // piece with the candidate included. Treats pending deletions as walls.
         private bool IsPendingBlobConnectedWith(Vector3Int candidate)
         {
             if (_pendingCells.Count == 0) return true;
@@ -338,8 +381,6 @@ namespace Building
             return visited.Count == testSet.Count;
         }
 
-        // Before erasing a pending cell: verifies the remaining blob stays
-        // connected and still touches the confirmed hive.
         private bool IsPendingBlobConnectedWithout(Vector3Int cellToRemove)
         {
             var surviving = new HashSet<Vector3Int>(_pendingCells);
@@ -376,12 +417,8 @@ namespace Building
             return false;
         }
 
-        // Before marking a confirmed cell for deletion: checks the hive stays connected.
-        //
-        // Local BFS: collect the direct neighbours of the removed cell, BFS from
-        // neighbour[0] and stop as soon as all others are reached. In a dense hive
-        // this exits after visiting only the local neighbourhood.
-        // Worst case (thin corridor) is O(n), average case is O(local neighbourhood).
+        // Local BFS — stops as soon as all direct neighbours are found.
+        // O(local neighbourhood) average, O(n) worst case (thin corridor).
         private bool IsHiveConnectedWithout(Vector3Int cellToRemove)
         {
             var targets = new List<Vector3Int>();
@@ -392,8 +429,8 @@ namespace Building
             if (targets.Count <= 1) return true;
 
             var remaining = new HashSet<Vector3Int>(targets);
-            var visited   = new HashSet<Vector3Int>();
-            var queue     = new Queue<Vector3Int>();
+            var visited = new HashSet<Vector3Int>();
+            var queue = new Queue<Vector3Int>();
 
             queue.Enqueue(targets[0]);
             visited.Add(targets[0]);
@@ -426,12 +463,16 @@ namespace Building
             }
 
             int deleteCount = _pendingDeletions.Count;
-            int buildCount  = _pendingCells.Count;
+            int buildCount = _pendingCells.Count;
+
+            // Track which tilemaps lose cells so we can check them for splits afterward
+            var affectedTilemaps = new HashSet<Tilemap>();
 
             foreach (Vector3Int cell in _pendingDeletions)
             {
                 if (_cellToTilemap.TryGetValue(cell, out Tilemap owner))
                 {
+                    affectedTilemaps.Add(owner);
                     owner.SetTile(cell, null);
                     _cellToTilemap.Remove(cell);
                 }
@@ -449,7 +490,10 @@ namespace Building
             _pendingDeletions.Clear();
 
             if (deleteCount > 0)
-                _hiveUf.Rebuild(_occupiedCells, HexGrid.GetNeighbours);
+            {
+                SplitDisconnectedRooms(affectedTilemaps);
+                _hiveUF.Rebuild(_occupiedCells, HexGrid.GetNeighbours);
+            }
 
             if (_pendingCells.Count > 0)
             {
@@ -460,10 +504,10 @@ namespace Building
                 {
                     newMap.SetTile(cell, hexRuleTile);
                     _cellToTilemap[cell] = newMap;
-                    _hiveUf.Add(cell);
+                    _hiveUF.Add(cell);
                     foreach (Vector3Int n in HexGrid.GetNeighbours(cell))
                         if (_cellToTilemap.ContainsKey(n))
-                            _hiveUf.Union(cell, n);
+                            _hiveUF.Union(cell, n);
                 }
 
                 _placedTilemaps.Add(newMap);
@@ -515,18 +559,7 @@ namespace Building
 
         private void ClearAll()
         {
-            foreach (Vector3Int cell in _pendingCells)
-                _occupiedCells.Remove(cell);
-
-            _pendingCells.Clear();
-            _pendingDeletions.Clear();
-            _paintFrontier.Clear();
-            _removedFromAvailable.Clear();
-            _hasPainted = false;
-            _isPainting = false;
-            _isDeleting = false;
-            _previewTilemap.ClearAllTiles();
-            _deletionTilemap.ClearAllTiles();
+            CancelPlacement();
             HideAvailableSpots();
         }
 
@@ -546,12 +579,79 @@ namespace Building
             return false;
         }
 
-        // True if the cell borders at least one confirmed cell NOT pending deletion.
         private bool StillBordersActiveOccupied(Vector3Int cell)
         {
             foreach (Vector3Int n in HexGrid.GetNeighbours(cell))
                 if (_occupiedCells.Contains(n) && !_pendingDeletions.Contains(n)) return true;
             return false;
+        }
+
+        // After deletions, check each affected Tilemap for disconnected components.
+        // The largest component stays in the original Tilemap; each smaller component
+        // gets moved to a new Tilemap so every room is always one connected piece.
+        private void SplitDisconnectedRooms(HashSet<Tilemap> affectedTilemaps)
+        {
+            foreach (Tilemap tm in affectedTilemaps)
+            {
+                var remaining = new HashSet<Vector3Int>();
+                foreach (var kv in _cellToTilemap)
+                    if (kv.Value == tm) remaining.Add(kv.Key);
+
+                if (remaining.Count == 0) continue;
+
+                var unvisited = new HashSet<Vector3Int>(remaining);
+                var components = new List<HashSet<Vector3Int>>();
+
+                while (unvisited.Count > 0)
+                {
+                    var component = new HashSet<Vector3Int>();
+                    var queue = new Queue<Vector3Int>();
+
+                    Vector3Int start = default;
+                    foreach (var c in unvisited) { start = c; break; }
+
+                    queue.Enqueue(start);
+                    component.Add(start);
+                    unvisited.Remove(start);
+
+                    while (queue.Count > 0)
+                    {
+                        Vector3Int cur = queue.Dequeue();
+                        foreach (Vector3Int n in HexGrid.GetNeighbours(cur))
+                        {
+                            if (!unvisited.Contains(n)) continue;
+                            unvisited.Remove(n);
+                            component.Add(n);
+                            queue.Enqueue(n);
+                        }
+                    }
+
+                    components.Add(component);
+                }
+
+                if (components.Count <= 1) continue;
+
+                components.Sort((a, b) => b.Count.CompareTo(a.Count));
+
+                for (int i = 1; i < components.Count; i++)
+                {
+                    int idx = _placedTilemaps.Count;
+                    Tilemap newMap = TilemapFactory.Create(grid.transform, $"Room_{idx}", 0);
+                    _placedTilemaps.Add(newMap);
+
+                    foreach (Vector3Int cell in components[i])
+                    {
+                        tm.SetTile(cell, null);
+                        newMap.SetTile(cell, hexRuleTile);
+                        _cellToTilemap[cell] = newMap;
+                    }
+
+                    newMap.RefreshAllTiles();
+                    Debug.Log($"[BuildingSystem] Split room into {newMap.name} ({components[i].Count} cells)");
+                }
+
+                tm.RefreshAllTiles();
+            }
         }
 
         private void CleanUpEmptyTilemaps()
@@ -566,7 +666,6 @@ namespace Building
             }
         }
 
-        // Allow external systems to lock additional rooms at runtime
         public void LockTilemap(Tilemap tm)
         {
             foreach (Vector3Int cell in tm.cellBounds.allPositionsWithin)

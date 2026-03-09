@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Input;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
@@ -8,24 +9,20 @@ namespace Building
     /// <summary>
     /// Manages furniture placement on a sub-grid overlaid on the room grid.
     ///
-    /// Scene setup:
-    ///   - Sub-grid: sibling Grid with scale 0.25, flat-top hex, YXZ swizzle,
-    ///     same position as the room Grid. Assign to _subGrid.
-    ///   - Room Grid: assign to _roomGrid.
-    ///   - A plain hex Tile asset for footprint preview: assign to _previewTile.
+    /// Controls — bound in the Furniture action map (toggled from Game map):
+    ///   F (Game)  - toggle furniture mode (blocked while build mode is active)
+    ///   Q / E     - cycle furniture types
+    ///   R         - rotate 60 degrees CW (if piece allows)
+    ///   M         - mirror horizontally (if piece allows)
+    ///   LMB       - place furniture
+    ///   Escape    - exit furniture mode
     ///
-    /// Controls (Furniture Mode only):
-    ///   F       - toggle furniture mode (blocked while build mode is active)
-    ///   Q / E   - cycle furniture types
-    ///   R       - rotate 60 degrees CW (if piece allows)
-    ///   M       - mirror horizontally (if piece allows)
-    ///   LMB     - place furniture
-    ///   Escape  - exit furniture mode
-    ///
-    /// Dependencies: HexGrid, MouseInput, TilemapFactory, BuildingSystem
+    /// Dependencies: HexGrid, MouseInput, TilemapFactory, BuildingSystem, InputManager
     /// </summary>
     public class FurnitureSystem : MonoBehaviour
     {
+        // ─── Inspector ─────────────────────────────────────────────────────
+
         [Header("References")]
         [SerializeField] private Grid subGrid;
         [SerializeField] private Grid roomGrid;
@@ -35,8 +32,10 @@ namespace Building
         [SerializeField] private List<FurnitureDefinition> furnitureTypes = new();
 
         [Header("Colors")]
-        [SerializeField] private Color validColor   = new Color(0f, 1f, 0f, 0.5f);
+        [SerializeField] private Color validColor = new Color(0f, 1f, 0f, 0.5f);
         [SerializeField] private Color invalidColor = new Color(1f, 0f, 0f, 0.5f);
+
+        // ─── Private state ─────────────────────────────────────────────────
 
         private BuildingSystem _buildingSystem;
 
@@ -46,18 +45,23 @@ namespace Building
         private readonly HashSet<Vector3Int> _occupiedSubCells = new();
         private readonly List<PlacedFurniture> _placedFurniture = new();
 
-        // Hover preview sprite — follows the mouse pivot in furniture mode
+        private GameObject _furnitureContainer;
         private GameObject _spritePreviewGo;
         private SpriteRenderer _spritePreviewSr;
 
         private bool _furnitureMode;
         private int _selectedIndex;
-        private int _rotation; // 0-5, each step = 60 degrees CW
+        private int _rotation; // 0–5, each step = 60 degrees CW
         private bool _mirrored;
         private Vector3Int _hoveredSubCell;
 
         private FurnitureDefinition CurrentDef =>
             furnitureTypes.Count > 0 ? furnitureTypes[_selectedIndex] : null;
+
+        private PlayerInputActions.GameActions _gameInput;
+        private PlayerInputActions.FurnitureActions _furnitureInput;
+
+        // ─── Lifecycle ─────────────────────────────────────────────────────
 
         private void Start()
         {
@@ -68,56 +72,90 @@ namespace Building
             _invalidTilemap = TilemapFactory.Create(subGrid.transform, "_FurnitureInvalid", 6);
             _invalidTilemap.color = invalidColor;
 
+            _furnitureContainer = new GameObject("_PlacedFurniture");
+
             _spritePreviewGo = new GameObject("_FurniturePreviewSprite");
             _spritePreviewSr = _spritePreviewGo.AddComponent<SpriteRenderer>();
             _spritePreviewSr.sortingOrder = 15;
             _spritePreviewGo.SetActive(false);
         }
 
+        private void OnEnable()
+        {
+            _gameInput = InputManager.Instance.Game;
+            _furnitureInput = InputManager.Instance.Furniture;
+
+            _gameInput.ToggleFurnitureMode.performed += OnToggleFurnitureMode;
+            _furnitureInput.ToggleFurnitureMode.performed += OnToggleFurnitureMode;
+            _furnitureInput.Place.performed += OnPlace;
+            _furnitureInput.CycleNext.performed += OnCycleNext;
+            _furnitureInput.CyclePrev.performed += OnCyclePrev;
+            _furnitureInput.Rotate.performed += OnRotate;
+            _furnitureInput.Mirror.performed += OnMirror;
+            _furnitureInput.Exit.performed += OnExit;
+        }
+
+        private void OnDisable()
+        {
+            _gameInput.ToggleFurnitureMode.performed -= OnToggleFurnitureMode;
+            _furnitureInput.ToggleFurnitureMode.performed -= OnToggleFurnitureMode;
+            _furnitureInput.Place.performed -= OnPlace;
+            _furnitureInput.CycleNext.performed -= OnCycleNext;
+            _furnitureInput.CyclePrev.performed -= OnCyclePrev;
+            _furnitureInput.Rotate.performed -= OnRotate;
+            _furnitureInput.Mirror.performed -= OnMirror;
+            _furnitureInput.Exit.performed -= OnExit;
+        }
+
+        // ─── Input callbacks ───────────────────────────────────────────────
+
+        private void OnToggleFurnitureMode(InputAction.CallbackContext ctx)
+        {
+            if (_buildingSystem != null && _buildingSystem.IsBuildMode) return;
+            if (_furnitureMode) ExitFurnitureMode();
+            else EnterFurnitureMode();
+        }
+
+        private void OnPlace(InputAction.CallbackContext ctx) => TryPlace();
+        private void OnCycleNext(InputAction.CallbackContext ctx) => CycleSelected(+1);
+        private void OnCyclePrev(InputAction.CallbackContext ctx) => CycleSelected(-1);
+
+        private void OnRotate(InputAction.CallbackContext ctx)
+        {
+            if (CurrentDef == null || !CurrentDef.canRotate) return;
+            _rotation = (_rotation + 1) % 6;
+            UpdatePreview();
+        }
+
+        private void OnMirror(InputAction.CallbackContext ctx)
+        {
+            if (CurrentDef == null || !CurrentDef.canMirror) return;
+            _mirrored = !_mirrored;
+            UpdatePreview();
+        }
+
+        private void OnExit(InputAction.CallbackContext ctx) => ExitFurnitureMode();
+
+        // ─── Update — cursor tracking only ────────────────────────────────
+
         private void Update()
         {
-            if (_buildingSystem != null && _buildingSystem.IsBuildMode && _furnitureMode)
-                ExitFurnitureMode();
-
-            var kb    = Keyboard.current;
-            var mouse = Mouse.current;
-            if (kb == null || mouse == null) return;
-
-            if (kb.fKey.wasPressedThisFrame)
-            {
-                if (_buildingSystem != null && _buildingSystem.IsBuildMode) return;
-                if (_furnitureMode) ExitFurnitureMode();
-                else EnterFurnitureMode();
-            }
-
             if (!_furnitureMode) return;
 
-            if (kb.escapeKey.wasPressedThisFrame) { ExitFurnitureMode(); return; }
-
-            if (kb.eKey.wasPressedThisFrame) CycleSelected(+1);
-            if (kb.qKey.wasPressedThisFrame) CycleSelected(-1);
-
-            if (kb.rKey.wasPressedThisFrame && CurrentDef != null && CurrentDef.canRotate)
+            if (_buildingSystem != null && _buildingSystem.IsBuildMode)
             {
-                _rotation = (_rotation + 1) % 6;
-                UpdatePreview();
+                ExitFurnitureMode();
+                return;
             }
 
-            if (kb.mKey.wasPressedThisFrame && CurrentDef != null && CurrentDef.canMirror)
-            {
-                _mirrored = !_mirrored;
-                UpdatePreview();
-            }
+            Vector2 screenPos = _furnitureInput.CursorPosition.ReadValue<Vector2>();
+            Vector3Int newHovered = MouseInput.GetCell(subGrid, screenPos);
 
-            Vector3Int newHovered = MouseInput.GetCell(subGrid);
             if (newHovered != _hoveredSubCell)
             {
                 _hoveredSubCell = newHovered;
                 UpdatePreview();
             }
-
-            if (mouse.leftButton.wasPressedThisFrame)
-                TryPlace();
         }
 
         // ─── Placement ────────────────────────────────────────────────────
@@ -134,9 +172,11 @@ namespace Building
 
             Vector3 worldPos = subGrid.GetCellCenterWorld(_hoveredSubCell);
             var go = new GameObject(CurrentDef.furnitureName);
+            go.transform.SetParent(_furnitureContainer.transform, false);
             go.transform.position = worldPos;
             go.transform.rotation = Quaternion.Euler(0f, 0f, -_rotation * 60f);
             go.transform.localScale = new Vector3(_mirrored ? -1f : 1f, 1f, 1f);
+
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = CurrentDef.sprite;
             sr.sortingOrder = 10;
@@ -159,7 +199,6 @@ namespace Building
             var result = new List<Vector3Int>();
             if (CurrentDef == null) return result;
 
-            // Convert to axial so offset addition is linear (offset coords are parity-dependent)
             (int pq, int pr) = HexGrid.ToAxial(pivot);
 
             foreach (Vector2Int offset in CurrentDef.footprint)
@@ -175,20 +214,27 @@ namespace Building
 
         private bool IsPlacementValid(List<Vector3Int> cells)
         {
+            Tilemap requiredRoom = null;
+
             foreach (Vector3Int cell in cells)
             {
                 if (_occupiedSubCells.Contains(cell)) return false;
-                if (!IsSubCellInsideRoom(cell)) return false;
+
+                Tilemap room = GetRoomForSubCell(cell);
+                if (room == null) return false;
+
+                if (requiredRoom == null) requiredRoom = room;
+                else if (room != requiredRoom) return false;
             }
             return true;
         }
 
         /// <summary>
-        /// Full-overlap check: samples center + 6 corners of the sub-cell.
-        /// All 7 points must land inside an occupied room cell.
-        /// cellSize is unscaled so we multiply by lossyScale for true world radius.
+        /// Returns which room (Tilemap) this sub-cell sits fully inside,
+        /// or null if any sample point is outside a room or in a different room.
+        /// Samples center + 6 corners — all 7 must map to the same room.
         /// </summary>
-        private bool IsSubCellInsideRoom(Vector3Int subCell)
+        private Tilemap GetRoomForSubCell(Vector3Int subCell)
         {
             Vector3 center = subGrid.GetCellCenterWorld(subCell);
             center.z = 0f;
@@ -198,24 +244,28 @@ namespace Building
             Vector3[] samplePoints =
             {
                 center,
-                center + new Vector3( r,          0,           0),
-                center + new Vector3(-r,          0,           0),
-                center + new Vector3( r * 0.5f,   r * 0.866f, 0),
-                center + new Vector3(-r * 0.5f,   r * 0.866f, 0),
-                center + new Vector3( r * 0.5f,  -r * 0.866f, 0),
-                center + new Vector3(-r * 0.5f,  -r * 0.866f, 0),
+                center + new Vector3(r, 0, 0),
+                center + new Vector3(-r, 0, 0),
+                center + new Vector3(r * 0.5f, r * 0.866f, 0),
+                center + new Vector3(-r * 0.5f, r * 0.866f, 0),
+                center + new Vector3(r * 0.5f, -r * 0.866f, 0),
+                center + new Vector3(-r * 0.5f, -r * 0.866f, 0),
             };
 
+            Tilemap room = null;
             foreach (Vector3 point in samplePoints)
             {
                 Vector3 p = point;
                 p.z = 0f;
                 Vector3Int roomCell = roomGrid.WorldToCell(p);
-                if (_buildingSystem == null || !_buildingSystem.OccupiedCells.Contains(roomCell))
-                    return false;
+                Tilemap cellRoom = _buildingSystem?.GetCellRoom(roomCell);
+
+                if (cellRoom == null) return null;
+                if (room == null) room = cellRoom;
+                else if (cellRoom != room) return null;
             }
 
-            return true;
+            return room;
         }
 
         // ─── Preview ──────────────────────────────────────────────────────
@@ -248,8 +298,8 @@ namespace Building
                 _spritePreviewGo.transform.rotation = Quaternion.Euler(0f, 0f, -_rotation * 60f);
                 _spritePreviewGo.transform.localScale = new Vector3(_mirrored ? -1f : 1f, 1f, 1f);
                 _spritePreviewSr.sprite = CurrentDef.sprite;
-                _spritePreviewSr.color  = valid
-                    ? new Color(validColor.r,   validColor.g,   validColor.b,   0.75f)
+                _spritePreviewSr.color = valid
+                    ? new Color(validColor.r, validColor.g, validColor.b, 0.75f)
                     : new Color(invalidColor.r, invalidColor.g, invalidColor.b, 0.75f);
             }
             else
@@ -265,7 +315,11 @@ namespace Building
             _furnitureMode = true;
             _rotation = 0;
             _mirrored = false;
-            _hoveredSubCell = MouseInput.GetCell(subGrid);
+
+            Vector2 screenPos = _furnitureInput.CursorPosition.ReadValue<Vector2>();
+            _hoveredSubCell = MouseInput.GetCell(subGrid, screenPos);
+
+            InputManager.Instance.SwitchContext(InputContext.Furniture);
             UpdatePreview();
             Debug.Log("[FurnitureSystem] Furniture mode ON");
         }
@@ -276,6 +330,8 @@ namespace Building
             _validTilemap.ClearAllTiles();
             _invalidTilemap.ClearAllTiles();
             _spritePreviewGo.SetActive(false);
+
+            InputManager.Instance.SwitchContext(InputContext.Game);
             Debug.Log("[FurnitureSystem] Furniture mode OFF");
         }
 
@@ -299,7 +355,7 @@ namespace Building
             {
                 Vector3 worldCenter = subGrid.GetCellCenterWorld(cell);
                 worldCenter.z = 0f;
-                Gizmos.color = IsSubCellInsideRoom(cell) ? Color.green : Color.red;
+                Gizmos.color = GetRoomForSubCell(cell) != null ? Color.green : Color.red;
                 Gizmos.DrawSphere(worldCenter, 0.04f);
             }
         }
