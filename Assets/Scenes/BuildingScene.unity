@@ -544,6 +544,7 @@ MonoBehaviour:
   furnitureTypes:
   - {fileID: 11400000, guid: 566f5eec9e918884bbec84f75de5da07, type: 2}
   - {fileID: 11400000, guid: 684a3dcee7cc53d458509499c5f4185f, type: 2}
+  - {fileID: 11400000, guid: 058c5a354f0f9ab408512149132d243d, type: 2}
   validColor: {r: 0, g: 1, b: 0, a: 0.5}
   invalidColor: {r: 1, g: 0, b: 0, a: 0.5}
 --- !u!4 &943532864

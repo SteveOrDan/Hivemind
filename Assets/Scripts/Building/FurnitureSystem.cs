@@ -32,7 +32,7 @@ namespace Building
         [SerializeField] private List<FurnitureDefinition> furnitureTypes = new();
 
         [Header("Colors")]
-        [SerializeField] private Color validColor   = new Color(0f, 1f, 0f, 0.5f);
+        [SerializeField] private Color validColor = new Color(0f, 1f, 0f, 0.5f);
         [SerializeField] private Color invalidColor = new Color(1f, 0f, 0f, 0.5f);
 
         // ─── Private state ─────────────────────────────────────────────────
@@ -42,25 +42,23 @@ namespace Building
         private Tilemap _validTilemap;
         private Tilemap _invalidTilemap;
 
-        private readonly HashSet<Vector3Int>  _occupiedSubCells = new();
+        private readonly HashSet<Vector3Int> _occupiedSubCells = new();
         private readonly List<PlacedFurniture> _placedFurniture = new();
 
-        private GameObject    _furnitureContainer;
-        private GameObject    _spritePreviewGo;
+        private GameObject _furnitureContainer;
+        private GameObject _spritePreviewGo;
         private SpriteRenderer _spritePreviewSr;
 
-        private bool       _furnitureMode;
-        private int        _selectedIndex;
-        private int        _rotation;   // 0–5, each step = 60 degrees CW
-        private bool       _mirrored;
+        private bool _furnitureMode;
+        private int _selectedIndex;
+        private int _rotation; // 0–5, each step = 60 degrees CW
+        private bool _mirrored;
         private Vector3Int _hoveredSubCell;
 
         private FurnitureDefinition CurrentDef =>
             furnitureTypes.Count > 0 ? furnitureTypes[_selectedIndex] : null;
 
-        // ─── Cached action references ──────────────────────────────────────
-
-        private PlayerInputActions.GameActions      _gameInput;
+        private PlayerInputActions.GameActions _gameInput;
         private PlayerInputActions.FurnitureActions _furnitureInput;
 
         // ─── Lifecycle ─────────────────────────────────────────────────────
@@ -69,9 +67,9 @@ namespace Building
         {
             _buildingSystem = FindFirstObjectByType<BuildingSystem>();
 
-            _validTilemap       = TilemapFactory.Create(subGrid.transform, "_FurnitureValid",   5);
+            _validTilemap = TilemapFactory.Create(subGrid.transform, "_FurnitureValid", 5);
             _validTilemap.color = validColor;
-            _invalidTilemap       = TilemapFactory.Create(subGrid.transform, "_FurnitureInvalid", 6);
+            _invalidTilemap = TilemapFactory.Create(subGrid.transform, "_FurnitureInvalid", 6);
             _invalidTilemap.color = invalidColor;
 
             _furnitureContainer = new GameObject("_PlacedFurniture");
@@ -84,29 +82,29 @@ namespace Building
 
         private void OnEnable()
         {
-            _gameInput      = InputManager.Instance.Game;
+            _gameInput = InputManager.Instance.Game;
             _furnitureInput = InputManager.Instance.Furniture;
 
-            _gameInput.ToggleFurnitureMode.performed    += OnToggleFurnitureMode;
-            _furnitureInput.ToggleFurnitureMode.performed += OnToggleFurnitureMode; // also fires when Furniture map is active
-            _furnitureInput.Place.performed               += OnPlace;
-            _furnitureInput.CycleNext.performed      += OnCycleNext;
-            _furnitureInput.CyclePrev.performed      += OnCyclePrev;
-            _furnitureInput.Rotate.performed         += OnRotate;
-            _furnitureInput.Mirror.performed         += OnMirror;
-            _furnitureInput.Exit.performed           += OnExit;
+            _gameInput.ToggleFurnitureMode.performed += OnToggleFurnitureMode;
+            _furnitureInput.ToggleFurnitureMode.performed += OnToggleFurnitureMode;
+            _furnitureInput.Place.performed += OnPlace;
+            _furnitureInput.CycleNext.performed += OnCycleNext;
+            _furnitureInput.CyclePrev.performed += OnCyclePrev;
+            _furnitureInput.Rotate.performed += OnRotate;
+            _furnitureInput.Mirror.performed += OnMirror;
+            _furnitureInput.Exit.performed += OnExit;
         }
 
         private void OnDisable()
         {
-            _gameInput.ToggleFurnitureMode.performed    -= OnToggleFurnitureMode;
+            _gameInput.ToggleFurnitureMode.performed -= OnToggleFurnitureMode;
             _furnitureInput.ToggleFurnitureMode.performed -= OnToggleFurnitureMode;
-            _furnitureInput.Place.performed               -= OnPlace;
-            _furnitureInput.CycleNext.performed      -= OnCycleNext;
-            _furnitureInput.CyclePrev.performed      -= OnCyclePrev;
-            _furnitureInput.Rotate.performed         -= OnRotate;
-            _furnitureInput.Mirror.performed         -= OnMirror;
-            _furnitureInput.Exit.performed           -= OnExit;
+            _furnitureInput.Place.performed -= OnPlace;
+            _furnitureInput.CycleNext.performed -= OnCycleNext;
+            _furnitureInput.CyclePrev.performed -= OnCyclePrev;
+            _furnitureInput.Rotate.performed -= OnRotate;
+            _furnitureInput.Mirror.performed -= OnMirror;
+            _furnitureInput.Exit.performed -= OnExit;
         }
 
         // ─── Input callbacks ───────────────────────────────────────────────
@@ -118,7 +116,7 @@ namespace Building
             else EnterFurnitureMode();
         }
 
-        private void OnPlace(InputAction.CallbackContext ctx)     => TryPlace();
+        private void OnPlace(InputAction.CallbackContext ctx) => TryPlace();
         private void OnCycleNext(InputAction.CallbackContext ctx) => CycleSelected(+1);
         private void OnCyclePrev(InputAction.CallbackContext ctx) => CycleSelected(-1);
 
@@ -144,15 +142,14 @@ namespace Building
         {
             if (!_furnitureMode) return;
 
-            // Auto-exit if build mode activates
             if (_buildingSystem != null && _buildingSystem.IsBuildMode)
             {
                 ExitFurnitureMode();
                 return;
             }
 
-            Vector2    screenPos   = _furnitureInput.CursorPosition.ReadValue<Vector2>();
-            Vector3Int newHovered  = MouseInput.GetCell(subGrid, screenPos);
+            Vector2 screenPos = _furnitureInput.CursorPosition.ReadValue<Vector2>();
+            Vector3Int newHovered = MouseInput.GetCell(subGrid, screenPos);
 
             if (newHovered != _hoveredSubCell)
             {
@@ -176,19 +173,19 @@ namespace Building
             Vector3 worldPos = subGrid.GetCellCenterWorld(_hoveredSubCell);
             var go = new GameObject(CurrentDef.furnitureName);
             go.transform.SetParent(_furnitureContainer.transform, false);
-            go.transform.position   = worldPos;
-            go.transform.rotation   = Quaternion.Euler(0f, 0f, -_rotation * 60f);
+            go.transform.position = worldPos;
+            go.transform.rotation = Quaternion.Euler(0f, 0f, -_rotation * 60f);
             go.transform.localScale = new Vector3(_mirrored ? -1f : 1f, 1f, 1f);
 
             var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite       = CurrentDef.sprite;
+            sr.sprite = CurrentDef.sprite;
             sr.sortingOrder = 10;
 
             _placedFurniture.Add(new PlacedFurniture
             {
                 Definition = CurrentDef,
-                Cells      = cells,
-                Instance   = go,
+                Cells = cells,
+                Instance = go,
             });
 
             UpdatePreview();
@@ -247,18 +244,19 @@ namespace Building
             Vector3[] samplePoints =
             {
                 center,
-                center + new Vector3( r,          0,           0),
-                center + new Vector3(-r,          0,           0),
-                center + new Vector3( r * 0.5f,   r * 0.866f, 0),
-                center + new Vector3(-r * 0.5f,   r * 0.866f, 0),
-                center + new Vector3( r * 0.5f,  -r * 0.866f, 0),
-                center + new Vector3(-r * 0.5f,  -r * 0.866f, 0),
+                center + new Vector3(r, 0, 0),
+                center + new Vector3(-r, 0, 0),
+                center + new Vector3(r * 0.5f, r * 0.866f, 0),
+                center + new Vector3(-r * 0.5f, r * 0.866f, 0),
+                center + new Vector3(r * 0.5f, -r * 0.866f, 0),
+                center + new Vector3(-r * 0.5f, -r * 0.866f, 0),
             };
 
             Tilemap room = null;
             foreach (Vector3 point in samplePoints)
             {
-                Vector3 p = point; p.z = 0f;
+                Vector3 p = point;
+                p.z = 0f;
                 Vector3Int roomCell = roomGrid.WorldToCell(p);
                 Tilemap cellRoom = _buildingSystem?.GetCellRoom(roomCell);
 
@@ -283,8 +281,8 @@ namespace Building
                 return;
             }
 
-            var  cells  = GetFootprintSubCells(_hoveredSubCell);
-            bool valid  = IsPlacementValid(cells);
+            var cells = GetFootprintSubCells(_hoveredSubCell);
+            bool valid = IsPlacementValid(cells);
 
             Tilemap target = valid ? _validTilemap : _invalidTilemap;
             foreach (Vector3Int cell in cells)
@@ -296,12 +294,12 @@ namespace Building
             if (CurrentDef.sprite != null)
             {
                 _spritePreviewGo.SetActive(true);
-                _spritePreviewGo.transform.position   = subGrid.GetCellCenterWorld(_hoveredSubCell);
-                _spritePreviewGo.transform.rotation   = Quaternion.Euler(0f, 0f, -_rotation * 60f);
+                _spritePreviewGo.transform.position = subGrid.GetCellCenterWorld(_hoveredSubCell);
+                _spritePreviewGo.transform.rotation = Quaternion.Euler(0f, 0f, -_rotation * 60f);
                 _spritePreviewGo.transform.localScale = new Vector3(_mirrored ? -1f : 1f, 1f, 1f);
                 _spritePreviewSr.sprite = CurrentDef.sprite;
-                _spritePreviewSr.color  = valid
-                    ? new Color(validColor.r,   validColor.g,   validColor.b,   0.75f)
+                _spritePreviewSr.color = valid
+                    ? new Color(validColor.r, validColor.g, validColor.b, 0.75f)
                     : new Color(invalidColor.r, invalidColor.g, invalidColor.b, 0.75f);
             }
             else
@@ -314,12 +312,12 @@ namespace Building
 
         private void EnterFurnitureMode()
         {
-            _furnitureMode  = true;
-            _rotation       = 0;
-            _mirrored       = false;
+            _furnitureMode = true;
+            _rotation = 0;
+            _mirrored = false;
 
             Vector2 screenPos = _furnitureInput.CursorPosition.ReadValue<Vector2>();
-            _hoveredSubCell   = MouseInput.GetCell(subGrid, screenPos);
+            _hoveredSubCell = MouseInput.GetCell(subGrid, screenPos);
 
             InputManager.Instance.SwitchContext(InputContext.Furniture);
             UpdatePreview();
@@ -368,8 +366,8 @@ namespace Building
         private class PlacedFurniture
         {
             public FurnitureDefinition Definition;
-            public List<Vector3Int>    Cells;
-            public GameObject          Instance;
+            public List<Vector3Int> Cells;
+            public GameObject Instance;
         }
     }
 }
