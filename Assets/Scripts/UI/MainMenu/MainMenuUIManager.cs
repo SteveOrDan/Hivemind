@@ -10,6 +10,7 @@ namespace UI.MainMenu
         [Header("Screen Panels")]
         [SerializeField] private ScreenUI mainMenuScreen;
         [SerializeField] private ScreenUI hiveSelectionScreen;
+        [SerializeField] private ScreenUI hiveJoinScreen;
         [SerializeField] private ScreenUI hiveCreationScreen;
         [SerializeField] private ScreenUI hiveEditScreen;
         [SerializeField] private ScreenUI settingsScreen;
@@ -34,6 +35,7 @@ namespace UI.MainMenu
         public void ShowMainMenuScreen() => SwitchTo(mainMenuScreen);
         public void ShowSettingsScreen() => SwitchTo(settingsScreen);
         public void ShowHiveSelectionScreen() => SwitchTo(hiveSelectionScreen);
+        public void ShowHiveJoinScreen() => SwitchTo(hiveJoinScreen);
         public void ShowCreateHiveScreen() => SwitchTo(hiveCreationScreen);
         public void ShowEditHiveScreen() => SwitchTo(hiveEditScreen);
 
@@ -49,6 +51,7 @@ namespace UI.MainMenu
         {
             mainMenuScreen.Close();
             hiveSelectionScreen.Close();
+            hiveJoinScreen.Close();
             hiveCreationScreen.Close();
             hiveEditScreen.Close();
             settingsScreen.Close();

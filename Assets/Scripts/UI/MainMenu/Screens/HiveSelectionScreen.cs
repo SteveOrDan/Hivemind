@@ -63,8 +63,6 @@ namespace UI.MainMenu.Screens
 
         private void PlayGameWithHive(HiveSummary hive)
         {
-            // TODO: Implement loading the hive data asynchronously to avoid potential freezes
-            
             GameManager.Instance.currentHive = SaveAndLoadSystem.Service.LoadHiveData(hive.id);
             
             InputManager.Instance.SwitchContext(InputContext.Game);

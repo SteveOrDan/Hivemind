@@ -14,11 +14,11 @@ namespace Network
 
     public class ConnectionHandshake : MonoBehaviour
     {
+        public static ConnectionHandshake Instance { get; private set; }
+        
         private const string MsgRequestJoin = "RequestJoin";
         private const string MsgJoinAccepted = "JoinAccepted";
         private const string MsgJoinRejected = "JoinRejected";
-
-        [SerializeField] private GameLobby gameLobby;
 
         // HOST only - fires when a pending client sends a join request
         [HideInInspector] public UnityEvent<JoinRequest> onJoinRequestReceived;
@@ -36,8 +36,14 @@ namespace Network
         
         private void Awake()
         {
-            if (gameLobby == null)
-                gameLobby = GetComponent<GameLobby>();
+            if (Instance != null)
+            {
+                Destroy(gameObject); 
+                return;
+            }
+            
+            Instance = this;
+            DontDestroyOnLoad(gameObject);
         }
 
         private void OnEnable()
@@ -174,7 +180,7 @@ namespace Network
             using (writer)
             {
                 var playerName = new ForceNetworkSerializeByMemcpy<FixedString64Bytes>(
-                    new FixedString64Bytes(gameLobby.PlayerName)
+                    new FixedString64Bytes(GameLobby.Instance.PlayerName)
                 );
                 writer.WriteValueSafe(playerName);
                 
@@ -185,7 +191,7 @@ namespace Network
                 );
             }
 
-            Debug.Log($"[Handshake] Sent RequestJoin as '{gameLobby.PlayerName}'");
+            Debug.Log($"[Handshake] Sent RequestJoin as '{GameLobby.Instance.PlayerName}'");
         }
 
         public void AcceptClient(ulong clientId)

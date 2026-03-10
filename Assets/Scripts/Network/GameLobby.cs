@@ -16,6 +16,8 @@ namespace Network
 {
     public class GameLobby : MonoBehaviour
     {
+        public static GameLobby Instance { get; private set; }
+        
         private const int MaxPlayers = 4;
         private const string PlayerNamePrefsKey = "PlayerName";
         private const string RelayJoinCodeKey = "RelayJoinCode";
@@ -46,6 +48,13 @@ namespace Network
 
         private void Awake()
         {
+            if (Instance != null)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            Instance = this;
             DontDestroyOnLoad(gameObject);
             _playerName = PlayerPrefs.GetString(PlayerNamePrefsKey, "Player" + Random.Range(0, 1000));
             _ = InitializeUnityAuthentication();
