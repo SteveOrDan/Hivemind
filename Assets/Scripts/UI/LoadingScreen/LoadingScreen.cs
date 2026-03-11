@@ -1,4 +1,5 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,6 +8,8 @@ namespace UI.LoadingScreen
 {
     public class LoadingScreen : MonoBehaviour
     {
+        public static LoadingScreen Instance { get; private set; }
+        
         [Header("UI References")]
         [SerializeField] private Image progressBar;
         [SerializeField] private TextMeshProUGUI tipLabel;
@@ -18,6 +21,10 @@ namespace UI.LoadingScreen
         [SerializeField] private float minimumDisplayTime = 1.5f;
         [SerializeField] private float fadeDuration = 0.5f;
         
+        private Func<float> _getProgress;
+        private Func<bool> _isDone;
+        private bool _isShowing;
+        
         private CanvasGroup _canvasGroup;
 
         public bool IsShowing => _canvasGroup.alpha > 0f;
@@ -25,47 +32,61 @@ namespace UI.LoadingScreen
         
         private void Awake()
         {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            Instance = this;
+            DontDestroyOnLoad(gameObject);
+            
             _canvasGroup = GetComponentInParent<CanvasGroup>();
 
             _canvasGroup.alpha = 0f;
             _canvasGroup.blocksRaycasts = false;
         }
 
-        public void Show(System.Func<float> getProgress, System.Func<bool> isDone)
+        public void Show(Func<float> getProgress, Func<bool> isDone)
         {
             progressBar.fillAmount = 0f;
-            
-            StartCoroutine(ShowCoroutine(getProgress, isDone));
+
+            _getProgress = getProgress;
+            _isDone = isDone;
+
+            if (_isShowing) return;
+
+            StartCoroutine(ShowCoroutine());
         }
-        
-        private IEnumerator ShowCoroutine(System.Func<float> getProgress, System.Func<bool> isDone)
+
+        private IEnumerator ShowCoroutine()
         {
+            _isShowing = true;
             IsFadedIn = false;
-            
+
             if (tipsData != null)
                 tipLabel.text = tipsData.GetRandom();
 
-            // Fade in
             yield return StartCoroutine(Fade(0f, 1f));
             IsFadedIn = true;
 
             float startTime = Time.time;
 
-            while (!isDone())
+            while (!_isDone())
             {
-                progressBar.fillAmount = getProgress();
+                progressBar.fillAmount = _getProgress();
                 yield return null;
             }
 
             progressBar.fillAmount = 1f;
 
-            // Enforce minimum display time
             float elapsed = Time.time - startTime;
             if (elapsed < minimumDisplayTime)
                 yield return new WaitForSeconds(minimumDisplayTime - elapsed);
 
-            // Fade out
             yield return StartCoroutine(Fade(1f, 0f));
+
+            _isShowing = false;
         }
 
         private IEnumerator Fade(float from, float to)
@@ -82,6 +103,17 @@ namespace UI.LoadingScreen
 
             _canvasGroup.alpha = to;
             _canvasGroup.blocksRaycasts = to > 0f;
+        }
+
+        public void Hide()
+        {
+            StartCoroutine(Fade(1f, 0f));
+        }
+        
+        public void UpdateCallbacks(Func<float> getProgress, Func<bool> isDone)
+        {
+            _getProgress = getProgress;
+            _isDone = isDone;
         }
     }
 }

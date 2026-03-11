@@ -10,22 +10,41 @@ using Unity.Services.Lobbies.Models;
 using Unity.Services.Relay;
 using Unity.Services.Relay.Models;
 using UnityEngine;
+using UnityEngine.Events;
 using Random = UnityEngine.Random;
 
 namespace Network
 {
+    public enum JoinStatus
+    {
+        Pending, 
+        Accepted, 
+        Rejected
+    }
+
+    public class JoinRequest
+    {
+        public string PlayerId;
+        public string PlayerName;
+    }
+    
     public class GameLobby : MonoBehaviour
     {
         public static GameLobby Instance { get; private set; }
-        
+
         private const int MaxPlayers = 4;
         private const string PlayerNamePrefsKey = "PlayerName";
         private const string RelayJoinCodeKey = "RelayJoinCode";
         private const string PlayerNameKey = "PlayerName";
+        private const string JoinStatusKey = "JoinStatus";
         private const float HeartbeatInterval = 15f;
+        private const float PollInterval = 2f;
 
         private Lobby _joinedLobby;
         private float _heartbeatTimer;
+        private float _pollTimer;
+        private bool _isPolling;
+        private readonly HashSet<string> _handledRequests = new ();
 
         public Lobby JoinedLobby => _joinedLobby;
         public string LobbyCode => _joinedLobby?.LobbyCode;
@@ -46,6 +65,16 @@ namespace Network
             }
         }
 
+        // HOST only - fires when a pending player is waiting for approval
+        [HideInInspector] public UnityEvent<JoinRequest> onJoinRequestReceived;
+
+        // CLIENT only - fires when the host accepts this player
+        // By the time this fires, NGO is already starting up
+        [HideInInspector] public UnityEvent onJoinAccepted;
+
+        // CLIENT only - fires when the host rejects this player
+        [HideInInspector] public UnityEvent onJoinRejected;
+
         private void Awake()
         {
             if (Instance != null)
@@ -56,6 +85,7 @@ namespace Network
 
             Instance = this;
             DontDestroyOnLoad(gameObject);
+
             _playerName = PlayerPrefs.GetString(PlayerNamePrefsKey, "Player" + Random.Range(0, 1000));
             _ = InitializeUnityAuthentication();
         }
@@ -63,6 +93,7 @@ namespace Network
         private void Update()
         {
             HandleHeartbeat();
+            HandlePolling();
         }
 
         private async Task InitializeUnityAuthentication()
@@ -84,7 +115,7 @@ namespace Network
                 Debug.LogError($"[GameLobby] Auth failed: {e.Message}");
             }
         }
-
+        
         public async Task CreateLobby(string lobbyName)
         {
             try
@@ -95,22 +126,27 @@ namespace Network
                 string relayJoinCode = await GetRelayJoinCode(allocation);
                 if (relayJoinCode == null) return;
 
+                string finalLobbyName = string.IsNullOrWhiteSpace(lobbyName) ? "Unnamed Hive" : lobbyName;
+
                 _joinedLobby = await LobbyService.Instance.CreateLobbyAsync(
-                    lobbyName,
+                    finalLobbyName,
                     MaxPlayers,
                     new CreateLobbyOptions
                     {
                         IsPrivate = true,
                         Data = new Dictionary<string, DataObject>
                         {
-                            [RelayJoinCodeKey] = new DataObject(DataObject.VisibilityOptions.Member, relayJoinCode)
+                            [RelayJoinCodeKey] = new DataObject(
+                                DataObject.VisibilityOptions.Member,
+                                relayJoinCode
+                            )
                         }
                     }
                 );
 
                 NetworkManager.Singleton
                     .GetComponent<UnityTransport>()
-                    .SetRelayServerData(allocation.ToRelayServerData("dtls"));
+                    .SetRelayServerData(allocation.ToRelayServerData("wss"));
 
                 NetworkManager.Singleton.StartHost();
 
@@ -132,6 +168,7 @@ namespace Network
                     new UpdateLobbyOptions { IsPrivate = false }
                 );
 
+                _isPolling = true;
                 Debug.Log($"[GameLobby] Room opened. Code: {_joinedLobby.LobbyCode}");
                 return _joinedLobby.LobbyCode;
             }
@@ -151,12 +188,68 @@ namespace Network
                     _joinedLobby.Id,
                     new UpdateLobbyOptions { IsPrivate = true }
                 );
-
                 Debug.Log("[GameLobby] Room closed.");
             }
             catch (Exception e)
             {
                 Debug.LogError($"[GameLobby] CloseRoom failed: {e.Message}");
+            }
+        }
+
+        public async Task AcceptPlayer(string playerId)
+        {
+            if (!IsLobbyHost) return;
+            try
+            {
+                await LobbyService.Instance.UpdateLobbyAsync(
+                    _joinedLobby.Id,
+                    new UpdateLobbyOptions
+                    {
+                        Data = new Dictionary<string, DataObject>
+                        {
+                            [playerId] = new DataObject(
+                                DataObject.VisibilityOptions.Member,
+                                nameof(JoinStatus.Accepted)
+                            )
+                        }
+                    }
+                );
+
+                Debug.Log($"[GameLobby] Accepted player: {playerId}");
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[GameLobby] AcceptPlayer failed: {e.Message}");
+            }
+        }
+
+        public async Task RejectPlayer(string playerId)
+        {
+            if (!IsLobbyHost) return;
+            try
+            {
+                await LobbyService.Instance.UpdateLobbyAsync(
+                    _joinedLobby.Id,
+                    new UpdateLobbyOptions
+                    {
+                        Data = new Dictionary<string, DataObject>
+                        {
+                            [playerId] = new DataObject(
+                                DataObject.VisibilityOptions.Member,
+                                nameof(JoinStatus.Rejected)
+                            )
+                        }
+                    }
+                );
+
+                await Task.Delay((int)(PollInterval * 2 * 1000));
+                await LobbyService.Instance.RemovePlayerAsync(_joinedLobby.Id, playerId);
+
+                Debug.Log($"[GameLobby] Rejected and removed player: {playerId}");
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[GameLobby] RejectPlayer failed: {e.Message}");
             }
         }
 
@@ -169,22 +262,133 @@ namespace Network
                     new JoinLobbyByCodeOptions { Player = CreateLocalPlayer() }
                 );
 
-                string relayJoinCode = _joinedLobby.Data[RelayJoinCodeKey].Value;
-                JoinAllocation joinAllocation = await JoinRelay(relayJoinCode);
-                
-                if (joinAllocation == null) return;
+                // Write Pending to own player data - clients are allowed to write their own data
+                string localId = AuthenticationService.Instance.PlayerId;
+                await LobbyService.Instance.UpdatePlayerAsync(
+                    _joinedLobby.Id,
+                    localId,
+                    new UpdatePlayerOptions
+                    {
+                        Data = new Dictionary<string, PlayerDataObject>
+                        {
+                            [JoinStatusKey] = new PlayerDataObject(
+                                PlayerDataObject.VisibilityOptions.Member,
+                                nameof(JoinStatus.Pending)
+                            )
+                        }
+                    }
+                );
 
-                NetworkManager.Singleton
-                    .GetComponent<UnityTransport>()
-                    .SetRelayServerData(joinAllocation.ToRelayServerData("dtls"));
-
-                NetworkManager.Singleton.StartClient();
-
-                Debug.Log("[GameLobby] NGO client started, waiting for handshake.");
+                _isPolling = true;
+                Debug.Log("[GameLobby] Join request sent. Waiting for host response...");
             }
             catch (Exception e)
             {
                 Debug.LogError($"[GameLobby] RequestToJoin failed: {e.Message}");
+            }
+        }
+
+        private void HandlePolling()
+        {
+            if (!_isPolling || _joinedLobby == null) return;
+
+            _pollTimer -= Time.deltaTime;
+            if (_pollTimer > 0f) return;
+
+            _pollTimer = PollInterval;
+            _ = PollLobby();
+        }
+
+        private async Task PollLobby()
+        {
+            try
+            {
+                _joinedLobby = await LobbyService.Instance.GetLobbyAsync(_joinedLobby.Id);
+
+                if (IsLobbyHost)
+                    CheckForPendingPlayers();
+                else
+                    CheckOwnJoinStatus();
+            }
+            catch (LobbyServiceException e)
+            {
+                if (e.Reason == LobbyExceptionReason.LobbyNotFound)
+                {
+                    _isPolling = false;
+                    _joinedLobby = null;
+                    onJoinRejected?.Invoke();
+                }
+            }
+        }
+
+        private void CheckForPendingPlayers()
+        {
+            foreach (var player in _joinedLobby.Players)
+            {
+                if (player.Id == AuthenticationService.Instance.PlayerId) continue;
+                if (_handledRequests.Contains(player.Id)) continue;
+
+                if (player.Data != null &&
+                    player.Data.TryGetValue(JoinStatusKey, out var statusData) &&
+                    statusData.Value == nameof(JoinStatus.Pending))
+                {
+                    string playerName = player.Data.TryGetValue(PlayerNameKey, out var nameData)
+                        ? nameData.Value
+                        : "Unknown";
+
+                    _handledRequests.Add(player.Id);
+
+                    onJoinRequestReceived?.Invoke(new JoinRequest
+                    {
+                        PlayerId = player.Id,
+                        PlayerName = playerName
+                    });
+                }
+            }
+        }
+
+        private async void CheckOwnJoinStatus()
+        {
+            string localId = AuthenticationService.Instance.PlayerId;
+
+            if (_joinedLobby.Data == null) return;
+            if (!_joinedLobby.Data.TryGetValue(localId, out var statusData)) return;
+
+            if (statusData.Value == nameof(JoinStatus.Accepted))
+            {
+                _isPolling = false;
+                await ConnectAsClient();
+                onJoinAccepted?.Invoke();
+            }
+            else if (statusData.Value == nameof(JoinStatus.Rejected))
+            {
+                _isPolling = false;
+                onJoinRejected?.Invoke();
+            }
+        }
+
+        private async Task ConnectAsClient()
+        {
+            try
+            {
+                string relayJoinCode = _joinedLobby.Data[RelayJoinCodeKey].Value;
+
+                JoinAllocation joinAllocation = await JoinRelay(relayJoinCode);
+                if (joinAllocation == null) return;
+
+                NetworkManager.Singleton
+                    .GetComponent<UnityTransport>()
+                    .SetRelayServerData(joinAllocation.ToRelayServerData("wss"));
+
+                NetworkManager.Singleton.StartClient();
+                
+                ClientSceneHandler.Instance.RegisterSceneEvents();
+
+                Debug.Log("[GameLobby] NGO client started - connecting to host.");
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[GameLobby] ConnectAsClient failed: {e.Message}");
             }
         }
 
@@ -193,6 +397,7 @@ namespace Network
             if (_joinedLobby == null) return;
             try
             {
+                _isPolling = false;
                 NetworkManager.Singleton.Shutdown();
 
                 await LobbyService.Instance.RemovePlayerAsync(
@@ -227,6 +432,7 @@ namespace Network
             if (_joinedLobby == null) return;
             try
             {
+                _isPolling = false;
                 NetworkManager.Singleton.Shutdown();
                 await LobbyService.Instance.DeleteLobbyAsync(_joinedLobby.Id);
                 _joinedLobby = null;

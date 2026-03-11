@@ -5157,7 +5157,6 @@ MonoBehaviour:
   backButton: {fileID: 19154466}
   codeInputField: {fileID: 1740605900}
   statusText: {fileID: 1293553655}
-  gameSceneName: TestGame
 --- !u!1 &644423225
 GameObject:
   m_ObjectHideFlags: 0
@@ -6425,6 +6424,7 @@ GameObject:
   m_Component:
   - component: {fileID: 794472189}
   - component: {fileID: 794472188}
+  - component: {fileID: 794472190}
   m_Layer: 0
   m_Name: SceneLoader
   m_TagString: Untagged
@@ -6461,6 +6461,19 @@ Transform:
   - {fileID: 1248181}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &794472190
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 794472187}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7914154f38914d20a18f07ac2b73dbf1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Network.ClientSceneHandler
+  loadingScreen: {fileID: 286073235}
 --- !u!1 &809567943
 GameObject:
   m_ObjectHideFlags: 0
@@ -11301,6 +11314,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bab369ad5815377438f60e751db855ea, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Network.GameLobby
+  onJoinRequestReceived:
+    m_PersistentCalls:
+      m_Calls: []
+  onJoinAccepted:
+    m_PersistentCalls:
+      m_Calls: []
+  onJoinRejected:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!114 &1645095245
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11313,13 +11335,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d61fb20d32cf419da182d8ee8eb4ee15, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Network.ConnectionHandshake
-  onJoinRequestReceived:
+  onPlayerConnected:
     m_PersistentCalls:
       m_Calls: []
-  onJoinAccepted:
+  onPlayerDisconnected:
     m_PersistentCalls:
       m_Calls: []
-  onJoinRejected:
+  onHostLost:
     m_PersistentCalls:
       m_Calls: []
 --- !u!1 &1684215640
@@ -12488,7 +12510,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.Transports.UTP.UnityTransport
   m_ProtocolType: 1
-  m_UseWebSockets: 0
+  m_UseWebSockets: 1
   m_UseEncryption: 0
   m_MaxPacketQueueSize: 128
   m_MaxPayloadSize: 6144

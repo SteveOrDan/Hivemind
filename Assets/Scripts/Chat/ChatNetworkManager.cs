@@ -9,8 +9,6 @@ namespace Chat
     {
         public readonly UnityEvent<string> OnMessageReceived = new();
         
-        [SerializeField] private ConnectionHandshake handshake;
-
         public bool IsConnected => NetworkManager.Singleton.IsClient || NetworkManager.Singleton.IsHost;
 
         public void Send(string formattedMessage)
@@ -23,15 +21,15 @@ namespace Chat
         {
             ulong senderId = rpcParams.Receive.SenderClientId;
 
-            if (!handshake.IsClientAccepted(senderId))
-            {
-                Debug.LogWarning($"[Chat] Blocked message from pending client {senderId}");
-                return;
-            }
-            
-            RpcParams targetParams = RpcTarget.Group(handshake.AcceptedClients, RpcTargetUse.Temp);
+            // if (!handshake.IsClientAccepted(senderId))
+            // {
+            //     Debug.LogWarning($"[Chat] Blocked message from pending client {senderId}");
+            //     return;
+            // }
+            //
+            // RpcParams targetParams = RpcTarget.Group(handshake.AcceptedClients, RpcTargetUse.Temp);
 
-            ReceiveMessage_ClientRpc(message, targetParams);
+            // ReceiveMessage_ClientRpc(message, targetParams);
         }
 
         [Rpc(SendTo.SpecifiedInParams)]

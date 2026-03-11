@@ -16,7 +16,7 @@ namespace Network
         [SerializeField] private TextMeshProUGUI roomCodeLabel;
         [SerializeField] private TextMeshProUGUI requesterNameLabel;
 
-        private ulong _pendingClientId;
+        private string _pendingPlayerId;
 
         private void Awake()
         {
@@ -28,12 +28,12 @@ namespace Network
 
         private void OnEnable()
         {
-            ConnectionHandshake.Instance.onJoinRequestReceived.AddListener(OnJoinRequestReceived);
+            GameLobby.Instance.onJoinRequestReceived.AddListener(OnJoinRequestReceived);
         }
 
         private void OnDisable()
         {
-            ConnectionHandshake.Instance.onJoinRequestReceived.RemoveListener(OnJoinRequestReceived);
+            GameLobby.Instance.onJoinRequestReceived.RemoveListener(OnJoinRequestReceived);
         }
 
         private void OnDestroy()
@@ -72,34 +72,28 @@ namespace Network
 
         private void OnJoinRequestReceived(JoinRequest request)
         {
-            _pendingClientId = request.ClientId;
-
-            if (requesterNameLabel != null)
-                requesterNameLabel.text = $"{request.PlayerName} wants to join";
-
+            _pendingPlayerId = request.PlayerId;
+            requesterNameLabel.text = $"{request.PlayerName} wants to join";
             requestPanel.SetActive(true);
         }
 
         private void OnAccept()
         {
-            ConnectionHandshake.Instance.AcceptClient(_pendingClientId);
+            _ = GameLobby.Instance.AcceptPlayer(_pendingPlayerId);
             HideRequestPanel();
         }
 
         private void OnReject()
         {
-            ConnectionHandshake.Instance.RejectClient(_pendingClientId);
+            _ = GameLobby.Instance.RejectPlayer(_pendingPlayerId);
             HideRequestPanel();
         }
 
         private void HideRequestPanel()
         {
+            _pendingPlayerId = null;
+            requesterNameLabel.text = "";
             requestPanel.SetActive(false);
-
-            if (requesterNameLabel != null)
-                requesterNameLabel.text = "";
-
-            _pendingClientId = default;
         }
     }
 }

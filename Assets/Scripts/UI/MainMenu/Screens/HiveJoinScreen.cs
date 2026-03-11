@@ -23,9 +23,6 @@ namespace UI.MainMenu.Screens
         [Header("Status")]
         [SerializeField] private TMP_Text statusText;
 
-        [Header("Scene to load")]
-        [SerializeField] private string gameSceneName = "TestGame";
-
         private IHiveService _hiveService;
         private readonly List<HiveListItem> _listItems = new();
         private HiveListItem _selectedItem;
@@ -41,14 +38,14 @@ namespace UI.MainMenu.Screens
 
         private void OnEnable()
         {
-            ConnectionHandshake.Instance.onJoinAccepted.AddListener(OnJoinAccepted);
-            ConnectionHandshake.Instance.onJoinRejected.AddListener(OnJoinRejected);
+            GameLobby.Instance.onJoinAccepted.AddListener(OnJoinAccepted);
+            GameLobby.Instance.onJoinRejected.AddListener(OnJoinRejected);
         }
 
         private void OnDisable()
         {
-            ConnectionHandshake.Instance.onJoinAccepted.RemoveListener(OnJoinAccepted);
-            ConnectionHandshake.Instance.onJoinRejected.RemoveListener(OnJoinRejected);
+            GameLobby.Instance.onJoinAccepted.RemoveListener(OnJoinAccepted);
+            GameLobby.Instance.onJoinRejected.RemoveListener(OnJoinRejected);
         }
 
         private void OnDestroy()
@@ -94,10 +91,11 @@ namespace UI.MainMenu.Screens
         private void OnJoinAccepted()
         {
             SetStatus("Accepted! Syncing hive...");
-
-            // Send our hive data to the host before loading the scene.
-            // HiveSyncManager will trigger the scene load once the sync is complete.
-            HiveSyncManager.Instance.SendHiveToHost(GameManager.Instance.currentHive, gameSceneName);
+            
+            LoadingScreen.LoadingScreen.Instance.Show(
+                getProgress: () => 0f,
+                isDone: () => false
+            );
         }
 
         private void OnJoinRejected()
