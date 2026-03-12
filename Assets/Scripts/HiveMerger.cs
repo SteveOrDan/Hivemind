@@ -1,15 +1,11 @@
 ﻿using System.Collections.Generic;
+using SaveAndLoad;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
-public class HiveMerger : MonoBehaviour
+public static class HiveMerger
 {
-    [Header("Tilemaps")]
-    public Tilemap tilemapA;
-    public Tilemap tilemapB;
-    public Tilemap tilemapOutput;
-
-    // Axial directions for flat-top hexagons.
+    // Axial directions for flat-top hexagons
     private static readonly Vector2Int[] Directions =
     {
         new ( 1,  0),
@@ -19,49 +15,46 @@ public class HiveMerger : MonoBehaviour
         new ( 1, -1),
         new (-1,  1),
     };
-
-    void Start()
+    
+    public static void Merge(Tilemap tilemapA, Tilemap tilemapB, Tilemap tilemapOutput)
     {
-        RunMerge();
-    }
-
-    private void RunMerge()
-    {
-        if (tilemapA == null || tilemapB == null || tilemapOutput == null)
-        {
-            Debug.LogError("[HexGridMerger] One or more Tilemap references are not assigned.");
-            return;
-        }
-
         var (cellsA, tilesA) = ReadTilemap(tilemapA);
         var (cellsB, tilesB) = ReadTilemap(tilemapB);
 
         if (cellsA.Count == 0 || cellsB.Count == 0)
         {
-            Debug.LogWarning("[HexGridMerger] One or both input Tilemaps are empty.");
+            Debug.LogWarning("[HiveMerger] One or both input tilemaps are empty.");
             return;
         }
 
         var (bestT, bestScore) = FindBestTranslation(cellsA, cellsB);
 
-        Debug.Log($"[HexGridMerger] Best translation: {bestT}, touching pairs: {bestScore}, total cells: {cellsA.Count + cellsB.Count}");
+        Debug.Log($"[HiveMerger] Best translation: {bestT}, touching pairs: {bestScore}, total cells: {cellsA.Count + cellsB.Count}");
 
+        tilemapOutput.ClearAllTiles();
         WriteToTilemap(tilemapOutput, cellsA, tilesA, Vector2Int.zero);
         WriteToTilemap(tilemapOutput, cellsB, tilesB, bestT);
     }
 
-    // ---------------------------------------------------------------------------
-    // Core algorithm
-    // ---------------------------------------------------------------------------
+    public static HiveData ReadToHiveData(Tilemap tilemap, string id, string name)
+    {
+        var (cells, _) = ReadTilemap(tilemap);
 
-    private (Vector2Int bestT, int bestScore) FindBestTranslation(
+        return new HiveData
+        {
+            id = id,
+            name = name,
+            cellPositions = new List<Vector2Int>(cells)
+        };
+    }
+
+    private static (Vector2Int bestT, int bestScore) FindBestTranslation(
         HashSet<Vector2Int> A,
         HashSet<Vector2Int> B)
     {
         var boundaryA = GetBoundary(A);
         var boundaryB = GetBoundary(B);
 
-        // T = a - b - d places (b + T) adjacent to a in direction d.
         var candidates = new HashSet<Vector2Int>();
         foreach (var a in boundaryA)
         {
@@ -135,14 +128,6 @@ public class HiveMerger : MonoBehaviour
         return boundary;
     }
 
-    // ---------------------------------------------------------------------------
-    // Tilemap I/O
-    // ---------------------------------------------------------------------------
-
-    /// <summary>
-    /// Reads all non-empty cells from a Tilemap.
-    /// Returns a set of axial coordinates and a matching dictionary of TileBase references.
-    /// </summary>
     private static (HashSet<Vector2Int> cells, Dictionary<Vector2Int, TileBase> tiles) ReadTilemap(Tilemap tilemap)
     {
         var cells = new HashSet<Vector2Int>();
@@ -164,10 +149,6 @@ public class HiveMerger : MonoBehaviour
         return (cells, tiles);
     }
 
-    /// <summary>
-    /// Writes a set of cells (offset by T) onto the output Tilemap,
-    /// preserving the original TileBase of each cell.
-    /// </summary>
     private static void WriteToTilemap(
         Tilemap output,
         HashSet<Vector2Int> cells,
@@ -177,8 +158,7 @@ public class HiveMerger : MonoBehaviour
         foreach (var cell in cells)
         {
             var dest = cell + T;
-            var pos = new Vector3Int(dest.x, dest.y, 0);
-            output.SetTile(pos, tiles[cell]);
+            output.SetTile(new Vector3Int(dest.x, dest.y, 0), tiles[cell]);
         }
     }
 }

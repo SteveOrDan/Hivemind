@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace UI.LoadingScreen
+namespace UI.Loading
 {
     public class LoadingScreen : MonoBehaviour
     {
@@ -39,7 +39,7 @@ namespace UI.LoadingScreen
             }
 
             Instance = this;
-            DontDestroyOnLoad(gameObject);
+            // DontDestroyOnLoad(gameObject);
             
             _canvasGroup = GetComponentInParent<CanvasGroup>();
 

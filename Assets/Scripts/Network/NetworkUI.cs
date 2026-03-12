@@ -1,3 +1,4 @@
+﻿using TMPro;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UI;
@@ -6,27 +7,102 @@ namespace Network
 {
     public class NetworkUI : MonoBehaviour
     {
-        [SerializeField] private Button hostButton;
-        [SerializeField] private Button clientButton;
+        [Header("HostUI")]
+        [SerializeField] private TextMeshProUGUI roomCodeLabel;
+
+        [SerializeField] private GameObject requestPanel;
+        [SerializeField] private TextMeshProUGUI requesterNameLabel;
+        
+        [SerializeField] private Button acceptButton;
+        [SerializeField] private Button rejectButton;
+
+        [Header("ClientUI")]
+        [SerializeField] private Button requestButton;
+        [SerializeField] private TMP_InputField roomCodeInput;
+        
+        private string _pendingPlayerId;
 
         private void Awake()
         {
-            hostButton.onClick.AddListener(StartHost);
-            clientButton.onClick.AddListener(StartClient);
+            acceptButton.onClick.AddListener(OnAccept);
+            rejectButton.onClick.AddListener(OnReject);
+            
+            requestButton.onClick.AddListener(OnSendRequest);
         }
 
-        private void StartHost()
+        private void OnEnable()
         {
-            Debug.Log("Starting Host...");
-            NetworkManager.Singleton.StartHost();
-            Debug.Log("Host Started");
+            GameLobby.Instance.onJoinRequestReceived.AddListener(OnJoinRequestReceived);
+            GameManager.Instance.onSessionStarted.AddListener(OnSessionStarted);
+            GameManager.Instance.onSessionEnded.AddListener(OnSessionEnded);
         }
 
-        private void StartClient()
+        private void OnDisable()
         {
-            Debug.Log("Starting Client...");
-            NetworkManager.Singleton.StartClient();
-            Debug.Log("Client Started");
+            GameLobby.Instance.onJoinRequestReceived.RemoveListener(OnJoinRequestReceived);
+            GameManager.Instance.onSessionStarted.RemoveListener(OnSessionStarted);
+            GameManager.Instance.onSessionEnded.RemoveListener(OnSessionEnded);
+        }
+
+        private void OnDestroy()
+        {
+            acceptButton.onClick.RemoveListener(OnAccept);
+            rejectButton.onClick.RemoveListener(OnReject);
+            
+            requestButton.onClick.RemoveListener(OnSendRequest);
+        }
+
+        private void Start()
+        {
+            requestPanel.SetActive(false);
+            roomCodeLabel.text = "";
+        }
+
+        private void OnSessionStarted()
+        {
+            if (!NetworkManager.Singleton.IsHost) return;
+
+            roomCodeLabel.text = $"Code: {GameLobby.Instance.LobbyCode}";
+        }
+
+        private void OnSessionEnded()
+        {
+            roomCodeLabel.text = "";
+            HideRequestPanel();
+        }
+
+        private void OnJoinRequestReceived(JoinRequest request)
+        {
+            _pendingPlayerId = request.PlayerId;
+            requesterNameLabel.text = $"{request.PlayerName} wants to join";
+            requestPanel.SetActive(true);
+        }
+
+        private void OnAccept()
+        {
+            _ = GameLobby.Instance.AcceptPlayer(_pendingPlayerId);
+            HideRequestPanel();
+        }
+
+        private void OnReject()
+        {
+            _ = GameLobby.Instance.RejectPlayer(_pendingPlayerId);
+            HideRequestPanel();
+        }
+
+        private void HideRequestPanel()
+        {
+            _pendingPlayerId = null;
+
+            if (requesterNameLabel != null)
+                requesterNameLabel.text = "";
+
+            requestPanel.SetActive(false);
+        }
+
+        private async void OnSendRequest()
+        {
+            await GameManager.Instance.JoinFriendSession(roomCodeInput.text);
         }
     }
 }

@@ -1,50 +1,44 @@
-﻿using System.Collections;
-using UI.LoadingScreen;
+﻿using System;
+using System.Collections;
+using SaveAndLoad;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
-public class HiveLoader : MonoBehaviour, ISceneInitializer
+public class HiveLoader : MonoBehaviour
 {
+    [SerializeField] private TileBase cellTile;
+ 
     public float InitProgress { get; private set; }
     public bool IsInitialized { get; private set; }
 
-    private void Awake()
+    public void Load(HiveData hiveData, Tilemap targetTilemap, Action onComplete = null)
     {
-        SceneLoader.Instance.RegisterInitializer(this);
+        StartCoroutine(BuildHive(hiveData, targetTilemap, onComplete));
     }
 
-    public void Initialize()
-    {
-        StartCoroutine(InitializeHive());
-    }
-    
-    private IEnumerator InitializeHive()
+    private IEnumerator BuildHive(HiveData hiveData, Tilemap targetTilemap, Action onComplete)
     {
         InitProgress = 0f;
         IsInitialized = false;
-        
-        var currentHive = GameManager.Instance.currentHive;
-        
-        int total = currentHive.cellPositions.Count;
+
+        int total = hiveData.cellPositions.Count;
 
         for (int i = 0; i < total; i++)
         {
-            BuildCell(currentHive.cellPositions[i]);
+            BuildCell(hiveData.cellPositions[i], targetTilemap);
 
             InitProgress = (float)(i + 1) / total;
 
-            // Yield every 10 cells to avoid freezing for one frame
-            // TODO: Test with different numbers to check CPU load
             if (i % 10 == 0)
                 yield return null;
         }
 
         IsInitialized = true;
+        onComplete?.Invoke();
     }
-    
-    private void BuildCell(Vector2Int position)
+
+    private void BuildCell(Vector2Int position, Tilemap targetTilemap)
     {
-        // Placeholder for actual cell building logic
-        // TODO: Implement it
-        Debug.Log("Building cell at: " + position);
+        targetTilemap.SetTile(new Vector3Int(position.x, position.y, 0), cellTile);
     }
 }

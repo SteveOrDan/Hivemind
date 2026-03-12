@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using Input;
 using SaveAndLoad;
-using UI.LoadingScreen;
+using UI.Loading;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -19,9 +19,6 @@ namespace UI.MainMenu.Screens
         [SerializeField] private Button editButton;
         [SerializeField] private Button deleteButton;
         [SerializeField] private Button backButton;
-
-        [Header("Scene to load")]
-        [SerializeField] private string gameSceneName = "TestGame";
 
         private IHiveService _hiveService;
         private readonly List<HiveListItem> _listItems = new ();
@@ -61,13 +58,22 @@ namespace UI.MainMenu.Screens
             PlayGameWithHive(_selectedItem.Data);
         }
 
-        private void PlayGameWithHive(HiveSummary hive)
+        private async void PlayGameWithHive(HiveSummary hive)
         {
-            GameManager.Instance.currentHive = SaveAndLoadSystem.Service.LoadHiveData(hive.id);
+            HiveData hiveData = SaveAndLoadSystem.Service.LoadHiveData(hive.id);
+
+            bool done = false;
+
+            LoadingScreen.Instance.Show(
+                getProgress: () => done ? 1f : 0.5f,
+                isDone: () => done
+            );
+
+            await GameManager.Instance.StartHostSession(hiveData);
+
+            done = true;
             
             InputManager.Instance.SwitchContext(InputContext.Game);
-            
-            SceneLoader.Instance.LoadScene(gameSceneName);
         }
 
         private void OnCreateNew()

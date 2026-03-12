@@ -1,4 +1,4 @@
-﻿namespace UI.LoadingScreen
+﻿namespace UI.Loading
 {
     public interface ISceneInitializer
     {

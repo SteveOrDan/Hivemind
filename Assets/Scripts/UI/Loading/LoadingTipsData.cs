@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 
-namespace UI.LoadingScreen
+namespace UI.Loading
 {
     [CreateAssetMenu(fileName = "LoadingTipsData", menuName = "ScriptableObjects/LoadingTipsData")]
     public class LoadingTipsData : ScriptableObject
