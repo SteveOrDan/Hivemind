@@ -9,13 +9,13 @@ namespace Network
         public static NetworkSessionMonitor Instance { get; private set; }
 
         // HOST only - fires when a player fully joins the NGO session
-        public UnityEvent<ulong> onPlayerConnected;
+        [HideInInspector] public UnityEvent<ulong> onPlayerConnected;
 
         // HOST only - fires when a player drops from the NGO session
-        public UnityEvent<ulong> onPlayerDisconnected;
+        [HideInInspector] public UnityEvent<ulong> onPlayerDisconnected;
 
         // CLIENT only - fires if the connection to the host is lost mid-session
-        public UnityEvent onHostLost;
+        [HideInInspector] public UnityEvent onHostLost;
 
         // Set to true before calling NetworkManager.Shutdown() to suppress
         // disconnect callbacks that would otherwise try to kick players from

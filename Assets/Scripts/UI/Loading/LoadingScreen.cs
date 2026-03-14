@@ -1,7 +1,8 @@
-﻿using System;
-using System.Collections;
+﻿using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace UI.Loading
@@ -9,7 +10,7 @@ namespace UI.Loading
     public class LoadingScreen : MonoBehaviour
     {
         public static LoadingScreen Instance { get; private set; }
-        
+
         [Header("UI References")]
         [SerializeField] private Image progressBar;
         [SerializeField] private TextMeshProUGUI tipLabel;
@@ -20,16 +21,14 @@ namespace UI.Loading
         [Header("Timing")]
         [SerializeField] private float minimumDisplayTime = 1.5f;
         [SerializeField] private float fadeDuration = 0.5f;
-        
-        private Func<float> _getProgress;
-        private Func<bool> _isDone;
-        private bool _isShowing;
-        
-        private CanvasGroup _canvasGroup;
 
-        public bool IsShowing => _canvasGroup.alpha > 0f;
-        public bool IsFadedIn { get; private set; }
-        
+        private CanvasGroup _canvasGroup;
+        private bool _isShowing;
+
+        private List<ILoadable> _loadables = new();
+        private bool[] _eventsCompleted;
+        private int _totalSlots;
+
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -39,20 +38,33 @@ namespace UI.Loading
             }
 
             Instance = this;
-            // DontDestroyOnLoad(gameObject);
-            
-            _canvasGroup = GetComponentInParent<CanvasGroup>();
 
+            _canvasGroup = GetComponentInParent<CanvasGroup>();
             _canvasGroup.alpha = 0f;
             _canvasGroup.blocksRaycasts = false;
         }
 
-        public void Show(Func<float> getProgress, Func<bool> isDone)
+        public void InitializeLoading(List<ILoadable> loadables, List<UnityEvent> loadEvents)
         {
-            progressBar.fillAmount = 0f;
+            _loadables = loadables ?? new List<ILoadable>();
+            foreach (var loadable in _loadables)
+            {
+                loadable.Reset();
+            }
 
-            _getProgress = getProgress;
-            _isDone = isDone;
+            _eventsCompleted = new bool[loadEvents?.Count ?? 0];
+            _totalSlots = _loadables.Count + _eventsCompleted.Length;
+
+            if (loadEvents != null)
+            {
+                for (int i = 0; i < loadEvents.Count; i++)
+                {
+                    int index = i;
+                    loadEvents[i].AddListener(() => _eventsCompleted[index] = true);
+                }
+            }
+
+            progressBar.fillAmount = 0f;
 
             if (_isShowing) return;
 
@@ -62,19 +74,17 @@ namespace UI.Loading
         private IEnumerator ShowCoroutine()
         {
             _isShowing = true;
-            IsFadedIn = false;
 
             if (tipsData != null)
                 tipLabel.text = tipsData.GetRandom();
 
             yield return StartCoroutine(Fade(0f, 1f));
-            IsFadedIn = true;
 
             float startTime = Time.time;
 
-            while (!_isDone())
+            while (!AllDone())
             {
-                progressBar.fillAmount = _getProgress();
+                progressBar.fillAmount = CalculateProgress();
                 yield return null;
             }
 
@@ -87,6 +97,33 @@ namespace UI.Loading
             yield return StartCoroutine(Fade(1f, 0f));
 
             _isShowing = false;
+        }
+
+        private float CalculateProgress()
+        {
+            if (_totalSlots == 0) return 1f;
+
+            float slotSize = 1f / _totalSlots;
+            float progress = 0f;
+
+            foreach (var loadable in _loadables)
+                progress += loadable.InitProgress * slotSize;
+
+            foreach (bool completed in _eventsCompleted)
+                if (completed) progress += slotSize;
+
+            return progress;
+        }
+
+        private bool AllDone()
+        {
+            foreach (var loadable in _loadables)
+                if (!loadable.IsInitialized) return false;
+
+            foreach (bool completed in _eventsCompleted)
+                if (!completed) return false;
+
+            return true;
         }
 
         private IEnumerator Fade(float from, float to)
@@ -104,16 +141,13 @@ namespace UI.Loading
             _canvasGroup.alpha = to;
             _canvasGroup.blocksRaycasts = to > 0f;
         }
-
-        public void Hide()
-        {
-            StartCoroutine(Fade(1f, 0f));
-        }
         
-        public void UpdateCallbacks(Func<float> getProgress, Func<bool> isDone)
+        public void Cancel()
         {
-            _getProgress = getProgress;
-            _isDone = isDone;
+            if (!_isShowing) return;
+            StopAllCoroutines();
+            _isShowing = false;
+            StartCoroutine(Fade(1f, 0f));
         }
     }
 }

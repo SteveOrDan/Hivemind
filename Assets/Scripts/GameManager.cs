@@ -25,6 +25,9 @@ public class GameManager : MonoBehaviour
 
     // Fires when JoinFriendSession is blocked because the player has guests
     [HideInInspector] public UnityEvent onJoinBlockedByGuests;
+    
+    // Fires when JoinFriendSession fails (wrong code, lobby full, network error...)
+    [HideInInspector] public UnityEvent onJoinFailed;
 
     private void Awake()
     {
@@ -56,7 +59,7 @@ public class GameManager : MonoBehaviour
 
     // HOST - called when the player selects a hive and enters the game
 
-    public async Task StartHostSession(HiveData hiveData)
+    public async Task StartHostSession(HiveData hiveData) // Used in: Start game as host
     {
         currentHive = hiveData;
 
@@ -71,7 +74,7 @@ public class GameManager : MonoBehaviour
 
     // HOST trying to join a friend's session
 
-    public async Task JoinFriendSession(string roomCode)
+    public async Task JoinFriendSession(string roomCode) // Used in: Join friend as client
     {
         if (GameLobby.Instance.HasGuests)
         {
@@ -79,10 +82,18 @@ public class GameManager : MonoBehaviour
             onJoinBlockedByGuests?.Invoke();
             return;
         }
+        
+        // TODO: Find a way to avoid the client to explode when entering the wrong code
+        // bool joined = await GameLobby.Instance.RequestToJoin(roomCode);
+        //
+        // if (!joined)
+        // {
+        //     Debug.LogWarning("[GameManager] Join failed, current session preserved.");
+        //     onJoinFailed?.Invoke();
+        //     return;
+        // }
 
         await GameLobby.Instance.ShutdownSession();
-
-        ResetState();
 
         // Wait one frame for NGO to fully shut down before starting a new session
         await Task.Yield();
@@ -102,7 +113,7 @@ public class GameManager : MonoBehaviour
 
     // CLIENT - fires when merged hive is built and ready to display
 
-    private void OnClientReadyToPlay(HiveData mergedHive)
+    private void OnClientReadyToPlay()
     {
         SwitchToGame();
         onSessionStarted?.Invoke();
@@ -115,7 +126,6 @@ public class GameManager : MonoBehaviour
     {
         await GameLobby.Instance.ShutdownSession();
 
-        ResetState();
         SwitchToMainMenu();
         onSessionEnded?.Invoke();
 
@@ -126,7 +136,6 @@ public class GameManager : MonoBehaviour
 
     private void OnHostLost()
     {
-        ResetState();
         SwitchToMainMenu();
         onSessionEnded?.Invoke();
 
@@ -145,12 +154,5 @@ public class GameManager : MonoBehaviour
     {
         gameRoot.SetActive(false);
         mainMenuRoot.SetActive(true);
-    }
-
-    // Reset game world state before returning to menu or switching sessions
-
-    private void ResetState()
-    {
-        currentHive = null;
     }
 }

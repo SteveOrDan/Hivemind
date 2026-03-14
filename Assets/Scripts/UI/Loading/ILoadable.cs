@@ -1,10 +1,9 @@
 ﻿namespace UI.Loading
 {
-    public interface ISceneInitializer
+    public interface ILoadable
     {
         float InitProgress { get; }
         bool IsInitialized { get; }
-
-        void Initialize();
+        void Reset();
     }
 }

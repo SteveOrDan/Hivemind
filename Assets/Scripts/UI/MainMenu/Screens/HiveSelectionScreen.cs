@@ -1,8 +1,10 @@
 ﻿using System.Collections.Generic;
 using Input;
+using Network;
 using SaveAndLoad;
 using UI.Loading;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace UI.MainMenu.Screens
@@ -60,18 +62,22 @@ namespace UI.MainMenu.Screens
 
         private async void PlayGameWithHive(HiveSummary hive)
         {
+            List<ILoadable> loadables = new List<ILoadable>
+            {
+                HiveLoader.Instance
+            };
+            List<UnityEvent> loadEvents = new List<UnityEvent>
+            {
+                GameLobby.Instance.onRelayCreated,
+                GameLobby.Instance.onLobbyCreated,
+                GameLobby.Instance.onHostStarted
+            };
+            
+            LoadingScreen.Instance.InitializeLoading(loadables, loadEvents);
+            
             HiveData hiveData = SaveAndLoadSystem.Service.LoadHiveData(hive.id);
 
-            bool done = false;
-
-            LoadingScreen.Instance.Show(
-                getProgress: () => done ? 1f : 0.5f,
-                isDone: () => done
-            );
-
             await GameManager.Instance.StartHostSession(hiveData);
-
-            done = true;
             
             InputManager.Instance.SwitchContext(InputContext.Game);
         }

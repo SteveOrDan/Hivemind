@@ -3,14 +3,18 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 namespace SaveAndLoad
 {
     public class SaveAndLoadSystem : MonoBehaviour, IHiveService
     {
         public static IHiveService Service { get; private set; }
+        
+        [SerializeField] private List<Tilemap> startingTilemaps;
 
         [Header("Autosave")]
+        [SerializeField] private bool autosaveEnabled;
         [SerializeField] private float autosaveIntervalSeconds = 120f;
 
         private string _hivesDirectory;
@@ -61,9 +65,16 @@ namespace SaveAndLoad
         {
             var summary = HiveSummary.CreateNew(hiveName);
 
+            // Create starting rooms
+            List<HiveRoomData> startingRooms = new();
+            foreach (var startingTilemap in startingTilemaps)
+            {
+                startingRooms.Add(HiveRoomData.Create(startingTilemap));
+            }
+            
             // Write an empty HiveData file for this hive
-            var emptyData = HiveData.CreateNew(summary);
-            WriteHiveDataFile(emptyData);
+            var newHiveData = HiveData.Create(summary.id, summary.name, startingRooms);
+            WriteHiveDataFile(newHiveData);
 
             // Add the summary to the manifest
             var summaries = GetAllSummaries();
@@ -108,20 +119,22 @@ namespace SaveAndLoad
             if (!File.Exists(filePath))
             {
                 Debug.LogWarning($"[SaveAndLoadSystem] Hive file not found for id {id}. Returning empty data.");
-                return HiveData.CreateNew(new HiveSummary());
+                return new HiveData();
             }
 
             try
             {
                 string json = File.ReadAllText(filePath);
                 _activeHiveData = JsonUtility.FromJson<HiveData>(json);
-                StartAutosave();
+                
+                if (autosaveEnabled) StartAutosave();
+                
                 return _activeHiveData;
             }
             catch (Exception e)
             {
                 Debug.LogError($"[SaveAndLoadSystem] Failed to load hive {id}: {e.Message}");
-                return HiveData.CreateNew(new HiveSummary());
+                return new HiveData();
             }
         }
 

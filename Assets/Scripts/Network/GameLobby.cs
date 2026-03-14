@@ -68,13 +68,21 @@ namespace Network
         private readonly Dictionary<ulong, string> _clientToLobbyId = new Dictionary<ulong, string>();
         
         // HOST only - fires when a pending player is waiting for approval
-        public UnityEvent<JoinRequest> onJoinRequestReceived;
+        [HideInInspector] public UnityEvent<JoinRequest> onJoinRequestReceived;
 
         // CLIENT only - fires when the host accepts this player.
-        public UnityEvent onJoinAccepted;
+        [HideInInspector] public UnityEvent onJoinAccepted;
 
         // CLIENT only - fires when the host rejects this player
-        public UnityEvent onJoinRejected;
+        [HideInInspector] public UnityEvent onJoinRejected;
+
+        #region Loading Events
+
+        [HideInInspector] public UnityEvent onRelayCreated = new();
+        [HideInInspector] public UnityEvent onLobbyCreated = new();
+        [HideInInspector] public UnityEvent onHostStarted = new();
+
+        #endregion
 
         private void Awake()
         {
@@ -126,6 +134,8 @@ namespace Network
 
                 string relayJoinCode = await GetRelayJoinCode(allocation);
                 if (relayJoinCode == null) return;
+                
+                onRelayCreated?.Invoke();
 
                 string finalLobbyName = string.IsNullOrWhiteSpace(lobbyName) ? "Unnamed Hive" : lobbyName;
 
@@ -144,12 +154,16 @@ namespace Network
                         }
                     }
                 );
+                
+                onLobbyCreated?.Invoke();
 
                 NetworkManager.Singleton
                     .GetComponent<UnityTransport>()
                     .SetRelayServerData(allocation.ToRelayServerData("wss"));
 
                 NetworkManager.Singleton.StartHost();
+
+                onHostStarted?.Invoke();
                 
                 NetworkManager.Singleton.SceneManager.SetClientSynchronizationMode(LoadSceneMode.Additive);
                 NetworkManager.Singleton.SceneManager.PostSynchronizationSceneUnloading = false;
@@ -221,7 +235,7 @@ namespace Network
             }
         }
         
-        public async Task RequestToJoin(string lobbyCode)
+        public async Task<bool> RequestToJoin(string lobbyCode) // Used in: Join friend as client
         {
             try
             {
@@ -247,11 +261,14 @@ namespace Network
                 );
 
                 _isPolling = true;
+
                 Debug.Log("[GameLobby] Join request sent. Waiting for host response...");
+                return true;
             }
             catch (Exception e)
             {
                 Debug.LogError($"[GameLobby] RequestToJoin failed: {e.Message}");
+                return false;
             }
         }
         

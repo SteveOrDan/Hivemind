@@ -58,7 +58,7 @@ namespace Network
             roomCodeLabel.text = "";
         }
 
-        private void OnSessionStarted()
+        private void OnSessionStarted() // Used in: Start game as host
         {
             if (!NetworkManager.Singleton.IsHost) return;
 
