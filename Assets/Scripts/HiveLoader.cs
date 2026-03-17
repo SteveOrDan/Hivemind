@@ -5,6 +5,7 @@ using SaveAndLoad;
 using UI.Loading;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
 
 public class HiveLoader : MonoBehaviour, ILoadable
@@ -21,8 +22,8 @@ public class HiveLoader : MonoBehaviour, ILoadable
 
     private Transform _ownHiveParent;
 
-    public float InitProgress { get; set; }
-    public bool IsInitialized { get; set; }
+    public float InitProgress { get; private set; }
+    public bool IsInitialized { get; private set; }
     public void Reset()
     {
         InitProgress = 0f;
@@ -40,6 +41,14 @@ public class HiveLoader : MonoBehaviour, ILoadable
         Instance = this;
         
         Reset();
+    }
+    
+    private void Update()
+    {
+        if (Keyboard.current.pKey.wasPressedThisFrame)
+        {
+            HiveRegistry.DebugRegistry();
+        }
     }
 
     public void Load(NetworkHiveData data)

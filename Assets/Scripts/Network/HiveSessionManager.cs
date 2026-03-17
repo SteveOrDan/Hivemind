@@ -164,7 +164,7 @@ namespace Network
                     offsetPosition = entry.Value.TilemapsParent.position
                 });
                 
-                hivesToFlatten.Add((entry.Value.HiveData, entry.Value.CellOffset));
+                hivesToFlatten.Add((entry.Value.HiveData, entry.Value.AxialOffset));
             }
 
             HiveData allHivesFlattened = HiveMerger.FlattenHives(hivesToFlatten);

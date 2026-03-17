@@ -7,24 +7,24 @@ public static class HiveRegistry
     public readonly struct HiveEntry
     {
         public readonly HiveData HiveData;
-        public readonly Vector2Int CellOffset;
+        public readonly Vector2Int AxialOffset;
         public readonly Transform TilemapsParent;
 
-        public HiveEntry(HiveData hiveData, Vector2Int cellOffset, Transform tilemapsParent)
+        public HiveEntry(HiveData hiveData, Vector2Int axialOffset, Transform tilemapsParent)
         {
             HiveData = hiveData;
-            CellOffset = cellOffset;
+            AxialOffset = axialOffset;
             TilemapsParent = tilemapsParent;
         }
 
         public HiveEntry WithHiveData(HiveData hiveData) =>
-            new HiveEntry(hiveData, CellOffset, TilemapsParent);
+            new HiveEntry(hiveData, AxialOffset, TilemapsParent);
 
         public HiveEntry WithCellOffset(Vector2Int cellOffset) =>
             new HiveEntry(HiveData, cellOffset, TilemapsParent);
 
         public HiveEntry WithTilemapsParent(Transform tilemapsParent) =>
-            new HiveEntry(HiveData, CellOffset, tilemapsParent);
+            new HiveEntry(HiveData, AxialOffset, tilemapsParent);
     }
 
     private static readonly Dictionary<ulong, HiveEntry> Registry = new();
@@ -79,5 +79,17 @@ public static class HiveRegistry
     {
         Registry.Clear();
         Debug.Log("[HiveRegistry] Registry cleared.");
+    }
+
+    public static void DebugRegistry()
+    {
+        foreach (var entry in Registry)
+        {
+            Debug.Log($"Player: {entry.Key}\n" +
+                      $"Hive ID: {entry.Value.HiveData.id}\n" +
+                      $"Hive name: {entry.Value.HiveData.name}" +
+                      $"Hive rooms: {entry.Value.HiveData.rooms}" +
+                      $"Hive offset: {entry.Value.AxialOffset}");
+        }
     }
 }

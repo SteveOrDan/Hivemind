@@ -83,24 +83,33 @@ public class GameManager : MonoBehaviour
             return;
         }
         
-        // TODO: Find a way to avoid the client to explode when entering the wrong code
-        // bool joined = await GameLobby.Instance.RequestToJoin(roomCode);
-        //
-        // if (!joined)
-        // {
-        //     Debug.LogWarning("[GameManager] Join failed, current session preserved.");
-        //     onJoinFailed?.Invoke();
-        //     return;
-        // }
-
         await GameLobby.Instance.ShutdownSession();
 
         // Wait one frame for NGO to fully shut down before starting a new session
         await Task.Yield();
 
-        await GameLobby.Instance.RequestToJoin(roomCode);
+        bool joined = await GameLobby.Instance.RequestToJoin(roomCode);
 
-        Debug.Log("[GameManager] Join request sent, waiting for host response...");
+        if (joined)
+        {
+            Debug.Log("[GameManager] Join request sent, waiting for host response...");
+        }
+        else
+        {
+            Debug.Log("[GameManager] Join request failed. Reconnecting...");
+            
+            await RestartHostSilently();
+        }
+    }
+
+    private async Task RestartHostSilently()
+    {
+        string lobbyName = string.IsNullOrWhiteSpace(currentHive.name) ? "Unnamed Hive" : currentHive.name;
+        await GameLobby.Instance.CreateLobby(lobbyName);
+
+        SwitchToGame();
+
+        Debug.Log("[GameManager] Host session restarted.");
     }
 
     // CLIENT - fires when GameLobby reads Accepted and StartClient() completes
