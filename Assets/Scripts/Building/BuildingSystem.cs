@@ -27,6 +27,7 @@ namespace Building
 
         public bool IsBuildMode => _buildMode;
         public HashSet<Vector3Int> OccupiedCells => _occupiedCells;
+        public event System.Action OnHiveChanged;
 
         /// <summary>
         /// Returns the Tilemap (room) that owns this confirmed cell, or null if unoccupied.
@@ -112,6 +113,8 @@ namespace Building
             _previewTilemap.color = previewColor;
             _deletionTilemap = TilemapFactory.Create(grid.transform, "_Deletion", 3);
             _deletionTilemap.color = deletionColor;
+            
+            OnHiveChanged?.Invoke();
         }
 
         private void OnEnable()
@@ -526,6 +529,8 @@ namespace Building
 
             ShowGlobalFrontier();
             Debug.Log($"[BuildingSystem] Confirmed. Built: {buildCount}  Deleted: {deleteCount}  Rooms: {_placedTilemaps.Count}");
+            
+            OnHiveChanged?.Invoke();
         }
 
         private void CancelPlacement()
