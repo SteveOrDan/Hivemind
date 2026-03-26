@@ -146,6 +146,8 @@ namespace Building
             foreach (ulong playerId in HiveRegistry.GetAllPlayerIds())
                 RegisterPlayerHive(playerId);
 
+            ComputeAllAvailableCells();
+            
             IsInitialized = true;
             onHiveChanged?.Invoke();
 
@@ -156,6 +158,8 @@ namespace Building
         public void OnPlayerHiveAdded(ulong playerId)
         {
             RegisterPlayerHive(playerId);
+
+            ComputeAllAvailableCells();
             
             onHiveChanged?.Invoke();
 
@@ -180,11 +184,16 @@ namespace Building
 
                 foreach (Vector3Int cell in tm.cellBounds.allPositionsWithin)
                 {
-                    Vector3Int newCell = (Vector3Int)HiveMerger.AxialToOddQ(HiveMerger.OddQToAxial((Vector2Int)cell) + entry.AxialOffset);
-                    
-                    if (!tm.HasTile(newCell)) continue;
-                    _occupiedCells.Add(newCell);
-                    _cellToTilemap[newCell] = tm;
+                    if (!tm.HasTile(cell)) continue;
+                    if (_occupiedCells.Add(cell))
+                    {
+                        Debug.Log($"Adding to occupied cells: {cell}");
+                    }
+                    else
+                    {
+                        Debug.Log($"Failed adding to occupied cells: {cell}");
+                    }
+                    _cellToTilemap[cell] = tm;
                 }
             }
 
@@ -194,21 +203,6 @@ namespace Building
                 foreach (Vector3Int cell in tm.cellBounds.allPositionsWithin)
                     if (tm.HasTile(cell)) _lockedCells.Add(cell);
             }
-
-            // TODO: Should be done in a separate function to avoid using wrong occupied cells
-            var availableForPlayer = new HashSet<Vector3Int>();
-            foreach (Vector3Int cell in _occupiedCells)
-            {
-                if (_cellToTilemap.TryGetValue(cell, out var ownerTm) &&
-                    HiveRegistry.TryGetOwner(ownerTm, out ulong cellOwner) &&
-                    cellOwner != playerId) continue;
-
-                foreach (Vector3Int n in HexGrid.GetNeighbours(cell))
-                    if (!_occupiedCells.Contains(n))
-                        availableForPlayer.Add(n);
-            }
-
-            _playerIdToAvailableCells[playerId] = availableForPlayer;
 
             playerHive.SetPlayerNumTag(entry.PlayerNumTag);
         }
@@ -289,39 +283,26 @@ namespace Building
             // TODO: Implement
         }
 
-        /// <summary>
-        /// Computes and caches the available cells for the given target player.
-        /// A cell is available if:
-        ///   1. It is not occupied by any confirmed cell.
-        ///   2. It is adjacent to at least one confirmed cell belonging to the target player.
-        /// This is the single-player / pre-multiplayer version.
-        /// Pending additions and pending deletions are not yet considered here.
-        /// </summary>
-        private void ComputeAvailableCells(ulong targetPlayerId)
+        private void ComputeAllAvailableCells()
         {
-            var available = new HashSet<Vector3Int>();
- 
-            foreach (var (cell, tilemap) in _cellToTilemap)
+            foreach (ulong playerId in HiveRegistry.GetAllPlayerIds())
             {
-                // Only consider cells that belong to the target player
-                if (!HiveRegistry.TryGetOwner(tilemap, out ulong owner)) continue;
-                if (owner != targetPlayerId) continue;
- 
-                foreach (Vector3Int neighbor in HexGrid.GetNeighbours(cell))
+                var availableForPlayer = new HashSet<Vector3Int>();
+                foreach (Vector3Int cell in _occupiedCells)
                 {
-                    if (!_occupiedCells.Contains(neighbor))
-                        available.Add(neighbor);
-                }
-            }
+                    if (_cellToTilemap.TryGetValue(cell, out var ownerTm) &&
+                        HiveRegistry.TryGetOwner(ownerTm, out ulong cellOwner) &&
+                        cellOwner != playerId) continue;
 
-            _playerIdToAvailableCells[targetPlayerId] = available;
+                    foreach (Vector3Int n in HexGrid.GetNeighbours(cell))
+                        if (!_occupiedCells.Contains(n))
+                            availableForPlayer.Add(n);
+                }
+
+                _playerIdToAvailableCells[playerId] = availableForPlayer;
+            }
         }
- 
-        /// <summary>
-        /// Clears the available tilemap of the previously selected target and renders
-        /// the available cells of the current target onto their availableTilemap.
-        /// Should be called whenever _currentTargetId changes or the hive state changes.
-        /// </summary>
+        
         private void ShowAvailableCells()
         {
             // Clear all available tilemaps first to avoid stale overlays

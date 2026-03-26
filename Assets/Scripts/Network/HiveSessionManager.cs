@@ -5,7 +5,6 @@ using Unity.Netcode;
 using Unity.Services.Authentication;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.Tilemaps;
 
 namespace Network
 {
@@ -70,7 +69,6 @@ namespace Network
             {
                 playerId = NetworkManager.Singleton.LocalClientId,
                 hiveData = hiveData,
-                offsetPosition = Vector3.zero,
                 axialOffset = Vector2Int.zero
             });
         }
@@ -157,7 +155,6 @@ namespace Network
                 {
                     playerId = entry.Key,
                     hiveData = entry.Value.HiveData,
-                    offsetPosition = entry.Value.PlayerHive.transform.position,
                     axialOffset = entry.Value.AxialOffset
                 });
                 
@@ -166,29 +163,19 @@ namespace Network
 
             HiveData allHivesFlattened = HiveMerger.FlattenHives(hivesToFlatten);
             
-            if (!HiveRegistry.TryGet(NetworkManager.Singleton.LocalClientId, out var hostEntry)
-                || hostEntry.PlayerHive == null)
-            {
-                Debug.LogError("[HiveSessionManager] Host tilemaps not found for grid conversion.");
-                return;
-            }
-            Tilemap referenceTilemap = hostEntry.PlayerHive.availableTilemap; //.roomsParent.GetComponentInChildren<Tilemap>();
-            
             // Find the client's offset given the flattened hives of all players (client itself excluded)
             Vector2Int cellOffset = HiveMerger.FindTranslation(allHivesFlattened, clientHive);
-            Vector3 worldOffset = HiveMerger.CellToWorldOffset(cellOffset, referenceTilemap);
             
             NetworkHiveDataListWrapper wrapper = new NetworkHiveDataListWrapper
             {
                 dataList = otherHives
             };
             string otherPlayersJson = JsonUtility.ToJson(wrapper);
-            DeliverHivesDataClientRpc(otherPlayersJson, worldOffset, cellOffset, clientSenderId);
+            DeliverHivesDataClientRpc(otherPlayersJson, cellOffset, clientSenderId);
 
             NetworkHiveData clientNetworkHiveData = new NetworkHiveData
             {
                 hiveData = clientHive,
-                offsetPosition = worldOffset,
                 playerId = clientSenderId,
                 axialOffset = cellOffset
             };
@@ -202,8 +189,7 @@ namespace Network
 
         [Rpc(SendTo.ClientsAndHost)]
         private void DeliverHivesDataClientRpc(
-            string otherPlayersJson, 
-            Vector3 ownWorldOffset,
+            string otherPlayersJson,
             Vector2Int ownAxialOffset,
             ulong targetClientId)
         {
@@ -235,11 +221,8 @@ namespace Network
             {
                 hiveData = GameManager.Instance.currentHive,
                 playerId = targetClientId,
-                offsetPosition = ownWorldOffset,
                 axialOffset = ownAxialOffset
             });
-
-            HiveLoader.Instance.MoveOwnHiveParentTo(ownWorldOffset);
 
             onClientReadyToPlay?.Invoke();
         }

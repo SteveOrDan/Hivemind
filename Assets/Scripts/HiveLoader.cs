@@ -4,7 +4,6 @@ using System.Linq;
 using Building;
 using SaveAndLoad;
 using UI.Loading;
-using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
@@ -20,9 +19,7 @@ public class HiveLoader : MonoBehaviour, ILoadable
     [SerializeField] private PlayerHive playerHivePrefab;
     [SerializeField] private Tilemap tilemapPrefab;
 
-    private const int CellsBuiltPerFrame = 10;
-
-    private Transform _ownHiveParent;
+    private const int CellsBuiltPerFrame = 25;
     
     [HideInInspector] public UnityEvent onHiveLoaded;
 
@@ -78,12 +75,7 @@ public class HiveLoader : MonoBehaviour, ILoadable
         {
             // Skip players that are already fully registered from a previous BuildHives call
             if (HiveRegistry.TryGet(playerData.playerId, out var existing) && existing.PlayerHive != null)
-            {
-                Debug.Log($"Skipping hive load for player {playerData.playerId}");
                 continue;
-            } 
-            
-            Debug.Log($"[HiveLoader.BuildHives] Loading hive for player {playerData.playerId}");
 
             anyNewPlayer = true;
 
@@ -91,24 +83,22 @@ public class HiveLoader : MonoBehaviour, ILoadable
             PlayerNumTag playerTag = (PlayerNumTag)HiveRegistry.GetAllPlayerIds().Count;
 
             PlayerHive playerHive = Instantiate(playerHivePrefab, gridParent);
-            playerHive.transform.position = playerData.offsetPosition;
             playerHive.SetPlayerNumTag(playerTag);
-
-            if (playerData.playerId == NetworkManager.Singleton.LocalClientId)
-                _ownHiveParent = playerHive.transform;
 
             if (HiveRegistry.TryGet(playerData.playerId, out var newPlayerHive))
             {
                 newPlayerHive.PlayerNumTag = playerTag;
                 newPlayerHive.HiveData = playerData.hiveData;
                 newPlayerHive.PlayerHive = playerHive;
+                newPlayerHive.AxialOffset = playerData.axialOffset;
             }
             else
             {
                 HiveRegistry.HiveEntry entry = new(
                     playerNumTag: playerTag,
                     hiveData: playerData.hiveData,
-                    playerHive: playerHive
+                    playerHive: playerHive,
+                    axialOffset: playerData.axialOffset
                 );
 
                 HiveRegistry.Register(playerData.playerId, entry);
@@ -121,7 +111,7 @@ public class HiveLoader : MonoBehaviour, ILoadable
 
                 foreach (Vector2Int cell in room.cellPositions)
                 {
-                    BuildCell(cell, newTilemap);
+                    BuildCell(cell, newTilemap, playerData.axialOffset);
                     builtCells++;
                     InitProgress = (float)builtCells / totalCells;
                     if (builtCells % CellsBuiltPerFrame == 0)
@@ -134,8 +124,7 @@ public class HiveLoader : MonoBehaviour, ILoadable
 
         if (!anyNewPlayer) yield break;
 
-        // First call: all hives loaded together at session start
-        // Subsequent calls: a new player joined, register only their hive
+        // TODO: Check because it doesn't make sense
         bool isFirstLoad = HiveRegistry.GetAllPlayerIds().Count == data.Count;
         if (isFirstLoad)
             BuildingSystemNetworked.Instance.OnHivesLoaded();
@@ -145,14 +134,11 @@ public class HiveLoader : MonoBehaviour, ILoadable
         onHiveLoaded?.Invoke();
     }
 
-    public void MoveOwnHiveParentTo(Vector3 worldOffset)
+    private void BuildCell(Vector2Int position, Tilemap targetTilemap, Vector2Int axialOffset)
     {
-        _ownHiveParent.position = worldOffset;
-    }
-
-    private void BuildCell(Vector2Int position, Tilemap targetTilemap)
-    {
-        targetTilemap.SetTile(new Vector3Int(position.x, position.y, 0), cellTile);
+        Vector2Int cellPosition = HiveMerger.AxialToOddQ(HiveMerger.OddQToAxial(position) + axialOffset);
+        
+        targetTilemap.SetTile(new Vector3Int(cellPosition.x, cellPosition.y, 0), cellTile);
     }
 
     public void DestroyAllHives()

@@ -15,6 +15,6 @@ public class NetworkHiveData
     /// NetworkManager.Singleton.LocalClientId
     public ulong playerId; 
     public HiveData hiveData;
-    public Vector3 offsetPosition;
+    // public Vector3 offsetPosition;
     public Vector2Int axialOffset;
 }
