@@ -1,37 +1,37 @@
 ﻿using System.Collections.Generic;
+using Building;
 using SaveAndLoad;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 public static class HiveRegistry
 {
-    public readonly struct HiveEntry
+    public class HiveEntry
     {
-        public readonly HiveData HiveData;
-        public readonly Vector2Int AxialOffset;
-        public readonly Transform TilemapsParent;
+        public PlayerNumTag PlayerNumTag;
+        public HiveData HiveData;
+        public Vector2Int AxialOffset;
+        public PlayerHive PlayerHive;
 
-        public HiveEntry(HiveData hiveData, Vector2Int axialOffset, Transform tilemapsParent)
+        public HiveEntry(
+            PlayerNumTag playerNumTag = default,
+            HiveData hiveData = null, 
+            Vector2Int axialOffset = default, 
+            PlayerHive playerHive = null)
         {
+            PlayerNumTag = playerNumTag;
             HiveData = hiveData;
             AxialOffset = axialOffset;
-            TilemapsParent = tilemapsParent;
+            PlayerHive = playerHive;
         }
-
-        public HiveEntry WithHiveData(HiveData hiveData) =>
-            new HiveEntry(hiveData, AxialOffset, TilemapsParent);
-
-        public HiveEntry WithCellOffset(Vector2Int cellOffset) =>
-            new HiveEntry(HiveData, cellOffset, TilemapsParent);
-
-        public HiveEntry WithTilemapsParent(Transform tilemapsParent) =>
-            new HiveEntry(HiveData, AxialOffset, tilemapsParent);
     }
 
     private static readonly Dictionary<ulong, HiveEntry> Registry = new();
+    private static readonly Dictionary<Tilemap, ulong> TilemapOwnership = new();
 
-    public static void Register(ulong playerId, HiveData hiveData, Vector2Int cellOffset, Transform tilemapsParent)
+    public static void Register(ulong playerId, HiveEntry entry)
     {
-        Registry[playerId] = new HiveEntry(hiveData, cellOffset, tilemapsParent);
+        Registry[playerId] = entry;
         Debug.Log($"[HiveRegistry] Registered hive for player {playerId}.");
     }
 
@@ -41,55 +41,44 @@ public static class HiveRegistry
             Debug.LogWarning($"[HiveRegistry] Player {playerId} was not registered.");
         else
             Debug.Log($"[HiveRegistry] Unregistered hive for player {playerId}.");
+
+        // Keep tilemap ownership in sync automatically
+        var toRemove = new List<Tilemap>();
+        foreach (var kvp in TilemapOwnership)
+            if (kvp.Value == playerId) toRemove.Add(kvp.Key);
+        foreach (var tm in toRemove) TilemapOwnership.Remove(tm);
     }
 
-    public static void SetHiveData(ulong playerId, HiveData hiveData)
-    {
-        Registry[playerId] = Registry.TryGetValue(playerId, out var entry)
-            ? entry.WithHiveData(hiveData)
-            : new HiveEntry(hiveData, Vector2Int.zero, null);
-    }
+    public static void RegisterTilemap(Tilemap tm, ulong playerId) =>
+        TilemapOwnership[tm] = playerId;
 
-    public static void SetCellOffset(ulong playerId, Vector2Int cellOffset)
-    {
-        Registry[playerId] = Registry.TryGetValue(playerId, out var entry)
-            ? entry.WithCellOffset(cellOffset)
-            : new HiveEntry(null, cellOffset, null);
-    }
+    public static void UnregisterTilemap(Tilemap tm) =>
+        TilemapOwnership.Remove(tm);
 
-    public static void SetTilemapsParent(ulong playerId, Transform tilemapsParent)
-    {
-        Registry[playerId] = Registry.TryGetValue(playerId, out var entry)
-            ? entry.WithTilemapsParent(tilemapsParent)
-            : new HiveEntry(null, Vector2Int.zero, tilemapsParent);
-    }
+    public static bool TryGetOwner(Tilemap tm, out ulong playerId) => 
+        TilemapOwnership.TryGetValue(tm, out playerId);
 
-    public static bool TryGet(ulong playerId, out HiveEntry entry)
-    {
-        return Registry.TryGetValue(playerId, out entry);
-    }
+    public static bool TryGet(ulong playerId, out HiveEntry entry) =>
+        Registry.TryGetValue(playerId, out entry);
 
     public static IReadOnlyCollection<ulong> GetAllPlayerIds() => Registry.Keys;
-
     public static IReadOnlyCollection<HiveEntry> GetAllEntries() => Registry.Values;
-    
     public static IReadOnlyDictionary<ulong, HiveEntry> GetRegistry() => Registry;
 
     public static void Clear()
     {
         Registry.Clear();
+        TilemapOwnership.Clear();
         Debug.Log("[HiveRegistry] Registry cleared.");
     }
 
     public static void DebugRegistry()
     {
         foreach (var entry in Registry)
-        {
             Debug.Log($"Player: {entry.Key}\n" +
                       $"Hive ID: {entry.Value.HiveData.id}\n" +
-                      $"Hive name: {entry.Value.HiveData.name}" +
-                      $"Hive rooms: {entry.Value.HiveData.rooms}" +
-                      $"Hive offset: {entry.Value.AxialOffset}");
-        }
+                      $"Hive name: {entry.Value.HiveData.name}\n" +
+                      $"Hive rooms: {entry.Value.HiveData.rooms}\n" +
+                      $"Hive offset: {entry.Value.AxialOffset}\n");
     }
 }

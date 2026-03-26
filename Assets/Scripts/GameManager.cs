@@ -125,7 +125,7 @@ public class GameManager : MonoBehaviour
     private void OnClientReadyToPlay()
     {
         SwitchToGame();
-        onSessionStarted?.Invoke();
+        // onSessionStarted?.Invoke();
         Debug.Log("[GameManager] Client session started.");
     }
 

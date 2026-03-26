@@ -360,6 +360,15 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""ScrollBuildTarget"",
+                    ""type"": ""Value"",
+                    ""id"": ""4a76842c-3a02-4a78-899b-0bdf5f5934ec"",
+                    ""expectedControlType"": ""Vector2"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": true
                 }
             ],
             ""bindings"": [
@@ -426,6 +435,17 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""groups"": """",
                     ""action"": ""ToggleBuildMode"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""4b8df420-dd4c-44a5-9c26-8a89756ad81c"",
+                    ""path"": ""<Mouse>/scroll"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""ScrollBuildTarget"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -686,6 +706,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         m_Building_Cancel = m_Building.FindAction("Cancel", throwIfNotFound: true);
         m_Building_CursorPosition = m_Building.FindAction("CursorPosition", throwIfNotFound: true);
         m_Building_ToggleBuildMode = m_Building.FindAction("ToggleBuildMode", throwIfNotFound: true);
+        m_Building_ScrollBuildTarget = m_Building.FindAction("ScrollBuildTarget", throwIfNotFound: true);
         // Furniture
         m_Furniture = asset.FindActionMap("Furniture", throwIfNotFound: true);
         m_Furniture_Place = m_Furniture.FindAction("Place", throwIfNotFound: true);
@@ -1140,6 +1161,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     private readonly InputAction m_Building_Cancel;
     private readonly InputAction m_Building_CursorPosition;
     private readonly InputAction m_Building_ToggleBuildMode;
+    private readonly InputAction m_Building_ScrollBuildTarget;
     /// <summary>
     /// Provides access to input actions defined in input action map "Building".
     /// </summary>
@@ -1175,6 +1197,10 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "Building/ToggleBuildMode".
         /// </summary>
         public InputAction @ToggleBuildMode => m_Wrapper.m_Building_ToggleBuildMode;
+        /// <summary>
+        /// Provides access to the underlying input action "Building/ScrollBuildTarget".
+        /// </summary>
+        public InputAction @ScrollBuildTarget => m_Wrapper.m_Building_ScrollBuildTarget;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -1219,6 +1245,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @ToggleBuildMode.started += instance.OnToggleBuildMode;
             @ToggleBuildMode.performed += instance.OnToggleBuildMode;
             @ToggleBuildMode.canceled += instance.OnToggleBuildMode;
+            @ScrollBuildTarget.started += instance.OnScrollBuildTarget;
+            @ScrollBuildTarget.performed += instance.OnScrollBuildTarget;
+            @ScrollBuildTarget.canceled += instance.OnScrollBuildTarget;
         }
 
         /// <summary>
@@ -1248,6 +1277,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @ToggleBuildMode.started -= instance.OnToggleBuildMode;
             @ToggleBuildMode.performed -= instance.OnToggleBuildMode;
             @ToggleBuildMode.canceled -= instance.OnToggleBuildMode;
+            @ScrollBuildTarget.started -= instance.OnScrollBuildTarget;
+            @ScrollBuildTarget.performed -= instance.OnScrollBuildTarget;
+            @ScrollBuildTarget.canceled -= instance.OnScrollBuildTarget;
         }
 
         /// <summary>
@@ -1655,6 +1687,13 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnToggleBuildMode(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "ScrollBuildTarget" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnScrollBuildTarget(InputAction.CallbackContext context);
     }
     /// <summary>
     /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Furniture" which allows adding and removing callbacks.

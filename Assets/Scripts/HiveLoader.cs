@@ -1,10 +1,12 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Building;
 using SaveAndLoad;
 using UI.Loading;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
 
@@ -15,12 +17,14 @@ public class HiveLoader : MonoBehaviour, ILoadable
     [SerializeField] private TileBase cellTile;
     
     [SerializeField] private Transform gridParent;
-    [SerializeField] private GameObject tilemapParentPrefab;
+    [SerializeField] private PlayerHive playerHivePrefab;
     [SerializeField] private Tilemap tilemapPrefab;
 
     private const int CellsBuiltPerFrame = 10;
 
     private Transform _ownHiveParent;
+    
+    [HideInInspector] public UnityEvent onHiveLoaded;
 
     public float InitProgress { get; private set; }
     public bool IsInitialized { get; private set; }
@@ -65,44 +69,80 @@ public class HiveLoader : MonoBehaviour, ILoadable
 
     private IEnumerator BuildHives(List<NetworkHiveData> data)
     {
-        int totalCells = data.Sum(d => d.hiveData.rooms.Count);
+        int totalCells = data.Sum(d => d.hiveData.rooms.Sum(r => r.cellPositions.Count));
         int builtCells = 0;
-        
+
+        bool anyNewPlayer = false;
+
         foreach (NetworkHiveData playerData in data)
         {
-            // If the player already has a parent, destroy it and rebuild
-            if (HiveRegistry.TryGet(playerData.playerId, out var existing) && existing.TilemapsParent != null)
-                Destroy(existing.TilemapsParent.gameObject);
+            // Skip players that are already fully registered from a previous BuildHives call
+            if (HiveRegistry.TryGet(playerData.playerId, out var existing) && existing.PlayerHive != null)
+            {
+                Debug.Log($"Skipping hive load for player {playerData.playerId}");
+                continue;
+            } 
             
-            Transform playerTilemapsParent = Instantiate(tilemapParentPrefab, gridParent).transform;
-            playerTilemapsParent.position = playerData.offsetPosition;
+            Debug.Log($"[HiveLoader.BuildHives] Loading hive for player {playerData.playerId}");
+
+            anyNewPlayer = true;
+
+            // Assign PlayerNumTag based on current registry size before inserting
+            PlayerNumTag playerTag = (PlayerNumTag)HiveRegistry.GetAllPlayerIds().Count;
+
+            PlayerHive playerHive = Instantiate(playerHivePrefab, gridParent);
+            playerHive.transform.position = playerData.offsetPosition;
+            playerHive.SetPlayerNumTag(playerTag);
 
             if (playerData.playerId == NetworkManager.Singleton.LocalClientId)
+                _ownHiveParent = playerHive.transform;
+
+            if (HiveRegistry.TryGet(playerData.playerId, out var newPlayerHive))
             {
-                _ownHiveParent = playerTilemapsParent;
+                newPlayerHive.PlayerNumTag = playerTag;
+                newPlayerHive.HiveData = playerData.hiveData;
+                newPlayerHive.PlayerHive = playerHive;
             }
-            
-            HiveRegistry.SetTilemapsParent(playerData.playerId, playerTilemapsParent);
-            HiveRegistry.SetHiveData(playerData.playerId, playerData.hiveData);
-            
+            else
+            {
+                HiveRegistry.HiveEntry entry = new(
+                    playerNumTag: playerTag,
+                    hiveData: playerData.hiveData,
+                    playerHive: playerHive
+                );
+
+                HiveRegistry.Register(playerData.playerId, entry);
+            }
+
             foreach (HiveRoomData room in playerData.hiveData.rooms)
             {
-                Tilemap newTilemap = Instantiate(tilemapPrefab, playerTilemapsParent);
+                Tilemap newTilemap = Instantiate(tilemapPrefab, playerHive.roomsParent);
+                HiveRegistry.RegisterTilemap(newTilemap, playerData.playerId);
 
                 foreach (Vector2Int cell in room.cellPositions)
                 {
                     BuildCell(cell, newTilemap);
-
                     builtCells++;
                     InitProgress = (float)builtCells / totalCells;
-
                     if (builtCells % CellsBuiltPerFrame == 0)
                         yield return null;
                 }
             }
         }
-        
+
         IsInitialized = true;
+
+        if (!anyNewPlayer) yield break;
+
+        // First call: all hives loaded together at session start
+        // Subsequent calls: a new player joined, register only their hive
+        bool isFirstLoad = HiveRegistry.GetAllPlayerIds().Count == data.Count;
+        if (isFirstLoad)
+            BuildingSystemNetworked.Instance.OnHivesLoaded();
+        else
+            BuildingSystemNetworked.Instance.OnPlayerHiveAdded(data[^1].playerId);
+
+        onHiveLoaded?.Invoke();
     }
 
     public void MoveOwnHiveParentTo(Vector3 worldOffset)
@@ -113,5 +153,13 @@ public class HiveLoader : MonoBehaviour, ILoadable
     private void BuildCell(Vector2Int position, Tilemap targetTilemap)
     {
         targetTilemap.SetTile(new Vector3Int(position.x, position.y, 0), cellTile);
+    }
+
+    public void DestroyAllHives()
+    {
+        foreach (Transform child in gridParent.transform)
+        {
+            Destroy(child.gameObject);
+        }
     }
 }

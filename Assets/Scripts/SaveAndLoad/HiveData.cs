@@ -28,7 +28,11 @@ namespace SaveAndLoad
     {
         public string id;
         public List<Vector2Int> cellPositions;
+        public List<FurnitureData> furniture;
+        public bool isPermaLocked;
+        public bool isLocked;
 
+        /// TODO: Fix to also update furniture, permaLocked and locked
         public static HiveRoomData Create(Tilemap tilemap)
         {
             var cells = new List<Vector2Int>();
@@ -51,5 +55,16 @@ namespace SaveAndLoad
                 cellPositions = cells
             };
         }
+    }
+
+    [Serializable]
+    public class FurnitureData
+    {
+        public string id;
+        public List<Vector2Int> occupiedCells;
+        public float rotationAngle;
+        public bool isMirrored;
+        public string spriteKey; // TODO: Actually go for an enum and create a FurnitureRegistryScrObj
+                                 // that maps enum to the actual sprite
     }
 }

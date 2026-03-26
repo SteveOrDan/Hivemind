@@ -210,7 +210,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &414016708
 RectTransform:
   m_ObjectHideFlags: 0
@@ -676,6 +676,77 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 690269196}
   m_CullTransparentMesh: 1
+--- !u!1 &705344825
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 705344828}
+  - component: {fileID: 705344829}
+  - component: {fileID: 705344830}
+  m_Layer: 0
+  m_Name: BuildingNetworkManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &705344828
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 705344825}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &705344829
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 705344825}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 904935605
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
+--- !u!114 &705344830
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 705344825}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a60adc49600b4d778a717c081e8b9562, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Building.BuildingNetworkManager
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!1 &1000956945
 GameObject:
   m_ObjectHideFlags: 0
@@ -712,7 +783,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 100}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &1000956947
 MonoBehaviour:
@@ -1037,10 +1108,10 @@ RectTransform:
   - {fileID: 522292833}
   m_Father: {fileID: 1000956946}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 100}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 250, y: 0}
+  m_SizeDelta: {x: 500, y: 100}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!1 &1403893236
 GameObject:
@@ -2653,7 +2724,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3082397736531095176}
-  - component: {fileID: 3574508286140419533}
+  - component: {fileID: 3082397736531095177}
   m_Layer: 0
   m_Name: BuildManager
   m_TagString: Untagged
@@ -2799,6 +2870,27 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3082397736531095177
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2694939805412773112}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd88ae0b3cb843a0bd9934069ffe6bd6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Building.BuildingSystemNetworked
+  onHiveChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  grid: {fileID: 9022583106333178321}
+  hexRuleTile: {fileID: 11400000, guid: c73438cacd1005042a94ab756672bca9, type: 2}
+  lockedTilemaps: []
+  previewColor: {r: 1, g: 1, b: 0, a: 0.5}
+  deletionColor: {r: 1, g: 0, b: 0, a: 0.5}
+  availableColor: {r: 0, g: 0, b: 0, a: 0.35}
 --- !u!114 &3101150224358133153
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2944,25 +3036,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
---- !u!114 &3574508286140419533
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2694939805412773112}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a5174986860b5554aba94213c22dc071, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BuildingSystem
-  grid: {fileID: 9022583106333178321}
-  hexRuleTile: {fileID: 11400000, guid: c73438cacd1005042a94ab756672bca9, type: 2}
-  lockedTilemaps: []
-  previewColor: {r: 1, g: 1, b: 0, a: 0.5}
-  deletionColor: {r: 1, g: 0, b: 0, a: 0.5}
-  availableColor: {r: 0, g: 0, b: 0, a: 0.35}
+  m_IsActive: 1
 --- !u!114 &3691473191238088705
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3394,8 +3468,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HiveLoader
   cellTile: {fileID: 11400000, guid: c73438cacd1005042a94ab756672bca9, type: 2}
   gridParent: {fileID: 8956789209164745716}
-  tilemapParentPrefab: {fileID: 1290432661174514786, guid: e828a5dc30a68344b94091f46476709f, type: 3}
+  playerHivePrefab: {fileID: 5035597748322723732, guid: 1b5a53fd82164af46b48ba3e5eaea0bc, type: 3}
   tilemapPrefab: {fileID: 4059389058184475916, guid: 89ec3e8bb4b7a8d4fa38a08dc31078a2, type: 3}
+  onHiveLoaded:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!114 &4612308225138966302
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4901,7 +4978,7 @@ RectTransform:
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 600, y: 200}
   m_Pivot: {x: 1, y: 0}
 --- !u!222 &7277408295272055193
 CanvasRenderer:
@@ -5276,7 +5353,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!1 &8084624029089582451
 GameObject:
   m_ObjectHideFlags: 0
@@ -6024,3 +6101,4 @@ SceneRoots:
   - {fileID: 3082397736531095176}
   - {fileID: 1992412176}
   - {fileID: 658163142}
+  - {fileID: 705344828}

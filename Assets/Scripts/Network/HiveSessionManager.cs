@@ -13,7 +13,6 @@ namespace Network
     {
         public static HiveSessionManager Instance { get; private set; }
         
-        [HideInInspector] public UnityEvent onHostMergeComplete;
         [HideInInspector] public UnityEvent onClientReadyToPlay;
         
         private bool _pendingHiveSubmit;
@@ -66,14 +65,13 @@ namespace Network
                 Debug.LogError("[HiveSessionManager] No hive data in GameManager.");
                 return;
             }
-
-            HiveRegistry.SetCellOffset(NetworkManager.Singleton.LocalClientId, Vector2Int.zero);
             
             HiveLoader.Instance.Load(new NetworkHiveData
             {
                 playerId = NetworkManager.Singleton.LocalClientId,
                 hiveData = hiveData,
-                offsetPosition = Vector3.zero
+                offsetPosition = Vector3.zero,
+                axialOffset = Vector2Int.zero
             });
         }
 
@@ -94,8 +92,6 @@ namespace Network
         {
             RegisterAuthIdServerRpc(AuthenticationService.Instance.PlayerId);
             
-            Debug.Log("IsSpawned:" + IsSpawned);
-            
             HiveData hiveData = GameManager.Instance.currentHive;
 
             string json = JsonUtility.ToJson(hiveData);
@@ -106,6 +102,7 @@ namespace Network
                 return;
             }
             
+            HiveLoader.Instance.DestroyAllHives();
             HiveRegistry.Clear();
 
             Debug.Log("[HiveSessionManager] Sending hive to host...");
@@ -129,12 +126,11 @@ namespace Network
             GameLobby.Instance.RegisterClientLobbyId(rpcParams.Receive.SenderClientId, authId);
         }
 
-        // HOST - receives client hive, builds tilemapB, merges, sends result back
+        // HOST - receives client hive
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
         private void SubmitHiveServerRpc(string clientHiveDataJson, RpcParams rpcParams = default)
         {
-            Debug.Log("Server rpc called");
             ulong clientSenderId = rpcParams.Receive.SenderClientId;
 
             HiveData clientHive;
@@ -148,7 +144,7 @@ namespace Network
                 return;
             }
 
-            Debug.Log($"[HiveSessionManager] Received hive from client {clientSenderId}.");
+            Debug.Log($"[HiveSessionManager.SubmitHiveServerRpc] Received hive from client {clientSenderId}.");
             
             IReadOnlyDictionary<ulong, HiveRegistry.HiveEntry> entries = HiveRegistry.GetRegistry();
             
@@ -161,7 +157,8 @@ namespace Network
                 {
                     playerId = entry.Key,
                     hiveData = entry.Value.HiveData,
-                    offsetPosition = entry.Value.TilemapsParent.position
+                    offsetPosition = entry.Value.PlayerHive.transform.position,
+                    axialOffset = entry.Value.AxialOffset
                 });
                 
                 hivesToFlatten.Add((entry.Value.HiveData, entry.Value.AxialOffset));
@@ -170,40 +167,35 @@ namespace Network
             HiveData allHivesFlattened = HiveMerger.FlattenHives(hivesToFlatten);
             
             if (!HiveRegistry.TryGet(NetworkManager.Singleton.LocalClientId, out var hostEntry)
-                || hostEntry.TilemapsParent == null)
+                || hostEntry.PlayerHive == null)
             {
-                Debug.LogError("[HiveSessionManager] Host tilemap parent not found for grid conversion.");
+                Debug.LogError("[HiveSessionManager] Host tilemaps not found for grid conversion.");
                 return;
             }
-            Tilemap referenceTilemap = hostEntry.TilemapsParent.GetComponentInChildren<Tilemap>();
+            Tilemap referenceTilemap = hostEntry.PlayerHive.availableTilemap; //.roomsParent.GetComponentInChildren<Tilemap>();
             
             // Find the client's offset given the flattened hives of all players (client itself excluded)
             Vector2Int cellOffset = HiveMerger.FindTranslation(allHivesFlattened, clientHive);
             Vector3 worldOffset = HiveMerger.CellToWorldOffset(cellOffset, referenceTilemap);
-            
-            HiveRegistry.SetCellOffset(clientSenderId, cellOffset); // Register it in the host
-            
-            Debug.Log($"[HiveSessionManager] Sending offset {worldOffset} to client {clientSenderId}.");
             
             NetworkHiveDataListWrapper wrapper = new NetworkHiveDataListWrapper
             {
                 dataList = otherHives
             };
             string otherPlayersJson = JsonUtility.ToJson(wrapper);
-            DeliverHivesDataClientRpc(otherPlayersJson, worldOffset, clientSenderId);
+            DeliverHivesDataClientRpc(otherPlayersJson, worldOffset, cellOffset, clientSenderId);
 
             NetworkHiveData clientNetworkHiveData = new NetworkHiveData
             {
                 hiveData = clientHive,
                 offsetPosition = worldOffset,
-                playerId = clientSenderId
+                playerId = clientSenderId,
+                axialOffset = cellOffset
             };
             string clientNetworkHiveDataJson = JsonUtility.ToJson(clientNetworkHiveData);
             NotifyExistingClientsClientRpc(clientNetworkHiveDataJson, clientSenderId);
             
             HiveLoader.Instance.Load(clientNetworkHiveData);
-            
-            onHostMergeComplete?.Invoke();
         }
 
         // CLIENT - receives world offset, moves clientHiveRoot, signals ready to play
@@ -212,16 +204,40 @@ namespace Network
         private void DeliverHivesDataClientRpc(
             string otherPlayersJson, 
             Vector3 ownWorldOffset,
+            Vector2Int ownAxialOffset,
             ulong targetClientId)
         {
             if (NetworkManager.LocalClientId != targetClientId) return;
+            
+            Debug.Log("[HiveSessionManager.DeliverHivesDataClientRpc] Received back other hives");
+            
+            if (HiveRegistry.TryGet(targetClientId, out HiveRegistry.HiveEntry clientEntry))
+            {
+                clientEntry.AxialOffset = ownAxialOffset;
+            }
+            else
+            {
+                HiveRegistry.Register(targetClientId, new HiveRegistry.HiveEntry(axialOffset: ownAxialOffset));
+            }
 
             NetworkHiveDataListWrapper listWrapper =
                 JsonUtility.FromJson<NetworkHiveDataListWrapper>(otherPlayersJson);
 
-            Debug.Log($"[HiveSessionManager] Applying hive offset: {ownWorldOffset}");
+            foreach (var data in listWrapper.dataList)
+            {
+                Debug.Log($"[HiveSessionManager] Received data: playerID {data.playerId} - offset {data.axialOffset}");
+            }
 
+            // Load host and other clients
             HiveLoader.Instance.LoadMultiple(listWrapper.dataList);
+            // Reload own hive
+            HiveLoader.Instance.Load(new NetworkHiveData
+            {
+                hiveData = GameManager.Instance.currentHive,
+                playerId = targetClientId,
+                offsetPosition = ownWorldOffset,
+                axialOffset = ownAxialOffset
+            });
 
             HiveLoader.Instance.MoveOwnHiveParentTo(ownWorldOffset);
 
@@ -249,14 +265,9 @@ namespace Network
                 Debug.LogError($"[HiveSessionManager] Failed to deserialize network data: {e.Message}");
                 return;
             }
-
-            Debug.Log($"[HiveSessionManager] New client joined, loading their hive at offset {networkHiveData.offsetPosition}");
-
+            
             // Existing clients load the new hive and offset its root
             HiveLoader.Instance.Load(networkHiveData);
-            
-            // TODO: Handle new client's hive offset
-            
         }
 
         private void OnSessionEnded()
