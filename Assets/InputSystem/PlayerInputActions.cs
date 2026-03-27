@@ -127,6 +127,42 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": true
+                },
+                {
+                    ""name"": ""CameraSelect"",
+                    ""type"": ""Button"",
+                    ""id"": ""30762a59-6bbe-42b7-8fb5-df3ad79da7c3"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""CameraPan"",
+                    ""type"": ""Button"",
+                    ""id"": ""046dde06-b730-4976-ad80-79774b7cc2da"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""CameraMouseDelta"",
+                    ""type"": ""Value"",
+                    ""id"": ""a9ac4af6-b419-46ce-a88b-c402806f1c78"",
+                    ""expectedControlType"": ""Vector2"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": true
+                },
+                {
+                    ""name"": ""CameraZoom"",
+                    ""type"": ""Value"",
+                    ""id"": ""6ab72982-593b-410f-a97f-bc24577a3879"",
+                    ""expectedControlType"": ""Axis"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": true
                 }
             ],
             ""bindings"": [
@@ -171,6 +207,50 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""groups"": """",
                     ""action"": ""CursorPosition"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""1585002e-9d07-4c31-8c6f-cf1076b5fb60"",
+                    ""path"": ""<Mouse>/leftButton"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""CameraSelect"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""91f405db-9c85-4e2a-bef3-1b7b593ddb85"",
+                    ""path"": ""<Mouse>/rightButton"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""CameraPan"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""98b22bb1-2aef-4a92-ae25-9bc1dcce987c"",
+                    ""path"": ""<Mouse>/delta"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""CameraMouseDelta"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""0c67bd2b-266c-491b-aed9-f1a68ad1aaf4"",
+                    ""path"": ""<Mouse>/scroll/y"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""CameraZoom"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -669,6 +749,10 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         m_Game_ToggleBuildMode = m_Game.FindAction("ToggleBuildMode", throwIfNotFound: true);
         m_Game_ToggleFurnitureMode = m_Game.FindAction("ToggleFurnitureMode", throwIfNotFound: true);
         m_Game_CursorPosition = m_Game.FindAction("CursorPosition", throwIfNotFound: true);
+        m_Game_CameraSelect = m_Game.FindAction("CameraSelect", throwIfNotFound: true);
+        m_Game_CameraPan = m_Game.FindAction("CameraPan", throwIfNotFound: true);
+        m_Game_CameraMouseDelta = m_Game.FindAction("CameraMouseDelta", throwIfNotFound: true);
+        m_Game_CameraZoom = m_Game.FindAction("CameraZoom", throwIfNotFound: true);
         // Chat
         m_Chat = asset.FindActionMap("Chat", throwIfNotFound: true);
         m_Chat_CloseChat = m_Chat.FindAction("CloseChat", throwIfNotFound: true);
@@ -784,6 +868,10 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     private readonly InputAction m_Game_ToggleBuildMode;
     private readonly InputAction m_Game_ToggleFurnitureMode;
     private readonly InputAction m_Game_CursorPosition;
+    private readonly InputAction m_Game_CameraSelect;
+    private readonly InputAction m_Game_CameraPan;
+    private readonly InputAction m_Game_CameraMouseDelta;
+    private readonly InputAction m_Game_CameraZoom;
     /// <summary>
     /// Provides access to input actions defined in input action map "Game".
     /// </summary>
@@ -811,6 +899,22 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "Game/CursorPosition".
         /// </summary>
         public InputAction @CursorPosition => m_Wrapper.m_Game_CursorPosition;
+        /// <summary>
+        /// Provides access to the underlying input action "Game/CameraSelect".
+        /// </summary>
+        public InputAction @CameraSelect => m_Wrapper.m_Game_CameraSelect;
+        /// <summary>
+        /// Provides access to the underlying input action "Game/CameraPan".
+        /// </summary>
+        public InputAction @CameraPan => m_Wrapper.m_Game_CameraPan;
+        /// <summary>
+        /// Provides access to the underlying input action "Game/CameraMouseDelta".
+        /// </summary>
+        public InputAction @CameraMouseDelta => m_Wrapper.m_Game_CameraMouseDelta;
+        /// <summary>
+        /// Provides access to the underlying input action "Game/CameraZoom".
+        /// </summary>
+        public InputAction @CameraZoom => m_Wrapper.m_Game_CameraZoom;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -849,6 +953,18 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @CursorPosition.started += instance.OnCursorPosition;
             @CursorPosition.performed += instance.OnCursorPosition;
             @CursorPosition.canceled += instance.OnCursorPosition;
+            @CameraSelect.started += instance.OnCameraSelect;
+            @CameraSelect.performed += instance.OnCameraSelect;
+            @CameraSelect.canceled += instance.OnCameraSelect;
+            @CameraPan.started += instance.OnCameraPan;
+            @CameraPan.performed += instance.OnCameraPan;
+            @CameraPan.canceled += instance.OnCameraPan;
+            @CameraMouseDelta.started += instance.OnCameraMouseDelta;
+            @CameraMouseDelta.performed += instance.OnCameraMouseDelta;
+            @CameraMouseDelta.canceled += instance.OnCameraMouseDelta;
+            @CameraZoom.started += instance.OnCameraZoom;
+            @CameraZoom.performed += instance.OnCameraZoom;
+            @CameraZoom.canceled += instance.OnCameraZoom;
         }
 
         /// <summary>
@@ -872,6 +988,18 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @CursorPosition.started -= instance.OnCursorPosition;
             @CursorPosition.performed -= instance.OnCursorPosition;
             @CursorPosition.canceled -= instance.OnCursorPosition;
+            @CameraSelect.started -= instance.OnCameraSelect;
+            @CameraSelect.performed -= instance.OnCameraSelect;
+            @CameraSelect.canceled -= instance.OnCameraSelect;
+            @CameraPan.started -= instance.OnCameraPan;
+            @CameraPan.performed -= instance.OnCameraPan;
+            @CameraPan.canceled -= instance.OnCameraPan;
+            @CameraMouseDelta.started -= instance.OnCameraMouseDelta;
+            @CameraMouseDelta.performed -= instance.OnCameraMouseDelta;
+            @CameraMouseDelta.canceled -= instance.OnCameraMouseDelta;
+            @CameraZoom.started -= instance.OnCameraZoom;
+            @CameraZoom.performed -= instance.OnCameraZoom;
+            @CameraZoom.canceled -= instance.OnCameraZoom;
         }
 
         /// <summary>
@@ -1554,6 +1682,34 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnCursorPosition(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "CameraSelect" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnCameraSelect(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "CameraPan" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnCameraPan(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "CameraMouseDelta" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnCameraMouseDelta(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "CameraZoom" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnCameraZoom(InputAction.CallbackContext context);
     }
     /// <summary>
     /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Chat" which allows adding and removing callbacks.
