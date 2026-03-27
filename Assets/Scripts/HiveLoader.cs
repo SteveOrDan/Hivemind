@@ -127,9 +127,9 @@ public class HiveLoader : MonoBehaviour, ILoadable
         // TODO: Check because it doesn't make sense
         bool isFirstLoad = HiveRegistry.GetAllPlayerIds().Count == data.Count;
         if (isFirstLoad)
-            BuildingSystemNetworked.Instance.OnHivesLoaded();
+            BuildingSystemManager.Instance.OnHivesLoaded();
         else
-            BuildingSystemNetworked.Instance.OnPlayerHiveAdded(data[^1].playerId);
+            BuildingSystemManager.Instance.OnPlayerHiveAdded(data[^1].playerId);
 
         onHiveLoaded?.Invoke();
     }

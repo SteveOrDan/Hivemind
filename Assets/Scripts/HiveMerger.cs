@@ -158,7 +158,7 @@ public static class HiveMerger
                 cells.Add(OddQToAxial(cell));
         return cells;
     }
-
+    
     public static Vector2Int OddQToAxial(Vector2Int oddQ)
     {
         int q = oddQ.x;

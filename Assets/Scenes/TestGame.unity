@@ -688,7 +688,7 @@ GameObject:
   - component: {fileID: 705344829}
   - component: {fileID: 705344830}
   m_Layer: 0
-  m_Name: BuildingNetworkManager
+  m_Name: BuildingSystemManager
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -747,6 +747,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Building.BuildingNetworkManager
   ShowTopMostFoldoutHeaderGroup: 1
+  onHiveChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  currentTargetId: 0
+  grid: {fileID: 9022583106333178321}
+  hexRuleTile: {fileID: 11400000, guid: c73438cacd1005042a94ab756672bca9, type: 2}
+  lockedTilemaps: []
 --- !u!1 &1000956945
 GameObject:
   m_ObjectHideFlags: 0
@@ -1689,9 +1696,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Network.HiveSessionSetup
   ShowTopMostFoldoutHeaderGroup: 1
-  onHostMergeComplete:
-    m_PersistentCalls:
-      m_Calls: []
   onClientReadyToPlay:
     m_PersistentCalls:
       m_Calls: []
@@ -2726,7 +2730,7 @@ GameObject:
   - component: {fileID: 3082397736531095176}
   - component: {fileID: 3082397736531095177}
   m_Layer: 0
-  m_Name: BuildManager
+  m_Name: BuildingInputManager
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2882,15 +2886,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fd88ae0b3cb843a0bd9934069ffe6bd6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Building.BuildingSystemNetworked
-  onHiveChanged:
-    m_PersistentCalls:
-      m_Calls: []
   grid: {fileID: 9022583106333178321}
-  hexRuleTile: {fileID: 11400000, guid: c73438cacd1005042a94ab756672bca9, type: 2}
-  lockedTilemaps: []
-  previewColor: {r: 1, g: 1, b: 0, a: 0.5}
-  deletionColor: {r: 1, g: 0, b: 0, a: 0.5}
-  availableColor: {r: 0, g: 0, b: 0, a: 0.35}
 --- !u!114 &3101150224358133153
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6098,7 +6094,7 @@ SceneRoots:
   - {fileID: 2320092627359928932}
   - {fileID: 6687194080400255753}
   - {fileID: 8638132282469383680}
-  - {fileID: 3082397736531095176}
   - {fileID: 1992412176}
   - {fileID: 658163142}
   - {fileID: 705344828}
+  - {fileID: 3082397736531095176}
