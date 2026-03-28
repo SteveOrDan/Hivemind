@@ -1,6 +1,5 @@
 ﻿using System.Collections.Generic;
 using Input;
-using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -17,7 +16,7 @@ namespace Building
         [Header("References")]
         [SerializeField] private Grid grid;
 
-        // ─── Runtime state ─────────────────────────────────────────────────
+        // --- Runtime state -------------------------------------------------------------------------------------------
 
         private bool _buildMode;
         private bool _isPainting;
@@ -25,7 +24,7 @@ namespace Building
         private bool _hasPainted;
         
         private Vector3Int _hoveredCell;
-        private Vector3Int _lastHoveredCell;
+        private Vector3Int _lastHoveredCell = Vector3Int.one; // Use Vector3Int.one as null value
 
         private PlayerInputActions.GameActions _gameInput;
         private PlayerInputActions.BuildingActions _buildInput;
@@ -116,11 +115,21 @@ namespace Building
         }
         
         private void OnPaintStarted(InputAction.CallbackContext ctx)  => _isPainting = true;
-        private void OnPaintCanceled(InputAction.CallbackContext ctx)  => _isPainting = false;
+        private void OnPaintCanceled(InputAction.CallbackContext ctx)
+        {
+            _isPainting = false;
+            _lastHoveredCell = Vector3Int.one;
+        }
+
         private void OnDeleteStarted(InputAction.CallbackContext ctx)  => _isDeleting = true;
-        private void OnDeleteCanceled(InputAction.CallbackContext ctx) => _isDeleting = false;
-        private void OnConfirm(InputAction.CallbackContext ctx) => ConfirmPlacement();
-        private void OnCancel(InputAction.CallbackContext ctx)  => CancelPlacement();
+        private void OnDeleteCanceled(InputAction.CallbackContext ctx)
+        {
+            _isDeleting = false;
+            _lastHoveredCell = Vector3Int.one;
+        }
+
+        private void OnConfirm(InputAction.CallbackContext ctx) => BuildingSystemManager.Instance.ConfirmPlacement();
+        private void OnCancel(InputAction.CallbackContext ctx)  => BuildingSystemManager.Instance.CancelPlacement();
         
         private void OnScrollBuildTarget(InputAction.CallbackContext ctx)
         {
@@ -142,19 +151,11 @@ namespace Building
             if (newTarget == BuildingSystemManager.Instance.currentTargetId) return;
 
             BuildingSystemManager.Instance.currentTargetId = newTarget;
-            BuildingSystemManager.Instance.ShowAvailableCells();
+            BuildingSystemManager.Instance.ShowPaintableCells();
+
+            BuildingSystemManager.Instance.UpdateTargetId(newTarget);
         }
 
         #endregion
-
-        private void ConfirmPlacement()
-        {
-            // TODO: Implement
-        }
-
-        private void CancelPlacement()
-        {
-            // TODO: Implement
-        }
     }
 }

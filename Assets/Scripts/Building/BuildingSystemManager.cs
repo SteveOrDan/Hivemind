@@ -4,7 +4,6 @@ using System.Linq;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
 
 namespace Building
@@ -58,11 +57,9 @@ namespace Building
         private readonly HashSet<Vector3Int> _lockedCells = new();
         /// The available cells when player has pending additions (Updated on new cell painted)
         private readonly HashSet<Vector3Int> _paintFrontier = new();
-        /// The available cells of a player dependent on all players' additions / deletions
-        private readonly HashSet<Vector3Int> _availableFrontier = new();
         
-        /// Cell's position -> Cell's tilemap
-        private readonly Dictionary<Vector3Int, Tilemap> _cellToTilemap = new();
+        /// Cell's position -> Player ID owning the cell
+        private readonly Dictionary<Vector3Int, ulong> _cellToPlayerId = new();
         
         /// Map of player ID to building state with pending additions and deletions
         private readonly Dictionary<ulong, BuilderState> _builderStates = new();
@@ -85,48 +82,154 @@ namespace Building
                 Destroy(gameObject);
                 return;
             }
+            
             Instance = this;
             DontDestroyOnLoad(gameObject);
         }
 
-        private void Update()
+        #region Update Target ID
+        
+        public void UpdateTargetId(ulong newTargetId)
         {
-            if (Keyboard.current.aKey.wasPressedThisFrame)
-            {
-                foreach (var playerIdToAvailableCell in _playerIdToAvailableCells)
-                {
-                    Debug.Log("=================================================");
-                    Debug.Log($"Available cells of {playerIdToAvailableCell.Key}");
-                    foreach (var cell in playerIdToAvailableCell.Value)
-                    {
-                        Debug.Log($"{cell.x}, {cell.y}, {cell.z}");
-                    }
-                }
-            }
-            if (Keyboard.current.oKey.wasPressedThisFrame)
-            {
-                Debug.Log("=================================================");
-                Debug.Log($"Occupied cells of {NetworkManager.Singleton.LocalClientId}");
-                foreach (var occupiedCell in _occupiedCells)
-                {
-                    Debug.Log($"{occupiedCell.x}, {occupiedCell.y}, {occupiedCell.z}");
-                }
-            }
+            UpdateTargetIdServerRpc(newTargetId);
         }
 
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void UpdateTargetIdServerRpc(ulong newTargetId, RpcParams rpcParams = default)
+        {
+            ulong builderId = rpcParams.Receive.SenderClientId;
+            
+            if (_builderStates.TryGetValue(builderId, out var builderState))
+            {
+                builderState.TargetPlayerId = newTargetId;
+            }
+            else
+            {
+                _builderStates[builderId] = new BuilderState
+                {
+                    TargetPlayerId = newTargetId
+                };
+            }
+            
+            UpdateTargetIdClientRpc(newTargetId, builderId);
+        }
+
+        [Rpc(SendTo.ClientsAndHost)]
+        private void UpdateTargetIdClientRpc(ulong newTargetId, ulong builderId)
+        {
+            ulong localId = NetworkManager.Singleton.LocalClientId;
+
+            if (NetworkManager.IsHost || localId == builderId)
+                return;
+
+            if (_builderStates.TryGetValue(builderId, out var builderState))
+            {
+                builderState.TargetPlayerId = newTargetId;
+            }
+            else
+            {
+                _builderStates[builderId] = new BuilderState
+                {
+                    TargetPlayerId = newTargetId
+                };
+            }
+        }
+        
+        #endregion
+
+        #region Initialization
+        
+        // Called once by HiveLoader.BuildHives() when all hives are ready at session start
+        public void OnHivesLoaded()
+        {
+            foreach (ulong playerId in HiveRegistry.GetAllPlayerIds())
+                RegisterPlayerHive(playerId);
+
+            ComputeAllPlayersAvailableCells();
+            
+            IsInitialized = true;
+            onHiveChanged?.Invoke();
+        }
+
+        // Called when a new player joins mid-session and their hive is built
+        public void OnPlayerHiveAdded(ulong playerId)
+        {
+            RegisterPlayerHive(playerId);
+
+            ComputeAllPlayersAvailableCells();
+            
+            onHiveChanged?.Invoke();
+
+            Debug.Log($"[BuildingSystem] Hive added for player {playerId}.");
+        }
+
+        /// Set up building system's variables by accessing HiveRegistry
+        private void RegisterPlayerHive(ulong playerId)
+        {
+            if (!HiveRegistry.TryGet(playerId, out var entry))
+            {
+                Debug.LogError($"[BuildingSystem] RegisterPlayerHive called for unregistered player {playerId}.");
+                return;
+            }
+
+            PlayerHive playerHive = entry.PlayerHive;
+
+            foreach (Tilemap tm in playerHive.roomsParent.GetComponentsInChildren<Tilemap>())
+            {
+                tm.CompressBounds();
+
+                foreach (Vector3Int cell in tm.cellBounds.allPositionsWithin)
+                {
+                    if (!tm.HasTile(cell)) continue;
+                    _occupiedCells.Add(cell);
+                    _cellToPlayerId[cell] = playerId;
+                }
+            }
+
+            foreach (Tilemap tm in lockedTilemaps)
+            {
+                if (!HiveRegistry.TryGetOwner(tm, out ulong owner) || owner != playerId) continue;
+                foreach (Vector3Int cell in tm.cellBounds.allPositionsWithin)
+                    if (tm.HasTile(cell)) _lockedCells.Add(cell);
+            }
+
+            playerHive.SetPlayerNumTag(entry.PlayerNumTag);
+        }
+        
+        #endregion
+
+        #region Exit Build Mode
+        
+        public void ExitBuildMode()
+        {
+            if (IsSpawned) ExitBuildModeServerRpc();
+        }
+        
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void ExitBuildModeServerRpc(RpcParams rpcParams = default)
+        {
+            if (!IsInitialized) return;
+
+            ulong builderId = rpcParams.Receive.SenderClientId;
+            
+            // TODO: Implement
+
+            ExitBuildModeClientRpc(builderId);
+        }
+        
+        [Rpc(SendTo.ClientsAndHost)]
+        private void ExitBuildModeClientRpc(ulong builderId)
+        {
+            // TODO: Implement
+        }
+        
+        #endregion
+
+        #region Enter Build Mode
+        
         public void EnterBuildMode()
         {
             if (IsSpawned) EnterBuildModeServerRpc();
-        }
-
-        public void ExitBuildMode()
-        {
-            // if (IsSpawned) ExitBuildModeServerRpc();
-        }
-
-        private void TryPaintCell(Vector3Int cell)
-        {
-            TryPaintCellServerRpc(cell);
         }
         
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
@@ -161,7 +264,7 @@ namespace Building
                 Debug.Log("Showing available cells");
                 currentTargetId = localId;
                 ApplyBuildModeSnapshot(snapshotJson);
-                ShowAvailableCells();
+                ShowPaintableCells();
             }
             
             // Notify other players to update their _builderStates dictionary
@@ -172,6 +275,238 @@ namespace Building
                     TargetPlayerId = builderId
                 };
             }
+        }
+        
+        private void ApplyBuildModeSnapshot(string snapshotJson)
+        {
+            // Deserialize snapshot
+            var snapshot = DeserializeSnapshot(snapshotJson);
+            if (snapshot == null) return;
+
+            // Update _builderStates and set tilemaps for additions and deletions
+            foreach (var builder in snapshot.builders)
+            {
+                ulong builderId = ulong.Parse(builder.builderId);
+                
+                if (!HiveRegistry.TryGet(builderId, out var builderEntry)) continue;
+
+                HashSet<Vector3Int> pendingCells = new HashSet<Vector3Int>();
+                HashSet<Vector3Int> pendingDeletions = new HashSet<Vector3Int>();
+                
+                foreach (var cellEntry in builder.additionCells)
+                {
+                    Vector3Int newCell = new Vector3Int(cellEntry.x, cellEntry.y, cellEntry.z);
+                    
+                    pendingCells.Add(newCell);
+                    builderEntry.PlayerHive.previewTilemap.SetTile(newCell, hexRuleTile);
+                }
+
+                foreach (var cellEntry in builder.deletionCells)
+                {
+                    Vector3Int newCell = new Vector3Int(cellEntry.x, cellEntry.y, cellEntry.z);
+                    
+                    pendingDeletions.Add(newCell);
+                    builderEntry.PlayerHive.deletionTilemap.SetTile(newCell, hexRuleTile);
+                }
+                
+                _builderStates[builderId] = new BuilderState
+                {
+                    TargetPlayerId = builderId,
+                    PendingAdditions = pendingCells,
+                    PendingDeletions = pendingDeletions
+                };
+            }
+            
+            ShowPaintableCells();
+        }
+        
+        #endregion
+        
+        private void ComputeAllPlayersAvailableCells()
+        {
+            foreach (ulong playerId in HiveRegistry.GetAllPlayerIds())
+            {
+                var availableForPlayer = new HashSet<Vector3Int>();
+                foreach (Vector3Int cell in _occupiedCells)
+                {
+                    if (_cellToPlayerId.TryGetValue(cell, out ulong cellOwner) &&
+                        cellOwner != playerId) continue;
+
+                    foreach (Vector3Int n in HexGrid.GetNeighbours(cell))
+                        if (!_occupiedCells.Contains(n))
+                            availableForPlayer.Add(n);
+                }
+
+                _playerIdToAvailableCells[playerId] = availableForPlayer;
+            }
+        }
+
+        private void ComputePaintFrontier()
+        {
+            ulong localId = NetworkManager.Singleton.LocalClientId;
+            _paintFrontier.Clear();
+            
+            foreach (var cell in _builderStates[localId].PendingAdditions)
+            {
+                foreach (Vector3Int n in HexGrid.GetNeighbours(cell))
+                    if (!_occupiedCells.Contains(n) && !_builderStates[localId].PendingAdditions.Contains(n))
+                        _paintFrontier.Add(n);
+            }
+        }
+        
+        /// <summary>
+        /// Shows the paintable cells for the building target.
+        /// <list type="bullet">
+        ///     <item>
+        ///         <description>If the player has no pending addition, shows the available cells</description>
+        ///     </item>
+        ///     <item>
+        ///         <description>Else, shows the paint frontier</description>
+        ///     </item>
+        /// </list>
+        /// Excludes cells that are in any pending additions list
+        /// </summary>
+        public void ShowPaintableCells()
+        {
+            if (!HiveRegistry.TryGet(NetworkManager.Singleton.LocalClientId, out var entry)) return;
+            entry.PlayerHive.availableTilemap.ClearAllTiles();
+            
+            ulong localId = NetworkManager.Singleton.LocalClientId;
+            
+            HashSet<Vector3Int> allPendingAdditions = new HashSet<Vector3Int>();
+            foreach (var state in _builderStates.Values)
+            {
+                allPendingAdditions.UnionWith(state.PendingAdditions);
+            }
+            
+            HashSet<Vector3Int> allPendingDeletions = new HashSet<Vector3Int>();
+            foreach (var state in _builderStates.Values)
+            {
+                allPendingDeletions.UnionWith(state.PendingDeletions);
+            }
+            
+            Tilemap availableTilemap = entry.PlayerHive.availableTilemap;
+
+            // Show available cells
+            if (_builderStates[localId].PendingAdditions.Count == 0)
+            {
+                if (!_playerIdToAvailableCells.TryGetValue(currentTargetId, out var availableCells)) return;
+            
+                // Show all player's available cells except the ones occupied by a pending addition
+                foreach (Vector3Int cell in availableCells)
+                {
+                    if (allPendingAdditions.Contains(cell)) continue;
+
+                    // Avoid showing cells connected only to pending deletions
+                    bool canShow = false;
+                    foreach (Vector3Int n in HexGrid.GetNeighbours(cell))
+                    {
+                        if (!_occupiedCells.Contains(n)) continue;
+                        if (allPendingDeletions.Contains(n)) continue;
+                        if (!_cellToPlayerId.TryGetValue(n, out ulong owner)) continue;
+                        if (owner != currentTargetId) continue;
+                        
+                        canShow = true;
+                        break;
+                    }
+
+                    if (!canShow) continue;
+                    
+                    availableTilemap.SetTile(cell, hexRuleTile);
+                }
+            }
+            else // Show paint frontier
+            {
+                foreach (Vector3Int cell in _paintFrontier)
+                {
+                    if (allPendingAdditions.Contains(cell)) continue;
+                    
+                    availableTilemap.SetTile(cell, hexRuleTile);
+                }
+            }
+        }
+
+        #region Cells Addition
+
+        public void HandlePaintInput(Vector3Int hoveredCell)
+        {
+            ulong localId = NetworkManager.Singleton.LocalClientId;
+            
+            // LMB on a deletion mark -> unmark it
+            if (_builderStates[localId].PendingDeletions.Contains(hoveredCell))
+            {
+                TryUnmarkDeletion(hoveredCell);
+                return;
+            }
+
+            // LMB on an available cell -> paint
+            bool isAvailable = _builderStates[localId].PendingAdditions.Count == 0 ? 
+                _playerIdToAvailableCells[currentTargetId].Contains(hoveredCell) :
+                _paintFrontier.Contains(hoveredCell);
+            if (isAvailable)
+            {
+                HashSet<Vector3Int> allPendingDeletions = new HashSet<Vector3Int>();
+                foreach (var state in _builderStates.Values)
+                {
+                    allPendingDeletions.UnionWith(state.PendingDeletions);
+                }
+                
+                bool canPaint = false;
+                foreach (Vector3Int n in HexGrid.GetNeighbours(hoveredCell))
+                {
+                    if (!_occupiedCells.Contains(n)) continue;
+                    if (allPendingDeletions.Contains(n)) continue;
+                    if (!_cellToPlayerId.TryGetValue(n, out ulong owner)) continue;
+                    if (owner != currentTargetId) continue;
+                        
+                    canPaint = true;
+                    break;
+                }
+
+                if (canPaint)
+                {
+                    TryPaintCell(hoveredCell);
+                }
+            }
+        }
+
+        private void TryUnmarkDeletion(Vector3Int cell)
+        {
+            TryUnmarkDeletionServerRpc(cell);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void TryUnmarkDeletionServerRpc(Vector3Int cell, RpcParams rpcParams = default)
+        {
+            ulong builderId = rpcParams.Receive.SenderClientId;
+            
+            // Can only unmark self-made deletions
+            if (!_builderStates[builderId].PendingDeletions.Contains(cell))
+            {
+                return;
+            }
+            
+            _builderStates[builderId].PendingDeletions.Remove(cell);
+            
+            UnmarkDeletionClientRpc(cell, builderId);
+        }
+
+        [Rpc(SendTo.ClientsAndHost)]
+        private void UnmarkDeletionClientRpc(Vector3Int cell, ulong builderPlayerId)
+        {
+            if (!BuildingInputManager.Instance.IsBuildMode) return;
+            
+            _builderStates[builderPlayerId].PendingDeletions.Remove(cell);
+            
+            HiveRegistry.TryGet(builderPlayerId, out var builderEntry);
+            builderEntry.PlayerHive.deletionTilemap.SetTile(cell, null);
+            
+            ShowPaintableCells();
+        }
+        
+        private void TryPaintCell(Vector3Int cell)
+        {
+            TryPaintCellServerRpc(cell);
         }
         
         // Sends the server the position of the cell the client is trying to build
@@ -249,11 +584,9 @@ namespace Building
             else
             {
                 // Someone else has built a cell
-                // Update paint frontier and available tilemap if needed
+                // Update paint frontier / available tilemap if needed
                 if (_paintFrontier.Contains(cell) || _playerIdToAvailableCells[currentTargetId].Contains(cell))
                 {
-                    _paintFrontier.Remove(cell);
-                    
                     HiveRegistry.TryGet(localId, out var entry);
                     
                     entry.PlayerHive.availableTilemap.SetTile(cell, null);
@@ -261,178 +594,10 @@ namespace Building
             }
         }
 
-        // Called once by HiveLoader.BuildHives() when all hives are ready at session start
-        public void OnHivesLoaded()
-        {
-            foreach (ulong playerId in HiveRegistry.GetAllPlayerIds())
-                RegisterPlayerHive(playerId);
+        #endregion
 
-            ComputeAllAvailableCells();
-            
-            IsInitialized = true;
-            onHiveChanged?.Invoke();
-        }
-
-        // Called when a new player joins mid-session and their hive is built
-        public void OnPlayerHiveAdded(ulong playerId)
-        {
-            RegisterPlayerHive(playerId);
-
-            ComputeAllAvailableCells();
-            
-            onHiveChanged?.Invoke();
-
-            Debug.Log($"[BuildingSystem] Hive added for player {playerId}.");
-        }
-
-        /// Set up building system's variables by accessing HiveRegistry
-        private void RegisterPlayerHive(ulong playerId)
-        {
-            if (!HiveRegistry.TryGet(playerId, out var entry))
-            {
-                Debug.LogError($"[BuildingSystem] RegisterPlayerHive called for unregistered player {playerId}.");
-                return;
-            }
-
-            PlayerHive playerHive = entry.PlayerHive;
-
-            foreach (Tilemap tm in playerHive.roomsParent.GetComponentsInChildren<Tilemap>())
-            {
-                tm.CompressBounds();
-
-                foreach (Vector3Int cell in tm.cellBounds.allPositionsWithin)
-                {
-                    if (!tm.HasTile(cell)) continue;
-                    _occupiedCells.Add(cell);
-                    _cellToTilemap[cell] = tm;
-                }
-            }
-
-            foreach (Tilemap tm in lockedTilemaps)
-            {
-                if (!HiveRegistry.TryGetOwner(tm, out ulong owner) || owner != playerId) continue;
-                foreach (Vector3Int cell in tm.cellBounds.allPositionsWithin)
-                    if (tm.HasTile(cell)) _lockedCells.Add(cell);
-            }
-
-            playerHive.SetPlayerNumTag(entry.PlayerNumTag);
-        }
+        #region Cells Deletion
         
-        private void ComputeAllAvailableCells()
-        {
-            foreach (ulong playerId in HiveRegistry.GetAllPlayerIds())
-            {
-                var availableForPlayer = new HashSet<Vector3Int>();
-                foreach (Vector3Int cell in _occupiedCells)
-                {
-                    if (_cellToTilemap.TryGetValue(cell, out var ownerTm) &&
-                        HiveRegistry.TryGetOwner(ownerTm, out ulong cellOwner) &&
-                        cellOwner != playerId) continue;
-
-                    foreach (Vector3Int n in HexGrid.GetNeighbours(cell))
-                        if (!_occupiedCells.Contains(n))
-                            availableForPlayer.Add(n);
-                }
-
-                _playerIdToAvailableCells[playerId] = availableForPlayer;
-            }
-        }
-        
-        /// <summary>
-        /// <para>Shows the available cells for the current build target by setting the corresponding tiles in the
-        /// available tilemap.</para>
-        /// <para>Excludes cells that are in any pending additions list</para>
-        /// </summary>
-        public void ShowAvailableCells()
-        {
-            if (!HiveRegistry.TryGet(NetworkManager.Singleton.LocalClientId, out var entry)) return;
-            entry.PlayerHive.availableTilemap.ClearAllTiles();
- 
-            if (!_playerIdToAvailableCells.TryGetValue(currentTargetId, out var cells)) return;
- 
-            Tilemap availableTilemap = entry.PlayerHive.availableTilemap;
-
-            HashSet<Vector3Int> allPendingAdditions = new HashSet<Vector3Int>();
-            foreach (var state in _builderStates.Values)
-            {
-                allPendingAdditions.UnionWith(state.PendingAdditions);
-            }
-            
-            foreach (Vector3Int cell in cells)
-            {
-                if (!allPendingAdditions.Contains(cell))
-                {
-                    availableTilemap.SetTile(cell, hexRuleTile);
-                }
-            }
-        }
-        
-        private void ApplyBuildModeSnapshot(string snapshotJson)
-        {
-            // Deserialize snapshot
-            var snapshot = DeserializeSnapshot(snapshotJson);
-            if (snapshot == null) return;
-
-            // Update _builderStates and set tilemaps for additions and deletions
-            foreach (var builder in snapshot.builders)
-            {
-                ulong builderId = ulong.Parse(builder.builderId);
-                
-                if (!HiveRegistry.TryGet(builderId, out var builderEntry)) continue;
-
-                HashSet<Vector3Int> pendingCells = new HashSet<Vector3Int>();
-                HashSet<Vector3Int> pendingDeletions = new HashSet<Vector3Int>();
-                
-                foreach (var cellEntry in builder.additionCells)
-                {
-                    Vector3Int newCell = new Vector3Int(cellEntry.x, cellEntry.y, cellEntry.z);
-                    
-                    pendingCells.Add(newCell);
-                    builderEntry.PlayerHive.previewTilemap.SetTile(newCell, hexRuleTile);
-                }
-
-                foreach (var cellEntry in builder.deletionCells)
-                {
-                    Vector3Int newCell = new Vector3Int(cellEntry.x, cellEntry.y, cellEntry.z);
-                    
-                    pendingDeletions.Add(newCell);
-                    builderEntry.PlayerHive.deletionTilemap.SetTile(newCell, hexRuleTile);
-                }
-                
-                _builderStates[builderId] = new BuilderState
-                {
-                    TargetPlayerId = builderId,
-                    PendingAdditions = pendingCells,
-                    PendingDeletions = pendingDeletions
-                };
-            }
-            
-            ShowAvailableCells();
-        }
-        
-        public void HandlePaintInput(Vector3Int hoveredCell)
-        {
-            ulong localId = NetworkManager.Singleton.LocalClientId;
-            
-            // LMB on a deletion mark -> unmark it
-            // TODO: Implement proper check
-            bool isCellInMyDeletions = false;
-            if (isCellInMyDeletions)
-            {
-                // BuildingNetworkManager.Instance.TryUnmarkDeletion(_hoveredCell);
-                // return;
-            }
-
-            // LMB on an available cell -> paint
-            bool isAvailable = _builderStates[localId].PendingAdditions.Count == 0 ? 
-                _playerIdToAvailableCells[currentTargetId].Contains(hoveredCell) :
-                _paintFrontier.Contains(hoveredCell);
-            if (isAvailable)
-            {
-                TryPaintCell(hoveredCell);
-            }
-        }
-
         public void HandleDeleteInput(Vector3Int hoveredCell)
         {
             ulong localId = NetworkManager.Singleton.LocalClientId;
@@ -472,10 +637,14 @@ namespace Building
             // The cell can be deleted -> notify
             if (_builderStates[builderId].PendingAdditions.Contains(cell))
             {
+                _builderStates[builderId].PendingAdditions.Remove(cell);
+                
                 RemovePendingAdditionClientRpc(cell, builderId);
             }
             else
             {
+                _builderStates[builderId].PendingDeletions.Add(cell);
+                
                 MarkPendingDeletionClientRpc(cell, builderId);
             }
         }
@@ -499,60 +668,22 @@ namespace Building
 
             if (builderPlayerId == localId)
             {
-                // The builder is getting feedback for a cell he was trying to remove from additions
-                if (_builderStates[builderPlayerId].PendingAdditions.Count == 0)
-                {
-                    ShowAvailableCells();
-                }
-                else
-                {
-                    
-                }
-                
-                _paintFrontier.Add(cell);
-                builderEntry.PlayerHive.availableTilemap.SetTile(cell, hexRuleTile);
+                ComputePaintFrontier();
+                ShowPaintableCells();
             }
             else
             {
                 // Someone removed a cell from additions
                 // Recompute available tilemap / paint frontier
-                bool foundAddition = false;
-                bool foundOccupied = false;
-                
                 foreach (var neighbour in HexGrid.GetNeighbours(cell))
                 {
-                    if (!foundAddition && _builderStates[localId].PendingAdditions.Contains(neighbour))
+                    if (_builderStates[localId].PendingAdditions.Contains(neighbour) ||
+                        (_occupiedCells.Contains(neighbour) && 
+                         _cellToPlayerId.TryGetValue(neighbour, out ulong ownerId) && 
+                         ownerId == currentTargetId))
                     {
-                        foundAddition = true;
-                    }
-
-                    if (!foundOccupied && _occupiedCells.Contains(neighbour))
-                    {
-                        foundOccupied = true;
-                    }
-                }
-
-                if (foundAddition)
-                {
-                    if (foundOccupied)
-                    {
-                        // mark as paint frontier and add to available map
-                    }
-                    else
-                    {
-                        // mark as paint frontier
-                    }
-                }
-                else
-                {
-                    if (foundOccupied)
-                    {
-                        // if pendingAdditions.Count == 0 -> add to available map and visualize
-                        // else add to available map but don't visualize
-                    }
-                    else
-                    {
-                        // Never going to happen
+                        HiveRegistry.TryGet(localId, out var entry);
+                        entry.PlayerHive.availableTilemap.SetTile(cell, hexRuleTile);
                     }
                 }
             }
@@ -563,8 +694,6 @@ namespace Building
         {
             if (!BuildingInputManager.Instance.IsBuildMode) return;
             
-            ulong localId = NetworkManager.Singleton.LocalClientId;
-            
             _builderStates[builderPlayerId].PendingDeletions.Add(cell);
             
             if (!HiveRegistry.TryGet(builderPlayerId, out var builderEntry))
@@ -574,16 +703,11 @@ namespace Building
             }
             
             builderEntry.PlayerHive.deletionTilemap.SetTile(cell, hexRuleTile);
-
-            if (builderPlayerId == localId)
+            
+            // Recompute available cells if deleting a cell belonging to target ID
+            if (_cellToPlayerId.TryGetValue(cell, out ulong ownerId) && ownerId == currentTargetId)
             {
-                // The builder is getting feedback for a cell he was trying to mark as deletion
-                
-            }
-            else
-            {
-                // Someone marked a cell for deletion
-                
+                ShowPaintableCells();
             }
         }
 
@@ -598,8 +722,7 @@ namespace Building
             // Check individual hive connectivity for every player whose cells are neighbors of the candidate
             foreach (Vector3Int neighbor in HexGrid.GetNeighbours(cellToRemove))
             {
-                if (!_cellToTilemap.TryGetValue(neighbor, out Tilemap tm)) continue;
-                if (!HiveRegistry.TryGetOwner(tm, out ulong ownerId)) continue;
+                if (!_cellToPlayerId.TryGetValue(neighbor, out ulong ownerId)) continue;
 
                 if (!IsConnectedWithout(cellToRemove, BuildDomain(ownerId)))
                     return false;
@@ -622,12 +745,11 @@ namespace Building
             var domain = new HashSet<Vector3Int>();
 
             // Add confirmed cells in scope
-            foreach (var (cell, tilemap) in _cellToTilemap)
+            foreach (var (cell, playerId) in _cellToPlayerId)
             {
-                if (ownerId.HasValue)
+                if (ownerId.HasValue && ownerId.Value != playerId)
                 {
-                    if (!HiveRegistry.TryGetOwner(tilemap, out ulong owner)) continue;
-                    if (owner != ownerId.Value) continue;
+                    continue;
                 }
 
                 // Exclude pending deletions from domain
@@ -685,6 +807,50 @@ namespace Building
             return false;
         }
         
+        #endregion
+        
+        #endregion
+
+        #region Confirm Placement
+
+        public void ConfirmPlacement()
+        {
+            
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void ConfirmPlacementServerRpc(RpcParams rpcParams = default)
+        {
+            
+        }
+
+        [Rpc(SendTo.ClientsAndHost)]
+        private void ConfirmPlacementClientRpc(ulong builderPlayerId)
+        {
+            
+        }
+        
+        #endregion
+
+        #region Cancel Placement
+        
+        public void CancelPlacement()
+        {
+            
+        }
+        
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void CancelPlacementServerRpc(RpcParams rpcParams = default)
+        {
+            
+        }
+
+        [Rpc(SendTo.ClientsAndHost)]
+        private void CancelPlacementClientRpc(ulong builderPlayerId)
+        {
+            
+        }
+
         #endregion
         
         #region Build state JSON serialization
