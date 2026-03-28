@@ -108,9 +108,8 @@ namespace Building
             }
             else
             {
-                // Hide all players' build interface
-                // TODO: Implement
-                // BuildingNetworkManager.Instance.ExitBuildMode();
+                // Hide all players' build interface (rollback uncommitted changes?)
+                BuildingSystemManager.Instance.ExitBuildMode();
                 
                 InputManager.Instance.SwitchContext(InputContext.Game);
             }
