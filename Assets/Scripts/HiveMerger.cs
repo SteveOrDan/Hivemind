@@ -2,19 +2,18 @@
 using System.Linq;
 using SaveAndLoad;
 using UnityEngine;
-using UnityEngine.Tilemaps;
 
 public static class HiveMerger
 {
     // Axial directions, valid in axial space only
     private static readonly Vector2Int[] Directions =
     {
-        new ( 1,  0),
-        new (-1,  0),
-        new ( 0,  1),
-        new ( 0, -1),
-        new ( 1, -1),
-        new (-1,  1),
+        new ( 1,  0), // SE
+        new (-1,  0), // NW
+        new ( 0,  1), // S
+        new ( 0, -1), // N
+        new ( 1, -1), // NE
+        new (-1,  1), // SW
     };
 
     public static Vector2Int FindTranslation(HiveData hiveA, HiveData hiveB)
@@ -33,14 +32,6 @@ public static class HiveMerger
         Debug.Log($"[HiveMerger] Best translation: {bestT}, touching edges: {bestScore}, total cells: {cellsA.Count + cellsB.Count}");
 
         return bestT;
-    }
-
-    public static Vector3 CellToWorldOffset(Vector2Int axialOffset, Tilemap referenceTilemap)
-    {
-        Vector2Int oddQ = AxialToOddQ(axialOffset);
-        Vector3 origin = referenceTilemap.CellToWorld(Vector3Int.zero);
-        Vector3 translated = referenceTilemap.CellToWorld(new Vector3Int(oddQ.x, oddQ.y, 0));
-        return translated - origin;
     }
     
     public static HiveData FlattenHives(List<(HiveData hiveData, Vector2Int axialOffset)> hives)

@@ -185,7 +185,7 @@ namespace Network
             HiveLoader.Instance.Load(clientNetworkHiveData);
         }
 
-        // CLIENT - receives world offset, moves clientHiveRoot, signals ready to play
+        // CLIENT - receives world offset, moves clientHiveRoot accordingly, and loads host + other clients' hives
 
         [Rpc(SendTo.ClientsAndHost)]
         private void DeliverHivesDataClientRpc(

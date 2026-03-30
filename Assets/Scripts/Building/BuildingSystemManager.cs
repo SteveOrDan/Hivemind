@@ -139,28 +139,17 @@ namespace Building
 
         #region Initialization
         
-        // Called once by HiveLoader.BuildHives() when all hives are ready at session start
-        public void OnHivesLoaded()
+        public void OnPlayersHiveAdded(List<ulong> playersId)
         {
-            foreach (ulong playerId in HiveRegistry.GetAllPlayerIds())
+            foreach (ulong playerId in playersId)
+            {
                 RegisterPlayerHive(playerId);
+            }
 
             ComputeAllPlayersAvailableCells();
             
             IsInitialized = true;
             onHiveChanged?.Invoke();
-        }
-
-        // Called when a new player joins mid-session and their hive is built
-        public void OnPlayerHiveAdded(ulong playerId)
-        {
-            RegisterPlayerHive(playerId);
-
-            ComputeAllPlayersAvailableCells();
-            
-            onHiveChanged?.Invoke();
-
-            Debug.Log($"[BuildingSystem] Hive added for player {playerId}.");
         }
 
         /// Set up building system's variables by accessing HiveRegistry
@@ -459,17 +448,19 @@ namespace Building
                 bool canPaint = false;
                 foreach (Vector3Int n in HexGrid.GetNeighbours(hoveredCell))
                 {
-                    if (!_occupiedCells.Contains(n)) continue;
-                    if (allPendingDeletions.Contains(n)) continue;
-                    if (!_cellToPlayerId.TryGetValue(n, out ulong owner)) continue;
-                    if (owner != currentTargetId) continue;
-                        
-                    canPaint = true;
-                    break;
+                    if (_builderStates[localId].PendingAdditions.Contains(n) ||
+                        (_occupiedCells.Contains(n) && 
+                         _cellToPlayerId[n] == currentTargetId && 
+                         !allPendingDeletions.Contains(n)))
+                    {
+                        canPaint = true;
+                        break;
+                    }
                 }
 
                 if (canPaint)
                 {
+                    Debug.Log("Can Paint");
                     TryPaintCell(hoveredCell);
                 }
             }

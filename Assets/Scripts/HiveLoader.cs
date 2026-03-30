@@ -79,10 +79,10 @@ public class HiveLoader : MonoBehaviour, ILoadable
 
             anyNewPlayer = true;
 
+            PlayerHive playerHive = Instantiate(playerHivePrefab, gridParent);
+
             // Assign PlayerNumTag based on current registry size before inserting
             PlayerNumTag playerTag = (PlayerNumTag)HiveRegistry.GetAllPlayerIds().Count;
-
-            PlayerHive playerHive = Instantiate(playerHivePrefab, gridParent);
             playerHive.SetPlayerNumTag(playerTag);
 
             if (HiveRegistry.TryGet(playerData.playerId, out var newPlayerHive))
@@ -124,12 +124,7 @@ public class HiveLoader : MonoBehaviour, ILoadable
 
         if (!anyNewPlayer) yield break;
 
-        // TODO: Check because it doesn't make sense
-        bool isFirstLoad = HiveRegistry.GetAllPlayerIds().Count == data.Count;
-        if (isFirstLoad)
-            BuildingSystemManager.Instance.OnHivesLoaded();
-        else
-            BuildingSystemManager.Instance.OnPlayerHiveAdded(data[^1].playerId);
+        BuildingSystemManager.Instance.OnPlayersHiveAdded(data.Select(d => d.playerId).ToList());
 
         onHiveLoaded?.Invoke();
     }
