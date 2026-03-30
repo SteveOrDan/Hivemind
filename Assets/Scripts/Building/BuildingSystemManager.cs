@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using SaveAndLoad;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Events;
@@ -893,6 +894,9 @@ namespace Building
             foreach (var tm in affectedTilemaps)
                 if (tm != null) tm.RefreshAllTiles();
             
+            // Update HiveData for everyone
+            UpdateHiveData(state.PendingAdditions, state.PendingDeletions, state.TargetPlayerId);
+            
             // Clear Tilemaps
             if (HiveRegistry.TryGet(builderId, out var builderEntry))
             {
@@ -922,10 +926,8 @@ namespace Building
             
             Debug.Log($"[BuildingSystemManager] Confirmed for builder {builderId}. " +
                       $"Built: {buildCount}  Deleted: {deleteCount}");
- 
-            onHiveChanged?.Invoke();
             
-            // TODO: Should update HiveData in registry and GameManager.
+            onHiveChanged?.Invoke();
         }
         
         private void SplitDisconnectedRooms(HashSet<Tilemap> affectedTilemaps)
@@ -1004,6 +1006,44 @@ namespace Building
             }
 
             return visited;
+        }
+
+        private void UpdateHiveData(HashSet<Vector3Int> additions, HashSet<Vector3Int> deletions, ulong targetId)
+        {
+            foreach (var kv in HiveRegistry.GetRegistry())
+            {
+                HiveData hiveData = kv.Value.HiveData;
+
+                if (kv.Key == targetId)
+                {
+                    HashSet<Vector3Int> newRoom = new();
+                    
+                    foreach (var addition in additions)
+                    {
+                        newRoom.Add((Vector3Int)HiveMerger.AxialToOddQ(HiveMerger.OddQToAxial((Vector2Int)addition) - kv.Value.AxialOffset));
+                    }
+                    
+                    hiveData.AddRoom(newRoom);
+                }
+
+                foreach (var deletion in deletions)
+                {
+                    if (_cellToPlayerId.TryGetValue(deletion, out ulong ownerId))
+                    {
+                        Vector2Int offset = HiveRegistry.TryGet(ownerId, out var ownerEntry) ? ownerEntry.AxialOffset : Vector2Int.zero;
+                        
+                        if (ownerId == kv.Key)
+                        {
+                            hiveData.RemoveCell((Vector3Int)HiveMerger.AxialToOddQ(HiveMerger.OddQToAxial((Vector2Int)deletion) - offset));
+                        }
+                    }
+                }
+
+                if (kv.Key == NetworkManager.Singleton.LocalClientId)
+                {
+                    GameManager.Instance.currentHive = hiveData;
+                }
+            }
         }
         
         #endregion

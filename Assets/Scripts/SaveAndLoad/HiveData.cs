@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
@@ -20,6 +21,31 @@ namespace SaveAndLoad
                 name = name,
                 rooms = rooms ?? new List<HiveRoomData>()
             };
+        }
+
+        public void AddRoom(HashSet<Vector3Int> cells)
+        {
+            rooms.Add(new HiveRoomData
+                {
+                    id = Guid.NewGuid().ToString(),
+                    cellPositions = new List<Vector2Int>(cells.Select(c => new Vector2Int(c.x, c.y)))
+                }
+            );
+        }
+
+        public void RemoveCell(Vector3Int cell)
+        {
+            foreach (var room in rooms)
+            {
+                var cell2D = new Vector2Int(cell.x, cell.y);
+                if (room.cellPositions.Remove(cell2D))
+                {
+                    // If the room is now empty, remove it
+                    if (room.cellPositions.Count == 0)
+                        rooms.Remove(room);
+                    return;
+                }
+            }
         }
     }
 

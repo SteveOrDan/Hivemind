@@ -18,8 +18,8 @@ public static class HiveMerger
 
     public static Vector2Int FindTranslation(HiveData hiveA, HiveData hiveB)
     {
-        var cellsA = FlattenRooms(hiveA);
-        var cellsB = FlattenRooms(hiveB);
+        var cellsA = FlattenRooms(hiveA); // Returned as axial
+        var cellsB = FlattenRooms(hiveB); // Returned as axial
 
         if (cellsA.Count == 0 || cellsB.Count == 0)
         {
