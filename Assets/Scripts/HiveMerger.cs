@@ -152,8 +152,8 @@ public static class HiveMerger
     
     public static Vector2Int OddQToAxial(Vector2Int oddQ)
     {
-        int q = oddQ.x;
-        int r = oddQ.y - (oddQ.x - (oddQ.x & 1)) / 2;
+        int q = oddQ.y;
+        int r = oddQ.x - (oddQ.y - (oddQ.y & 1)) / 2;
         return new Vector2Int(q, r);
     }
 
@@ -161,6 +161,6 @@ public static class HiveMerger
     {
         int col = axial.x;
         int row = axial.y + (axial.x - (axial.x & 1)) / 2;
-        return new Vector2Int(col, row);
+        return new Vector2Int(row, col);
     }
 }
