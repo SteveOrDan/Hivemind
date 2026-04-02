@@ -75,9 +75,9 @@ namespace UI.MainMenu.Screens
             
             LoadingScreen.Instance.InitializeLoading(loadables, loadEvents);
             
-            HiveData hiveData = SaveAndLoadSystem.Service.LoadHiveData(hive.id);
+            GameData gameData = SaveAndLoadSystem.Service.LoadGameData(hive.id);
 
-            await GameManager.Instance.StartHostSession(hiveData);
+            await GameManager.Instance.StartHostSession(gameData);
             
             InputManager.Instance.SwitchContext(InputContext.Game);
         }

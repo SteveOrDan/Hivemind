@@ -7,7 +7,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.Tilemaps;
 
-namespace Building
+namespace EditSystem.CellEditMode
 {
     public enum PlayerNumTag
     {
@@ -23,9 +23,9 @@ namespace Building
     /// <para><b>Available</b>: Cells from where a player can start building (cells adjacent to the borers)</para>
     /// <para><b>Paint frontier</b>: Cells that can be built, based on pending additions (empty with no additions)</para>
     /// </summary>
-    public class BuildingSystemManager : NetworkBehaviour
+    public class CellEditModeManager : NetworkBehaviour
     {
-        public static BuildingSystemManager Instance { get; private set; }
+        public static CellEditModeManager Instance { get; private set; }
         [HideInInspector] public UnityEvent onHiveChanged = new();
         
         /// The player ID I am building for. Set when starting the painting based on _playerIdToAvailableCells
@@ -493,7 +493,7 @@ namespace Building
         {
             _builderStates[builderPlayerId].PendingDeletions.Remove(cell);
             
-            if (!BuildingInputManager.Instance.IsBuildMode) return;
+            if (!CellEditModeInputHandler.Instance.IsBuildMode) return;
             
             HiveRegistry.TryGet(builderPlayerId, out var builderEntry);
             builderEntry.PlayerHive.deletionTilemap.SetTile(cell, null);
@@ -534,7 +534,7 @@ namespace Building
         {
             _builderStates[builderPlayerId].PendingAdditions.Add(cell);
             
-            if (!BuildingInputManager.Instance.IsBuildMode) return;
+            if (!CellEditModeInputHandler.Instance.IsBuildMode) return;
             
             ulong localId = NetworkManager.Singleton.LocalClientId;
             
@@ -652,7 +652,7 @@ namespace Building
         {
             _builderStates[builderPlayerId].PendingAdditions.Remove(cell);
             
-            if (!BuildingInputManager.Instance.IsBuildMode) return;
+            if (!CellEditModeInputHandler.Instance.IsBuildMode) return;
             
             ulong localId = NetworkManager.Singleton.LocalClientId;
             
@@ -692,7 +692,7 @@ namespace Building
         {
             _builderStates[builderPlayerId].PendingDeletions.Add(cell);
             
-            if (!BuildingInputManager.Instance.IsBuildMode) return;
+            if (!CellEditModeInputHandler.Instance.IsBuildMode) return;
             
             if (!HiveRegistry.TryGet(builderPlayerId, out var builderEntry))
             {
@@ -915,7 +915,7 @@ namespace Building
                 _paintFrontier.Clear();
             }
             
-            if (BuildingInputManager.Instance.IsBuildMode)
+            if (CellEditModeInputHandler.Instance.IsBuildMode)
             {
                 // Recompute available cells for all affected players
                 ComputeAllPlayersAvailableCells();
@@ -1041,7 +1041,7 @@ namespace Building
 
                 if (kv.Key == NetworkManager.Singleton.LocalClientId)
                 {
-                    GameManager.Instance.currentHive = hiveData;
+                    GameManager.Instance.currentGameData.hiveData = hiveData;
                 }
             }
         }
@@ -1089,7 +1089,7 @@ namespace Building
                 _paintFrontier.Clear();
             }
             
-            if (BuildingInputManager.Instance.IsBuildMode)
+            if (CellEditModeInputHandler.Instance.IsBuildMode)
             {
                 ComputeAllPlayersAvailableCells();
                 

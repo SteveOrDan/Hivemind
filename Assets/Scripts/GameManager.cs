@@ -9,7 +9,7 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager Instance;
 
-    [HideInInspector] public HiveData currentHive;
+    [HideInInspector] public GameData currentGameData;
 
     [SerializeField] private string gameSceneName = "TestGame";
 
@@ -59,11 +59,11 @@ public class GameManager : MonoBehaviour
 
     // HOST - called when the player selects a hive and enters the game
 
-    public async Task StartHostSession(HiveData hiveData) // Used in: Start game as host
+    public async Task StartHostSession(GameData gameData) // Used in: Start game as host
     {
-        currentHive = hiveData;
+        currentGameData = gameData;
 
-        string lobbyName = string.IsNullOrWhiteSpace(hiveData.name) ? "Unnamed Hive" : hiveData.name;
+        string lobbyName = string.IsNullOrWhiteSpace(gameData.name) ? "Unnamed Hive" : gameData.name;
         await GameLobby.Instance.CreateLobby(lobbyName);
 
         SwitchToGame();
@@ -104,7 +104,7 @@ public class GameManager : MonoBehaviour
 
     private async Task RestartHostSilently()
     {
-        string lobbyName = string.IsNullOrWhiteSpace(currentHive.name) ? "Unnamed Hive" : currentHive.name;
+        string lobbyName = string.IsNullOrWhiteSpace(currentGameData.name) ? "Unnamed Hive" : currentGameData.name;
         await GameLobby.Instance.CreateLobby(lobbyName);
 
         SwitchToGame();

@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using Building;
+using EditSystem;
+using EditSystem.CellEditMode;
 using SaveAndLoad;
 using UI.Loading;
 using UnityEngine;
@@ -124,7 +126,7 @@ public class HiveLoader : MonoBehaviour, ILoadable
 
         if (!anyNewPlayer) yield break;
 
-        BuildingSystemManager.Instance.OnPlayersHiveAdded(data.Select(d => d.playerId).ToList());
+        CellEditModeManager.Instance.OnPlayersHiveAdded(data.Select(d => d.playerId).ToList());
 
         onHiveLoaded?.Invoke();
     }

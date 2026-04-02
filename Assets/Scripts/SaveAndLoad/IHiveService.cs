@@ -27,9 +27,9 @@ namespace SaveAndLoad
         /// Loads the full HiveData for the given id.
         /// Only called when entering the game scene.
         /// </summary>
-        HiveData LoadHiveData(string id);
+        GameData LoadGameData(string id);
 
         /// <summary>Writes the full HiveData to disk. Called explicitly or by autosave.</summary>
-        void SaveHiveData(HiveData data);
+        void SaveGameData(GameData data);
     }
 }

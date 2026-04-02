@@ -1,8 +1,9 @@
 ﻿using System.Collections.Generic;
+using EditSystem.CellEditMode;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
-namespace Building
+namespace EditSystem
 {
     public class PlayerHive : MonoBehaviour
     {

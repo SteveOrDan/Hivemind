@@ -102,7 +102,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""initialStateCheck"": false
                 },
                 {
-                    ""name"": ""ToggleBuildMode"",
+                    ""name"": ""EnterBuildMode"",
                     ""type"": ""Button"",
                     ""id"": ""0cd1681a-12ea-4619-82b0-00cb09e8723a"",
                     ""expectedControlType"": """",
@@ -111,7 +111,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""initialStateCheck"": false
                 },
                 {
-                    ""name"": ""ToggleFurnitureMode"",
+                    ""name"": ""EnterFurnitureMode"",
                     ""type"": ""Button"",
                     ""id"": ""cd906854-0648-403b-a76f-0388acc4b8df"",
                     ""expectedControlType"": """",
@@ -148,7 +148,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",
-                    ""action"": ""ToggleBuildMode"",
+                    ""action"": ""EnterBuildMode"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -159,7 +159,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",
-                    ""action"": ""ToggleFurnitureMode"",
+                    ""action"": ""EnterFurnitureMode"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -281,17 +281,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             ""bindings"": [
                 {
                     ""name"": """",
-                    ""id"": ""a0557c03-974a-4ac6-be8c-9495701c2c43"",
-                    ""path"": """",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": """",
-                    ""action"": ""Back"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": """",
                     ""id"": ""6b0b3be9-56a5-452e-a3b7-685a8459065c"",
                     ""path"": ""<Keyboard>/escape"",
                     ""interactions"": """",
@@ -353,7 +342,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""initialStateCheck"": true
                 },
                 {
-                    ""name"": ""ToggleBuildMode"",
+                    ""name"": ""ExitBuildMode"",
                     ""type"": ""Button"",
                     ""id"": ""dbfbdede-b125-4681-8c75-e04c687a214d"",
                     ""expectedControlType"": """",
@@ -434,7 +423,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",
-                    ""action"": ""ToggleBuildMode"",
+                    ""action"": ""ExitBuildMode"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -501,7 +490,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""initialStateCheck"": false
                 },
                 {
-                    ""name"": ""Exit"",
+                    ""name"": ""ExitFurnitureMode"",
                     ""type"": ""Button"",
                     ""id"": ""28d5ca40-aded-4050-ac4e-15d33bba7763"",
                     ""expectedControlType"": """",
@@ -517,15 +506,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": true
-                },
-                {
-                    ""name"": ""ToggleFurnitureMode"",
-                    ""type"": ""Button"",
-                    ""id"": ""2f3d1634-2623-4338-b030-606275ae525e"",
-                    ""expectedControlType"": """",
-                    ""processors"": """",
-                    ""interactions"": """",
-                    ""initialStateCheck"": false
                 }
             ],
             ""bindings"": [
@@ -591,7 +571,18 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",
-                    ""action"": ""Exit"",
+                    ""action"": ""ExitFurnitureMode"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""319fd288-c558-4ff3-a005-903c11f9f382"",
+                    ""path"": ""<Keyboard>/f"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""ExitFurnitureMode"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -603,17 +594,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""groups"": """",
                     ""action"": ""CursorPosition"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": """",
-                    ""id"": ""31f4c998-1846-41d8-ac12-3e14ae263b29"",
-                    ""path"": ""<Keyboard>/f"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": """",
-                    ""action"": ""ToggleFurnitureMode"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -686,8 +666,8 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         // Game
         m_Game = asset.FindActionMap("Game", throwIfNotFound: true);
         m_Game_OpenChat = m_Game.FindAction("OpenChat", throwIfNotFound: true);
-        m_Game_ToggleBuildMode = m_Game.FindAction("ToggleBuildMode", throwIfNotFound: true);
-        m_Game_ToggleFurnitureMode = m_Game.FindAction("ToggleFurnitureMode", throwIfNotFound: true);
+        m_Game_EnterBuildMode = m_Game.FindAction("EnterBuildMode", throwIfNotFound: true);
+        m_Game_EnterFurnitureMode = m_Game.FindAction("EnterFurnitureMode", throwIfNotFound: true);
         m_Game_CursorPosition = m_Game.FindAction("CursorPosition", throwIfNotFound: true);
         // Chat
         m_Chat = asset.FindActionMap("Chat", throwIfNotFound: true);
@@ -705,7 +685,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         m_Building_Confirm = m_Building.FindAction("Confirm", throwIfNotFound: true);
         m_Building_Cancel = m_Building.FindAction("Cancel", throwIfNotFound: true);
         m_Building_CursorPosition = m_Building.FindAction("CursorPosition", throwIfNotFound: true);
-        m_Building_ToggleBuildMode = m_Building.FindAction("ToggleBuildMode", throwIfNotFound: true);
+        m_Building_ExitBuildMode = m_Building.FindAction("ExitBuildMode", throwIfNotFound: true);
         m_Building_ScrollBuildTarget = m_Building.FindAction("ScrollBuildTarget", throwIfNotFound: true);
         // Furniture
         m_Furniture = asset.FindActionMap("Furniture", throwIfNotFound: true);
@@ -714,9 +694,8 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         m_Furniture_CyclePrev = m_Furniture.FindAction("CyclePrev", throwIfNotFound: true);
         m_Furniture_Rotate = m_Furniture.FindAction("Rotate", throwIfNotFound: true);
         m_Furniture_Mirror = m_Furniture.FindAction("Mirror", throwIfNotFound: true);
-        m_Furniture_Exit = m_Furniture.FindAction("Exit", throwIfNotFound: true);
+        m_Furniture_ExitFurnitureMode = m_Furniture.FindAction("ExitFurnitureMode", throwIfNotFound: true);
         m_Furniture_CursorPosition = m_Furniture.FindAction("CursorPosition", throwIfNotFound: true);
-        m_Furniture_ToggleFurnitureMode = m_Furniture.FindAction("ToggleFurnitureMode", throwIfNotFound: true);
     }
 
     ~@PlayerInputActions()
@@ -802,8 +781,8 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     private readonly InputActionMap m_Game;
     private List<IGameActions> m_GameActionsCallbackInterfaces = new List<IGameActions>();
     private readonly InputAction m_Game_OpenChat;
-    private readonly InputAction m_Game_ToggleBuildMode;
-    private readonly InputAction m_Game_ToggleFurnitureMode;
+    private readonly InputAction m_Game_EnterBuildMode;
+    private readonly InputAction m_Game_EnterFurnitureMode;
     private readonly InputAction m_Game_CursorPosition;
     /// <summary>
     /// Provides access to input actions defined in input action map "Game".
@@ -821,13 +800,13 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @OpenChat => m_Wrapper.m_Game_OpenChat;
         /// <summary>
-        /// Provides access to the underlying input action "Game/ToggleBuildMode".
+        /// Provides access to the underlying input action "Game/EnterBuildMode".
         /// </summary>
-        public InputAction @ToggleBuildMode => m_Wrapper.m_Game_ToggleBuildMode;
+        public InputAction @EnterBuildMode => m_Wrapper.m_Game_EnterBuildMode;
         /// <summary>
-        /// Provides access to the underlying input action "Game/ToggleFurnitureMode".
+        /// Provides access to the underlying input action "Game/EnterFurnitureMode".
         /// </summary>
-        public InputAction @ToggleFurnitureMode => m_Wrapper.m_Game_ToggleFurnitureMode;
+        public InputAction @EnterFurnitureMode => m_Wrapper.m_Game_EnterFurnitureMode;
         /// <summary>
         /// Provides access to the underlying input action "Game/CursorPosition".
         /// </summary>
@@ -861,12 +840,12 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @OpenChat.started += instance.OnOpenChat;
             @OpenChat.performed += instance.OnOpenChat;
             @OpenChat.canceled += instance.OnOpenChat;
-            @ToggleBuildMode.started += instance.OnToggleBuildMode;
-            @ToggleBuildMode.performed += instance.OnToggleBuildMode;
-            @ToggleBuildMode.canceled += instance.OnToggleBuildMode;
-            @ToggleFurnitureMode.started += instance.OnToggleFurnitureMode;
-            @ToggleFurnitureMode.performed += instance.OnToggleFurnitureMode;
-            @ToggleFurnitureMode.canceled += instance.OnToggleFurnitureMode;
+            @EnterBuildMode.started += instance.OnEnterBuildMode;
+            @EnterBuildMode.performed += instance.OnEnterBuildMode;
+            @EnterBuildMode.canceled += instance.OnEnterBuildMode;
+            @EnterFurnitureMode.started += instance.OnEnterFurnitureMode;
+            @EnterFurnitureMode.performed += instance.OnEnterFurnitureMode;
+            @EnterFurnitureMode.canceled += instance.OnEnterFurnitureMode;
             @CursorPosition.started += instance.OnCursorPosition;
             @CursorPosition.performed += instance.OnCursorPosition;
             @CursorPosition.canceled += instance.OnCursorPosition;
@@ -884,12 +863,12 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @OpenChat.started -= instance.OnOpenChat;
             @OpenChat.performed -= instance.OnOpenChat;
             @OpenChat.canceled -= instance.OnOpenChat;
-            @ToggleBuildMode.started -= instance.OnToggleBuildMode;
-            @ToggleBuildMode.performed -= instance.OnToggleBuildMode;
-            @ToggleBuildMode.canceled -= instance.OnToggleBuildMode;
-            @ToggleFurnitureMode.started -= instance.OnToggleFurnitureMode;
-            @ToggleFurnitureMode.performed -= instance.OnToggleFurnitureMode;
-            @ToggleFurnitureMode.canceled -= instance.OnToggleFurnitureMode;
+            @EnterBuildMode.started -= instance.OnEnterBuildMode;
+            @EnterBuildMode.performed -= instance.OnEnterBuildMode;
+            @EnterBuildMode.canceled -= instance.OnEnterBuildMode;
+            @EnterFurnitureMode.started -= instance.OnEnterFurnitureMode;
+            @EnterFurnitureMode.performed -= instance.OnEnterFurnitureMode;
+            @EnterFurnitureMode.canceled -= instance.OnEnterFurnitureMode;
             @CursorPosition.started -= instance.OnCursorPosition;
             @CursorPosition.performed -= instance.OnCursorPosition;
             @CursorPosition.canceled -= instance.OnCursorPosition;
@@ -1160,7 +1139,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     private readonly InputAction m_Building_Confirm;
     private readonly InputAction m_Building_Cancel;
     private readonly InputAction m_Building_CursorPosition;
-    private readonly InputAction m_Building_ToggleBuildMode;
+    private readonly InputAction m_Building_ExitBuildMode;
     private readonly InputAction m_Building_ScrollBuildTarget;
     /// <summary>
     /// Provides access to input actions defined in input action map "Building".
@@ -1194,9 +1173,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @CursorPosition => m_Wrapper.m_Building_CursorPosition;
         /// <summary>
-        /// Provides access to the underlying input action "Building/ToggleBuildMode".
+        /// Provides access to the underlying input action "Building/ExitBuildMode".
         /// </summary>
-        public InputAction @ToggleBuildMode => m_Wrapper.m_Building_ToggleBuildMode;
+        public InputAction @ExitBuildMode => m_Wrapper.m_Building_ExitBuildMode;
         /// <summary>
         /// Provides access to the underlying input action "Building/ScrollBuildTarget".
         /// </summary>
@@ -1242,9 +1221,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @CursorPosition.started += instance.OnCursorPosition;
             @CursorPosition.performed += instance.OnCursorPosition;
             @CursorPosition.canceled += instance.OnCursorPosition;
-            @ToggleBuildMode.started += instance.OnToggleBuildMode;
-            @ToggleBuildMode.performed += instance.OnToggleBuildMode;
-            @ToggleBuildMode.canceled += instance.OnToggleBuildMode;
+            @ExitBuildMode.started += instance.OnExitBuildMode;
+            @ExitBuildMode.performed += instance.OnExitBuildMode;
+            @ExitBuildMode.canceled += instance.OnExitBuildMode;
             @ScrollBuildTarget.started += instance.OnScrollBuildTarget;
             @ScrollBuildTarget.performed += instance.OnScrollBuildTarget;
             @ScrollBuildTarget.canceled += instance.OnScrollBuildTarget;
@@ -1274,9 +1253,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @CursorPosition.started -= instance.OnCursorPosition;
             @CursorPosition.performed -= instance.OnCursorPosition;
             @CursorPosition.canceled -= instance.OnCursorPosition;
-            @ToggleBuildMode.started -= instance.OnToggleBuildMode;
-            @ToggleBuildMode.performed -= instance.OnToggleBuildMode;
-            @ToggleBuildMode.canceled -= instance.OnToggleBuildMode;
+            @ExitBuildMode.started -= instance.OnExitBuildMode;
+            @ExitBuildMode.performed -= instance.OnExitBuildMode;
+            @ExitBuildMode.canceled -= instance.OnExitBuildMode;
             @ScrollBuildTarget.started -= instance.OnScrollBuildTarget;
             @ScrollBuildTarget.performed -= instance.OnScrollBuildTarget;
             @ScrollBuildTarget.canceled -= instance.OnScrollBuildTarget;
@@ -1322,9 +1301,8 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     private readonly InputAction m_Furniture_CyclePrev;
     private readonly InputAction m_Furniture_Rotate;
     private readonly InputAction m_Furniture_Mirror;
-    private readonly InputAction m_Furniture_Exit;
+    private readonly InputAction m_Furniture_ExitFurnitureMode;
     private readonly InputAction m_Furniture_CursorPosition;
-    private readonly InputAction m_Furniture_ToggleFurnitureMode;
     /// <summary>
     /// Provides access to input actions defined in input action map "Furniture".
     /// </summary>
@@ -1357,17 +1335,13 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @Mirror => m_Wrapper.m_Furniture_Mirror;
         /// <summary>
-        /// Provides access to the underlying input action "Furniture/Exit".
+        /// Provides access to the underlying input action "Furniture/ExitFurnitureMode".
         /// </summary>
-        public InputAction @Exit => m_Wrapper.m_Furniture_Exit;
+        public InputAction @ExitFurnitureMode => m_Wrapper.m_Furniture_ExitFurnitureMode;
         /// <summary>
         /// Provides access to the underlying input action "Furniture/CursorPosition".
         /// </summary>
         public InputAction @CursorPosition => m_Wrapper.m_Furniture_CursorPosition;
-        /// <summary>
-        /// Provides access to the underlying input action "Furniture/ToggleFurnitureMode".
-        /// </summary>
-        public InputAction @ToggleFurnitureMode => m_Wrapper.m_Furniture_ToggleFurnitureMode;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -1409,15 +1383,12 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @Mirror.started += instance.OnMirror;
             @Mirror.performed += instance.OnMirror;
             @Mirror.canceled += instance.OnMirror;
-            @Exit.started += instance.OnExit;
-            @Exit.performed += instance.OnExit;
-            @Exit.canceled += instance.OnExit;
+            @ExitFurnitureMode.started += instance.OnExitFurnitureMode;
+            @ExitFurnitureMode.performed += instance.OnExitFurnitureMode;
+            @ExitFurnitureMode.canceled += instance.OnExitFurnitureMode;
             @CursorPosition.started += instance.OnCursorPosition;
             @CursorPosition.performed += instance.OnCursorPosition;
             @CursorPosition.canceled += instance.OnCursorPosition;
-            @ToggleFurnitureMode.started += instance.OnToggleFurnitureMode;
-            @ToggleFurnitureMode.performed += instance.OnToggleFurnitureMode;
-            @ToggleFurnitureMode.canceled += instance.OnToggleFurnitureMode;
         }
 
         /// <summary>
@@ -1444,15 +1415,12 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @Mirror.started -= instance.OnMirror;
             @Mirror.performed -= instance.OnMirror;
             @Mirror.canceled -= instance.OnMirror;
-            @Exit.started -= instance.OnExit;
-            @Exit.performed -= instance.OnExit;
-            @Exit.canceled -= instance.OnExit;
+            @ExitFurnitureMode.started -= instance.OnExitFurnitureMode;
+            @ExitFurnitureMode.performed -= instance.OnExitFurnitureMode;
+            @ExitFurnitureMode.canceled -= instance.OnExitFurnitureMode;
             @CursorPosition.started -= instance.OnCursorPosition;
             @CursorPosition.performed -= instance.OnCursorPosition;
             @CursorPosition.canceled -= instance.OnCursorPosition;
-            @ToggleFurnitureMode.started -= instance.OnToggleFurnitureMode;
-            @ToggleFurnitureMode.performed -= instance.OnToggleFurnitureMode;
-            @ToggleFurnitureMode.canceled -= instance.OnToggleFurnitureMode;
         }
 
         /// <summary>
@@ -1566,19 +1534,19 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnOpenChat(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "ToggleBuildMode" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// Method invoked when associated input action "EnterBuildMode" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnToggleBuildMode(InputAction.CallbackContext context);
+        void OnEnterBuildMode(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "ToggleFurnitureMode" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// Method invoked when associated input action "EnterFurnitureMode" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnToggleFurnitureMode(InputAction.CallbackContext context);
+        void OnEnterFurnitureMode(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "CursorPosition" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
@@ -1681,12 +1649,12 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnCursorPosition(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "ToggleBuildMode" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// Method invoked when associated input action "ExitBuildMode" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnToggleBuildMode(InputAction.CallbackContext context);
+        void OnExitBuildMode(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "ScrollBuildTarget" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
@@ -1738,12 +1706,12 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnMirror(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "Exit" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// Method invoked when associated input action "ExitFurnitureMode" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnExit(InputAction.CallbackContext context);
+        void OnExitFurnitureMode(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "CursorPosition" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
@@ -1751,12 +1719,5 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnCursorPosition(InputAction.CallbackContext context);
-        /// <summary>
-        /// Method invoked when associated input action "ToggleFurnitureMode" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
-        /// </summary>
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnToggleFurnitureMode(InputAction.CallbackContext context);
     }
 }

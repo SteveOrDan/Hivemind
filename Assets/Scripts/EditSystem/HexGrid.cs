@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Building
+namespace EditSystem
 {
     /// <summary>
     /// Pure hex grid math. No state, no MonoBehaviour — just geometry.

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 
-namespace Building
+namespace EditSystem
 {
     /// <summary>
     /// NGO-serializable wrapper for Vector3Int.

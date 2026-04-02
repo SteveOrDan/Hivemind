@@ -16,7 +16,7 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "ToggleBuildMode",
+                    "name": "EnterBuildMode",
                     "type": "Button",
                     "id": "0cd1681a-12ea-4619-82b0-00cb09e8723a",
                     "expectedControlType": "",
@@ -25,7 +25,7 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "ToggleFurnitureMode",
+                    "name": "EnterFurnitureMode",
                     "type": "Button",
                     "id": "cd906854-0648-403b-a76f-0388acc4b8df",
                     "expectedControlType": "",
@@ -62,7 +62,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "ToggleBuildMode",
+                    "action": "EnterBuildMode",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -73,7 +73,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "ToggleFurnitureMode",
+                    "action": "EnterFurnitureMode",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -195,17 +195,6 @@
             "bindings": [
                 {
                     "name": "",
-                    "id": "a0557c03-974a-4ac6-be8c-9495701c2c43",
-                    "path": "",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Back",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "6b0b3be9-56a5-452e-a3b7-685a8459065c",
                     "path": "<Keyboard>/escape",
                     "interactions": "",
@@ -267,7 +256,7 @@
                     "initialStateCheck": true
                 },
                 {
-                    "name": "ToggleBuildMode",
+                    "name": "ExitBuildMode",
                     "type": "Button",
                     "id": "dbfbdede-b125-4681-8c75-e04c687a214d",
                     "expectedControlType": "",
@@ -348,7 +337,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "ToggleBuildMode",
+                    "action": "ExitBuildMode",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -415,7 +404,7 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Exit",
+                    "name": "ExitFurnitureMode",
                     "type": "Button",
                     "id": "28d5ca40-aded-4050-ac4e-15d33bba7763",
                     "expectedControlType": "",
@@ -431,15 +420,6 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": true
-                },
-                {
-                    "name": "ToggleFurnitureMode",
-                    "type": "Button",
-                    "id": "2f3d1634-2623-4338-b030-606275ae525e",
-                    "expectedControlType": "",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false
                 }
             ],
             "bindings": [
@@ -505,7 +485,18 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Exit",
+                    "action": "ExitFurnitureMode",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "319fd288-c558-4ff3-a005-903c11f9f382",
+                    "path": "<Keyboard>/f",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "ExitFurnitureMode",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -517,17 +508,6 @@
                     "processors": "",
                     "groups": "",
                     "action": "CursorPosition",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "31f4c998-1846-41d8-ac12-3e14ae263b29",
-                    "path": "<Keyboard>/f",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "ToggleFurnitureMode",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

@@ -1,12 +1,13 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
+using Building;
 using Input;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
 
-namespace Building
+namespace EditSystem.CellEditMode
 {
     /// <summary>
     /// Manages hex-grid room placement.
@@ -142,8 +143,8 @@ namespace Building
             _gameInput = InputManager.Instance.Game;
             _buildInput = InputManager.Instance.Building;
 
-            _gameInput.ToggleBuildMode.performed += OnToggleBuildMode;
-            _buildInput.ToggleBuildMode.performed += OnToggleBuildMode;
+            _gameInput.EnterBuildMode.performed += OnToggleBuildMode;
+            _buildInput.ExitBuildMode.performed += OnToggleBuildMode;
             _buildInput.Paint.started += OnPaintStarted;
             _buildInput.Paint.canceled += OnPaintCanceled;
             _buildInput.Delete.started += OnDeleteStarted;
@@ -154,8 +155,8 @@ namespace Building
 
         private void OnDisable()
         {
-            _gameInput.ToggleBuildMode.performed -= OnToggleBuildMode;
-            _buildInput.ToggleBuildMode.performed -= OnToggleBuildMode;
+            _gameInput.EnterBuildMode.performed -= OnToggleBuildMode;
+            _buildInput.ExitBuildMode.performed -= OnToggleBuildMode;
             _buildInput.Paint.started -= OnPaintStarted;
             _buildInput.Paint.canceled -= OnPaintCanceled;
             _buildInput.Delete.started -= OnDeleteStarted;

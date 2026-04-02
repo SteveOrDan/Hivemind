@@ -54,11 +54,7 @@ public static class HiveMerger
             }
         }
 
-        return HiveData.Create(
-            id: "",
-            name: "Flattened Hive",
-            rooms: mergedRooms
-        );
+        return new HiveData(mergedRooms);
     }
 
     private static (Vector2Int bestOffset, int bestScore) FindBestTranslation(

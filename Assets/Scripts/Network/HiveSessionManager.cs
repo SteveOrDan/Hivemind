@@ -57,9 +57,9 @@ namespace Network
 
         private void OnSessionStarted() // Used in: Start game as host
         {
-            HiveData hiveData = GameManager.Instance.currentHive;
+            GameData gameData = GameManager.Instance.currentGameData;
 
-            if (hiveData == null)
+            if (gameData == null)
             {
                 Debug.LogError("[HiveSessionManager] No hive data in GameManager.");
                 return;
@@ -68,7 +68,7 @@ namespace Network
             HiveLoader.Instance.Load(new NetworkHiveData
             {
                 playerId = NetworkManager.Singleton.LocalClientId,
-                hiveData = hiveData,
+                hiveData = gameData.hiveData,
                 axialOffset = Vector2Int.zero
             });
         }
@@ -90,9 +90,9 @@ namespace Network
         {
             RegisterAuthIdServerRpc(AuthenticationService.Instance.PlayerId);
             
-            HiveData hiveData = GameManager.Instance.currentHive;
+            GameData gameData = GameManager.Instance.currentGameData;
 
-            string json = JsonUtility.ToJson(hiveData);
+            string json = JsonUtility.ToJson(gameData);
 
             if (string.IsNullOrEmpty(json))
             {
@@ -219,7 +219,7 @@ namespace Network
             // Reload own hive
             HiveLoader.Instance.Load(new NetworkHiveData
             {
-                hiveData = GameManager.Instance.currentHive,
+                hiveData = GameManager.Instance.currentGameData.hiveData,
                 playerId = targetClientId,
                 axialOffset = ownAxialOffset
             });

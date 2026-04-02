@@ -1,13 +1,14 @@
 ﻿using System.Collections.Generic;
+using Building;
 using Input;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Building
+namespace EditSystem.CellEditMode
 {
-    public class BuildingInputManager : MonoBehaviour
+    public class CellEditModeInputHandler : MonoBehaviour, IEditModeInputHandler
     {
-        public static BuildingInputManager Instance { get; private set; }
+        public static CellEditModeInputHandler Instance { get; private set; }
         
         public bool IsBuildMode => _buildMode;
         
@@ -45,8 +46,8 @@ namespace Building
             _gameInput = InputManager.Instance.Game;
             _buildInput = InputManager.Instance.Building;
         
-            _gameInput.ToggleBuildMode.performed += OnToggleBuildMode;
-            _buildInput.ToggleBuildMode.performed += OnToggleBuildMode;
+            _gameInput.EnterBuildMode.performed += OnEnterBuildMode;
+            _buildInput.ExitBuildMode.performed += OnExitBuildMode;
             _buildInput.Paint.started += OnPaintStarted;
             _buildInput.Paint.canceled += OnPaintCanceled;
             _buildInput.Delete.started += OnDeleteStarted;
@@ -58,8 +59,8 @@ namespace Building
         
         private void OnDisable()
         {
-            _gameInput.ToggleBuildMode.performed -= OnToggleBuildMode;
-            _buildInput.ToggleBuildMode.performed -= OnToggleBuildMode;
+            _gameInput.EnterBuildMode.performed -= OnEnterBuildMode;
+            _buildInput.ExitBuildMode.performed -= OnExitBuildMode;
             _buildInput.Paint.started -= OnPaintStarted;
             _buildInput.Paint.canceled -= OnPaintCanceled;
             _buildInput.Delete.started -= OnDeleteStarted;
@@ -82,36 +83,35 @@ namespace Building
             if (_isPainting)
             {
                 _lastHoveredCell = _hoveredCell;
-                BuildingSystemManager.Instance.HandlePaintInput(_hoveredCell);
+                CellEditModeManager.Instance.HandlePaintInput(_hoveredCell);
             }
             if (_isDeleting)
             {
                 _lastHoveredCell = _hoveredCell;
-                BuildingSystemManager.Instance.HandleDeleteInput(_hoveredCell);
+                CellEditModeManager.Instance.HandleDeleteInput(_hoveredCell);
             }
         }
 
         #region Input Manager Callbacks
 
-        private void OnToggleBuildMode(InputAction.CallbackContext ctx)
+        private void OnEnterBuildMode(InputAction.CallbackContext ctx)
         {
-            _buildMode = !_buildMode;
-            Debug.Log($"[BuildingSystem] Build mode: {(_buildMode ? "ON" : "OFF")}");
-
-            if (_buildMode)
-            {
-                // Sync with all other players' build interface
-                BuildingSystemManager.Instance.EnterBuildMode();
+            _buildMode = true;
+            
+            // Sync with all other players' build interface
+            CellEditModeManager.Instance.EnterBuildMode();
                 
-                InputManager.Instance.SwitchContext(InputContext.Building);
-            }
-            else
-            {
-                // Hide all players' build interface (rollback uncommitted changes?)
-                BuildingSystemManager.Instance.ExitBuildMode();
+            InputManager.Instance.SwitchContext(InputContext.Building);
+        }
+        
+        private void OnExitBuildMode(InputAction.CallbackContext ctx)
+        {
+            _buildMode = false;
+            
+            // Hide all players' build interface (rollback uncommitted changes?)
+            CellEditModeManager.Instance.ExitBuildMode();
                 
-                InputManager.Instance.SwitchContext(InputContext.Game);
-            }
+            InputManager.Instance.SwitchContext(InputContext.Game);
         }
         
         private void OnPaintStarted(InputAction.CallbackContext ctx)  => _isPainting = true;
@@ -128,12 +128,12 @@ namespace Building
             _lastHoveredCell = Vector3Int.one;
         }
 
-        private void OnConfirm(InputAction.CallbackContext ctx) => BuildingSystemManager.Instance.ConfirmPlacement();
-        private void OnCancel(InputAction.CallbackContext ctx)  => BuildingSystemManager.Instance.CancelPlacement();
+        private void OnConfirm(InputAction.CallbackContext ctx) => CellEditModeManager.Instance.ConfirmPlacement();
+        private void OnCancel(InputAction.CallbackContext ctx)  => CellEditModeManager.Instance.CancelPlacement();
         
         private void OnScrollBuildTarget(InputAction.CallbackContext ctx)
         {
-            if (!BuildingSystemManager.Instance.CanChangeTarget) return;
+            if (!CellEditModeManager.Instance.CanChangeTarget) return;
 
             float scroll = ctx.ReadValue<Vector2>().y;
             if (scroll == 0f) return;
@@ -141,21 +141,31 @@ namespace Building
             var playerIds = new List<ulong>(HiveRegistry.GetAllPlayerIds());
             if (playerIds.Count <= 1) return;
 
-            int currentIdx = playerIds.IndexOf(BuildingSystemManager.Instance.currentTargetId);
+            int currentIdx = playerIds.IndexOf(CellEditModeManager.Instance.currentTargetId);
             if (currentIdx < 0) currentIdx = 0;
 
             int dir = scroll > 0f ? 1 : -1;
             int newIdx = (currentIdx + dir + playerIds.Count) % playerIds.Count;
             ulong newTarget = playerIds[newIdx];
 
-            if (newTarget == BuildingSystemManager.Instance.currentTargetId) return;
+            if (newTarget == CellEditModeManager.Instance.currentTargetId) return;
 
-            BuildingSystemManager.Instance.currentTargetId = newTarget;
-            BuildingSystemManager.Instance.ShowPaintableCells();
+            CellEditModeManager.Instance.currentTargetId = newTarget;
+            CellEditModeManager.Instance.ShowPaintableCells();
 
-            BuildingSystemManager.Instance.UpdateTargetId(newTarget);
+            CellEditModeManager.Instance.UpdateTargetId(newTarget);
         }
 
         #endregion
+
+        public void Enable()
+        {
+            throw new System.NotImplementedException();
+        }
+
+        public void Disable()
+        {
+            throw new System.NotImplementedException();
+        }
     }
 }

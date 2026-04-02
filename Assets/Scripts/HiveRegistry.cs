@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
-using Building;
+using EditSystem;
+using EditSystem.CellEditMode;
 using SaveAndLoad;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -76,8 +77,6 @@ public static class HiveRegistry
     {
         foreach (var entry in Registry)
             Debug.Log($"Player: {entry.Key}\n" +
-                      $"Hive ID: {entry.Value.HiveData.id}\n" +
-                      $"Hive name: {entry.Value.HiveData.name}\n" +
                       $"Hive rooms: {entry.Value.HiveData.rooms}\n" +
                       $"Hive offset: {entry.Value.AxialOffset}\n");
     }

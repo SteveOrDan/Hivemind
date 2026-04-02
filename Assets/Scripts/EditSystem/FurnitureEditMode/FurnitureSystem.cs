@@ -1,10 +1,12 @@
 using System.Collections.Generic;
+using Building;
+using EditSystem.CellEditMode;
 using Input;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
 
-namespace Building
+namespace EditSystem.FurnitureEditMode
 {
     /// <summary>
     /// Manages furniture placement on a sub-grid overlaid on the room grid.
@@ -85,26 +87,24 @@ namespace Building
             _gameInput = InputManager.Instance.Game;
             _furnitureInput = InputManager.Instance.Furniture;
 
-            _gameInput.ToggleFurnitureMode.performed += OnToggleFurnitureMode;
-            _furnitureInput.ToggleFurnitureMode.performed += OnToggleFurnitureMode;
+            _gameInput.EnterFurnitureMode.performed += OnToggleFurnitureMode;
+            _furnitureInput.ExitFurnitureMode.performed += OnToggleFurnitureMode;
             _furnitureInput.Place.performed += OnPlace;
             _furnitureInput.CycleNext.performed += OnCycleNext;
             _furnitureInput.CyclePrev.performed += OnCyclePrev;
             _furnitureInput.Rotate.performed += OnRotate;
             _furnitureInput.Mirror.performed += OnMirror;
-            _furnitureInput.Exit.performed += OnExit;
         }
 
         private void OnDisable()
         {
-            _gameInput.ToggleFurnitureMode.performed -= OnToggleFurnitureMode;
-            _furnitureInput.ToggleFurnitureMode.performed -= OnToggleFurnitureMode;
+            _gameInput.EnterFurnitureMode.performed -= OnToggleFurnitureMode;
+            _furnitureInput.ExitFurnitureMode.performed -= OnToggleFurnitureMode;
             _furnitureInput.Place.performed -= OnPlace;
             _furnitureInput.CycleNext.performed -= OnCycleNext;
             _furnitureInput.CyclePrev.performed -= OnCyclePrev;
             _furnitureInput.Rotate.performed -= OnRotate;
             _furnitureInput.Mirror.performed -= OnMirror;
-            _furnitureInput.Exit.performed -= OnExit;
         }
 
         // ─── Input callbacks ───────────────────────────────────────────────

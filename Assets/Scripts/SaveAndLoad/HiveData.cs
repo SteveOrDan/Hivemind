@@ -9,18 +9,11 @@ namespace SaveAndLoad
     [Serializable]
     public class HiveData
     {
-        public string id = Guid.NewGuid().ToString();
-        public string name = "Unnamed Hive";
-        public List<HiveRoomData> rooms = new();
+        public List<HiveRoomData> rooms;
 
-        public static HiveData Create(string id, string name, List<HiveRoomData> rooms = null)
+        public HiveData (List<HiveRoomData> rooms = null)
         {
-            return new HiveData
-            {
-                id = id,
-                name = name,
-                rooms = rooms ?? new List<HiveRoomData>()
-            };
+            this.rooms = rooms ?? new List<HiveRoomData>();
         }
 
         public void AddRoom(HashSet<Vector3Int> cells)
@@ -35,14 +28,17 @@ namespace SaveAndLoad
 
         public void RemoveCell(Vector3Int cell)
         {
-            foreach (var room in rooms)
+            var cell2D = new Vector2Int(cell.x, cell.y);
+            
+            for (int i = rooms.Count - 1; i >= 0; i--)
             {
-                var cell2D = new Vector2Int(cell.x, cell.y);
+                var room = rooms[i];
+
                 if (room.cellPositions.Remove(cell2D))
                 {
-                    // If the room is now empty, remove it
                     if (room.cellPositions.Count == 0)
-                        rooms.Remove(room);
+                        rooms.RemoveAt(i);
+
                     return;
                 }
             }
@@ -58,7 +54,7 @@ namespace SaveAndLoad
         public bool isPermaLocked;
         public bool isLocked;
 
-        /// TODO: Fix to also update furniture, permaLocked and locked
+        // TODO: Fix to also update furniture, permaLocked and locked
         public static HiveRoomData Create(Tilemap tilemap)
         {
             var cells = new List<Vector2Int>();
@@ -90,7 +86,7 @@ namespace SaveAndLoad
         public List<Vector2Int> occupiedCells;
         public float rotationAngle;
         public bool isMirrored;
-        public string spriteKey; // TODO: Actually go for an enum and create a FurnitureRegistryScrObj
+        public string spriteKey; // TODO: Actually go for an enum (or const str) and create a FurnitureRegistryScrObj
                                  // that maps enum to the actual sprite
     }
 }

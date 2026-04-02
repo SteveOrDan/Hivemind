@@ -15,7 +15,7 @@ namespace Testing
 
         private void Save()
         {
-            SaveAndLoadSystem.Service.SaveHiveData(GameManager.Instance.currentHive);
+            SaveAndLoadSystem.Service.SaveGameData(GameManager.Instance.currentGameData);
         }
     }
 }

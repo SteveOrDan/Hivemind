@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
-namespace Building
+namespace EditSystem
 {
     /// <summary>
     /// Creates Tilemap GameObjects with a TilemapRenderer attached.

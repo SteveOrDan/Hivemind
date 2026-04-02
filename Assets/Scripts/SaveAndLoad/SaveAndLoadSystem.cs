@@ -20,7 +20,7 @@ namespace SaveAndLoad
         private string _hivesDirectory;
         private string _manifestPath;
 
-        private HiveData _activeHiveData;
+        private GameData _activeGameData;
 
         private Coroutine _autosaveCoroutine;
 
@@ -73,8 +73,11 @@ namespace SaveAndLoad
             }
             
             // Write an empty HiveData file for this hive
-            var newHiveData = HiveData.Create(summary.id, summary.name, startingRooms);
-            WriteHiveDataFile(newHiveData);
+            var newHiveData = new HiveData(startingRooms);
+
+            var newGameData = GameData.Create(hiveName, newHiveData);
+            
+            WriteGameDataFile(newGameData);
 
             // Add the summary to the manifest
             var summaries = GetAllSummaries();
@@ -107,40 +110,40 @@ namespace SaveAndLoad
             WriteManifest(summaries);
 
             // Delete the data file
-            string filePath = HiveFilePath(id);
+            string filePath = GameDataFilePath(id);
             if (File.Exists(filePath))
                 File.Delete(filePath);
         }
 
-        public HiveData LoadHiveData(string id)
+        public GameData LoadGameData(string id)
         {
-            string filePath = HiveFilePath(id);
+            string filePath = GameDataFilePath(id);
 
             if (!File.Exists(filePath))
             {
                 Debug.LogWarning($"[SaveAndLoadSystem] Hive file not found for id {id}. Returning empty data.");
-                return new HiveData();
+                return GameData.Create();
             }
 
             try
             {
                 string json = File.ReadAllText(filePath);
-                _activeHiveData = JsonUtility.FromJson<HiveData>(json);
+                _activeGameData = JsonUtility.FromJson<GameData>(json);
                 
                 if (autosaveEnabled) StartAutosave();
                 
-                return _activeHiveData;
+                return _activeGameData;
             }
             catch (Exception e)
             {
                 Debug.LogError($"[SaveAndLoadSystem] Failed to load hive {id}: {e.Message}");
-                return new HiveData();
+                return GameData.Create();
             }
         }
 
-        public void SaveHiveData(HiveData data)
+        public void SaveGameData(GameData data)
         {
-            WriteHiveDataFile(data);
+            WriteGameDataFile(data);
         }
 
         private void StartAutosave()
@@ -164,10 +167,10 @@ namespace SaveAndLoad
             {
                 yield return new WaitForSeconds(autosaveIntervalSeconds);
 
-                if (_activeHiveData == null) continue;
+                if (_activeGameData == null) continue;
             
-                SaveHiveData(_activeHiveData);
-                Debug.Log($"[SaveAndLoadSystem] Autosaved hive {_activeHiveData.id}");
+                SaveGameData(_activeGameData);
+                Debug.Log($"[SaveAndLoadSystem] Autosaved hive {_activeGameData.id}");
             }
         }
 
@@ -185,12 +188,12 @@ namespace SaveAndLoad
             }
         }
 
-        private void WriteHiveDataFile(HiveData data)
+        private void WriteGameDataFile(GameData data)
         {
             try
             {
                 string json = JsonUtility.ToJson(data, prettyPrint: true);
-                string filePath = HiveFilePath(data.id);
+                string filePath = GameDataFilePath(data.id);
                 File.WriteAllText(filePath, json);
             }
             catch (Exception e)
@@ -199,7 +202,7 @@ namespace SaveAndLoad
             }
         }
 
-        private string HiveFilePath(string id)
+        private string GameDataFilePath(string id)
         {
             return Path.Combine(_hivesDirectory, $"hive_{id}.json");
         }

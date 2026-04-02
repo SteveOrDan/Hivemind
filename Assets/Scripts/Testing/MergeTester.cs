@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using Building;
+using EditSystem;
 using SaveAndLoad;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -71,15 +72,11 @@ namespace Testing
             
             HiveData hiveA = new HiveData
             {
-                id = "HiveA",
-                name = "Hive A",
                 rooms = roomsA
             };
             
             HiveData hiveB = new HiveData
             {
-                id = "HiveB",
-                name = "Hive B",
                 rooms = roomsB
             };
             
