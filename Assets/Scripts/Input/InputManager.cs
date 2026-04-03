@@ -7,8 +7,10 @@ namespace Input
         Game,
         Chat,
         MainMenu,
-        Building,
-        Furniture
+        EditMode,
+        CellEditMode,
+        FurnitureEditMode,
+        WorkbenchEditMode
     }
 
     public class InputManager : MonoBehaviour
@@ -26,13 +28,15 @@ namespace Input
 
         private PlayerInputActions _actions;
 
-        public PlayerInputActions.GameActions     Game     => _actions.Game;
-        public PlayerInputActions.ChatActions     Chat     => _actions.Chat;
+        public PlayerInputActions.GameActions Game => _actions.Game;
+        public PlayerInputActions.ChatActions Chat => _actions.Chat;
         public PlayerInputActions.MainMenuActions MainMenu => _actions.MainMenu;
-        public PlayerInputActions.BuildingActions Building => _actions.Building;
-        public PlayerInputActions.FurnitureActions Furniture => _actions.Furniture;
+        public PlayerInputActions.EditModeActions EditMode => _actions.EditMode;
+        public PlayerInputActions.CellEditModeActions CellEditMode => _actions.CellEditMode;
+        public PlayerInputActions.FurnitureEditModeActions FurnitureEditMode => _actions.FurnitureEditMode;
+        public PlayerInputActions.WorkbenchEditModeActions WorkbenchEditMode => _actions.WorkbenchEditMode;
 
-        [SerializeField] private InputContext _currentContext;
+        private InputContext _currentContext;
         public InputContext CurrentContext => _currentContext;
 
         [SerializeField] private InputContext initialContext;
@@ -54,11 +58,15 @@ namespace Input
 
         public void SwitchContext(InputContext newContext)
         {
+            // TODO: Keep updated with new input action maps
+            
             _actions.Game.Disable();
             _actions.Chat.Disable();
             _actions.MainMenu.Disable();
-            _actions.Building.Disable();
-            _actions.Furniture.Disable();
+            _actions.EditMode.Disable();
+            _actions.CellEditMode.Disable();
+            _actions.FurnitureEditMode.Disable();
+            _actions.WorkbenchEditMode.Disable();
 
             switch (newContext)
             {
@@ -73,13 +81,21 @@ namespace Input
                 case InputContext.MainMenu:
                     _actions.MainMenu.Enable();
                     break;
-
-                case InputContext.Building:
-                    _actions.Building.Enable();
+                
+                case InputContext.EditMode:
+                    _actions.EditMode.Enable();
                     break;
 
-                case InputContext.Furniture:
-                    _actions.Furniture.Enable();
+                case InputContext.CellEditMode:
+                    _actions.CellEditMode.Enable();
+                    break;
+
+                case InputContext.FurnitureEditMode:
+                    _actions.FurnitureEditMode.Enable();
+                    break;
+                
+                case InputContext.WorkbenchEditMode:
+                    _actions.WorkbenchEditMode.Enable();
                     break;
 
                 default:

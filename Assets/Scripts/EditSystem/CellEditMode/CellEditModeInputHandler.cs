@@ -6,11 +6,9 @@ using UnityEngine.InputSystem;
 
 namespace EditSystem.CellEditMode
 {
-    public class CellEditModeInputHandler : MonoBehaviour, IEditModeInputHandler
+    public class CellEditModeInputHandler : MonoBehaviour
     {
         public static CellEditModeInputHandler Instance { get; private set; }
-        
-        public bool IsBuildMode => _buildMode;
         
         // --- References ----------------------------------------------------------------------------------------------
         
@@ -19,7 +17,6 @@ namespace EditSystem.CellEditMode
 
         // --- Runtime state -------------------------------------------------------------------------------------------
 
-        private bool _buildMode;
         private bool _isPainting;
         private bool _isDeleting;
         private bool _hasPainted;
@@ -27,8 +24,7 @@ namespace EditSystem.CellEditMode
         private Vector3Int _hoveredCell;
         private Vector3Int _lastHoveredCell = Vector3Int.one; // Use Vector3Int.one as null value
 
-        private PlayerInputActions.GameActions _gameInput;
-        private PlayerInputActions.BuildingActions _buildInput;
+        private PlayerInputActions.CellEditModeActions _cellEditModeActions;
         
         private void Awake()
         {
@@ -43,38 +39,35 @@ namespace EditSystem.CellEditMode
         
         private void OnEnable()
         {
-            _gameInput = InputManager.Instance.Game;
-            _buildInput = InputManager.Instance.Building;
+            _cellEditModeActions = InputManager.Instance.CellEditMode;
         
-            _gameInput.EnterBuildMode.performed += OnEnterBuildMode;
-            _buildInput.ExitBuildMode.performed += OnExitBuildMode;
-            _buildInput.Paint.started += OnPaintStarted;
-            _buildInput.Paint.canceled += OnPaintCanceled;
-            _buildInput.Delete.started += OnDeleteStarted;
-            _buildInput.Delete.canceled += OnDeleteCanceled;
-            _buildInput.Confirm.performed += OnConfirm;
-            _buildInput.Cancel.performed += OnCancel;
-            _buildInput.ScrollBuildTarget.performed += OnScrollBuildTarget;
+            _cellEditModeActions.Paint.started += OnPaintStarted;
+            _cellEditModeActions.Paint.canceled += OnPaintCanceled;
+            _cellEditModeActions.Delete.started += OnDeleteStarted;
+            _cellEditModeActions.Delete.canceled += OnDeleteCanceled;
+            _cellEditModeActions.Confirm.performed += OnConfirm;
+            _cellEditModeActions.Cancel.performed += OnCancel;
+            _cellEditModeActions.ScrollBuildTarget.performed += OnScrollBuildTarget;
         }
         
         private void OnDisable()
         {
-            _gameInput.EnterBuildMode.performed -= OnEnterBuildMode;
-            _buildInput.ExitBuildMode.performed -= OnExitBuildMode;
-            _buildInput.Paint.started -= OnPaintStarted;
-            _buildInput.Paint.canceled -= OnPaintCanceled;
-            _buildInput.Delete.started -= OnDeleteStarted;
-            _buildInput.Delete.canceled -= OnDeleteCanceled;
-            _buildInput.Confirm.performed -= OnConfirm;
-            _buildInput.Cancel.performed -= OnCancel;
-            _buildInput.ScrollBuildTarget.performed -= OnScrollBuildTarget;
+            _cellEditModeActions.Paint.started -= OnPaintStarted;
+            _cellEditModeActions.Paint.canceled -= OnPaintCanceled;
+            _cellEditModeActions.Delete.started -= OnDeleteStarted;
+            _cellEditModeActions.Delete.canceled -= OnDeleteCanceled;
+            _cellEditModeActions.Confirm.performed -= OnConfirm;
+            _cellEditModeActions.Cancel.performed -= OnCancel;
+            _cellEditModeActions.ScrollBuildTarget.performed -= OnScrollBuildTarget;
         }
         
         private void Update()
         {
-            if (!_buildMode) return;
+            if (EditingSystemInputHandler.Instance == null) return;
+            if (!EditingSystemInputHandler.Instance.InCellEditMode || 
+                !EditingSystemInputHandler.Instance.InEditMode) return;
             
-            Vector2 screenPos = _buildInput.CursorPosition.ReadValue<Vector2>();
+            Vector2 screenPos = _cellEditModeActions.CursorPosition.ReadValue<Vector2>();
             _hoveredCell = MouseInput.GetCell(grid, screenPos);
             
             if (_hoveredCell == _lastHoveredCell) 
@@ -93,26 +86,6 @@ namespace EditSystem.CellEditMode
         }
 
         #region Input Manager Callbacks
-
-        private void OnEnterBuildMode(InputAction.CallbackContext ctx)
-        {
-            _buildMode = true;
-            
-            // Sync with all other players' build interface
-            CellEditModeManager.Instance.EnterBuildMode();
-                
-            InputManager.Instance.SwitchContext(InputContext.Building);
-        }
-        
-        private void OnExitBuildMode(InputAction.CallbackContext ctx)
-        {
-            _buildMode = false;
-            
-            // Hide all players' build interface (rollback uncommitted changes?)
-            CellEditModeManager.Instance.ExitBuildMode();
-                
-            InputManager.Instance.SwitchContext(InputContext.Game);
-        }
         
         private void OnPaintStarted(InputAction.CallbackContext ctx)  => _isPainting = true;
         private void OnPaintCanceled(InputAction.CallbackContext ctx)
@@ -157,15 +130,5 @@ namespace EditSystem.CellEditMode
         }
 
         #endregion
-
-        public void Enable()
-        {
-            throw new System.NotImplementedException();
-        }
-
-        public void Disable()
-        {
-            throw new System.NotImplementedException();
-        }
     }
 }

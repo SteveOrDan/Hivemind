@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Input;
 using SaveAndLoad;
 using Unity.Netcode;
 using UnityEngine;
@@ -23,13 +24,13 @@ namespace EditSystem.CellEditMode
     /// <para><b>Available</b>: Cells from where a player can start building (cells adjacent to the borers)</para>
     /// <para><b>Paint frontier</b>: Cells that can be built, based on pending additions (empty with no additions)</para>
     /// </summary>
-    public class CellEditModeManager : NetworkBehaviour
+    public class CellEditModeManager : NetworkBehaviour, IEditModeManager
     {
         public static CellEditModeManager Instance { get; private set; }
         [HideInInspector] public UnityEvent onHiveChanged = new();
         
         /// The player ID I am building for. Set when starting the painting based on _playerIdToAvailableCells
-        public ulong currentTargetId;
+        [HideInInspector] public ulong currentTargetId;
 
         private bool IsInitialized { get; set; }
 
@@ -51,6 +52,8 @@ namespace EditSystem.CellEditMode
         [SerializeField] private List<Tilemap> lockedTilemaps = new();
         
         // --- Hive state ----------------------------------------------------------------------------------------------
+
+        private bool InEditMode => EditingSystemInputHandler.Instance.InEditMode;
         
         /// The whole hive (visible)
         private readonly HashSet<Vector3Int> _occupiedCells = new();
@@ -199,15 +202,10 @@ namespace EditSystem.CellEditMode
         
         #endregion
 
-        #region Exit Build Mode
-        
-        public void ExitBuildMode()
-        {
-            if (IsSpawned) ExitBuildModeServerRpc();
-        }
+        #region Exit Edit Mode
         
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        private void ExitBuildModeServerRpc(RpcParams rpcParams = default)
+        private void ExitEditModeServerRpc(RpcParams rpcParams = default)
         {
             if (!IsInitialized) return;
 
@@ -219,15 +217,10 @@ namespace EditSystem.CellEditMode
         
         #endregion
 
-        #region Enter Build Mode
-        
-        public void EnterBuildMode()
-        {
-            if (IsSpawned) EnterBuildModeServerRpc();
-        }
+        #region Enter Edit Mode
         
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        private void EnterBuildModeServerRpc(RpcParams rpcParams = default)
+        private void EnterEditModeServerRpc(RpcParams rpcParams = default)
         {
             if (!IsInitialized) return;
 
@@ -244,11 +237,11 @@ namespace EditSystem.CellEditMode
 
             // Serialize current pending snapshot so the entering builder is up to date
             string snapshot = SerializeBuildModeSnapshot();
-            EnterBuildModeClientRpc(builderId, snapshot);
+            EnterEditModeClientRpc(builderId, snapshot);
         }
         
         [Rpc(SendTo.ClientsAndHost)]
-        private void EnterBuildModeClientRpc(ulong builderId, string snapshotJson)
+        private void EnterEditModeClientRpc(ulong builderId, string snapshotJson)
         {
             ulong localId = NetworkManager.Singleton.LocalClientId;
 
@@ -493,7 +486,7 @@ namespace EditSystem.CellEditMode
         {
             _builderStates[builderPlayerId].PendingDeletions.Remove(cell);
             
-            if (!CellEditModeInputHandler.Instance.IsBuildMode) return;
+            if (!InEditMode) return;
             
             HiveRegistry.TryGet(builderPlayerId, out var builderEntry);
             builderEntry.PlayerHive.deletionTilemap.SetTile(cell, null);
@@ -534,7 +527,7 @@ namespace EditSystem.CellEditMode
         {
             _builderStates[builderPlayerId].PendingAdditions.Add(cell);
             
-            if (!CellEditModeInputHandler.Instance.IsBuildMode) return;
+            if (!InEditMode) return;
             
             ulong localId = NetworkManager.Singleton.LocalClientId;
             
@@ -652,7 +645,7 @@ namespace EditSystem.CellEditMode
         {
             _builderStates[builderPlayerId].PendingAdditions.Remove(cell);
             
-            if (!CellEditModeInputHandler.Instance.IsBuildMode) return;
+            if (!InEditMode) return;
             
             ulong localId = NetworkManager.Singleton.LocalClientId;
             
@@ -692,7 +685,7 @@ namespace EditSystem.CellEditMode
         {
             _builderStates[builderPlayerId].PendingDeletions.Add(cell);
             
-            if (!CellEditModeInputHandler.Instance.IsBuildMode) return;
+            if (!InEditMode) return;
             
             if (!HiveRegistry.TryGet(builderPlayerId, out var builderEntry))
             {
@@ -915,7 +908,7 @@ namespace EditSystem.CellEditMode
                 _paintFrontier.Clear();
             }
             
-            if (CellEditModeInputHandler.Instance.IsBuildMode)
+            if (InEditMode)
             {
                 // Recompute available cells for all affected players
                 ComputeAllPlayersAvailableCells();
@@ -1089,7 +1082,7 @@ namespace EditSystem.CellEditMode
                 _paintFrontier.Clear();
             }
             
-            if (CellEditModeInputHandler.Instance.IsBuildMode)
+            if (InEditMode)
             {
                 ComputeAllPlayersAvailableCells();
                 
@@ -1146,6 +1139,30 @@ namespace EditSystem.CellEditMode
             return JsonUtility.FromJson<BuildModeSnapshot>(json);
         }
 
+        #endregion
+
+        #region Edit Mode Manager Interface
+        
+        public void OnEditModeEntered()
+        {
+            if (IsSpawned) EnterEditModeServerRpc();
+        }
+
+        public void OnEditModeExited()
+        {
+            if (IsSpawned) ExitEditModeServerRpc();
+        }
+
+        public void OnModeActivated()
+        {
+            InputManager.Instance.SwitchContext(InputContext.CellEditMode);
+        }
+
+        public void OnModeDeactivated()
+        {
+            Debug.Log("Switched out from Cell edit mode");
+        }
+        
         #endregion
     }
 }

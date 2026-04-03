@@ -1,8 +1,10 @@
-﻿using Unity.Netcode;
+﻿using Input;
+using Unity.Netcode;
+using UnityEngine;
 
 namespace EditSystem.FurnitureEditMode
 {
-    public class FurnitureEditModeManager : NetworkBehaviour
+    public class FurnitureEditModeManager : NetworkBehaviour, IEditModeManager
     {
         public static FurnitureEditModeManager Instance { get; private set; }
 
@@ -17,19 +19,28 @@ namespace EditSystem.FurnitureEditMode
             Instance = this;
         }
 
-        public void EnterFurnitureMode()
+        #region Edit Mode Manager Interface
+
+        public void OnEditModeEntered()
         {
-            
+            throw new System.NotImplementedException();
         }
 
-        public void ExitFurnitureMode()
+        public void OnEditModeExited()
         {
-            
+            throw new System.NotImplementedException();
+        }
+
+        public void OnModeActivated()
+        {
+            InputManager.Instance.SwitchContext(InputContext.FurnitureEditMode);
+        }
+
+        public void OnModeDeactivated()
+        {
+            Debug.Log("Switched out from Furniture edit mode");
         }
         
-        public void TryPlaceFurniture()
-        {
-            
-        }
+        #endregion
     }
 }

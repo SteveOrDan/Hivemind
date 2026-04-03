@@ -100,7 +100,7 @@ namespace EditSystem.CellEditMode
         private Vector3Int _lastHoveredCell;
 
         private PlayerInputActions.GameActions _gameInput;
-        private PlayerInputActions.BuildingActions _buildInput;
+        private PlayerInputActions.CellEditModeActions _buildInput;
 
         // ─── Lifecycle ─────────────────────────────────────────────────────
 
@@ -141,10 +141,10 @@ namespace EditSystem.CellEditMode
         private void OnEnable()
         {
             _gameInput = InputManager.Instance.Game;
-            _buildInput = InputManager.Instance.Building;
+            _buildInput = InputManager.Instance.CellEditMode;
 
-            _gameInput.EnterBuildMode.performed += OnToggleBuildMode;
-            _buildInput.ExitBuildMode.performed += OnToggleBuildMode;
+            // _gameInput.EnterBuildMode.performed += OnToggleBuildMode;
+            // _buildInput.ExitBuildMode.performed += OnToggleBuildMode;
             _buildInput.Paint.started += OnPaintStarted;
             _buildInput.Paint.canceled += OnPaintCanceled;
             _buildInput.Delete.started += OnDeleteStarted;
@@ -155,8 +155,8 @@ namespace EditSystem.CellEditMode
 
         private void OnDisable()
         {
-            _gameInput.EnterBuildMode.performed -= OnToggleBuildMode;
-            _buildInput.ExitBuildMode.performed -= OnToggleBuildMode;
+            // _gameInput.EnterBuildMode.performed -= OnToggleBuildMode;
+            // _buildInput.ExitBuildMode.performed -= OnToggleBuildMode;
             _buildInput.Paint.started -= OnPaintStarted;
             _buildInput.Paint.canceled -= OnPaintCanceled;
             _buildInput.Delete.started -= OnDeleteStarted;
@@ -174,7 +174,7 @@ namespace EditSystem.CellEditMode
 
             if (_buildMode)
             {
-                InputManager.Instance.SwitchContext(InputContext.Building);
+                InputManager.Instance.SwitchContext(InputContext.CellEditMode);
                 ShowFrontier(_availableCells);
             }
             else

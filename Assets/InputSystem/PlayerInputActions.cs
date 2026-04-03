@@ -102,18 +102,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""initialStateCheck"": false
                 },
                 {
-                    ""name"": ""EnterBuildMode"",
+                    ""name"": ""EnterEditMode"",
                     ""type"": ""Button"",
                     ""id"": ""0cd1681a-12ea-4619-82b0-00cb09e8723a"",
-                    ""expectedControlType"": """",
-                    ""processors"": """",
-                    ""interactions"": """",
-                    ""initialStateCheck"": false
-                },
-                {
-                    ""name"": ""EnterFurnitureMode"",
-                    ""type"": ""Button"",
-                    ""id"": ""cd906854-0648-403b-a76f-0388acc4b8df"",
                     ""expectedControlType"": """",
                     ""processors"": """",
                     ""interactions"": """",
@@ -144,22 +135,11 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                 {
                     ""name"": """",
                     ""id"": ""81e7dcdd-7a97-4dd9-b647-ad0aea3016e1"",
-                    ""path"": ""<Keyboard>/b"",
+                    ""path"": ""<Keyboard>/e"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",
-                    ""action"": ""EnterBuildMode"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": """",
-                    ""id"": ""3d8b80b1-532b-4ec4-ac22-e87482de713b"",
-                    ""path"": ""<Keyboard>/f"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": """",
-                    ""action"": ""EnterFurnitureMode"",
+                    ""action"": ""EnterEditMode"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -293,7 +273,35 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             ]
         },
         {
-            ""name"": ""Building"",
+            ""name"": ""EditMode"",
+            ""id"": ""8d33694b-a251-4f16-8e69-8e0f0f97967a"",
+            ""actions"": [
+                {
+                    ""name"": ""ExitEditMode"",
+                    ""type"": ""Button"",
+                    ""id"": ""94c2b0b7-2019-4c9e-9317-1ab696c432d5"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                }
+            ],
+            ""bindings"": [
+                {
+                    ""name"": """",
+                    ""id"": ""eb7d084b-ed23-470b-b8fd-f75d7d9fb88f"",
+                    ""path"": ""<Keyboard>/e"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""ExitEditMode"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                }
+            ]
+        },
+        {
+            ""name"": ""CellEditMode"",
             ""id"": ""12ab3a68-d658-4891-9579-0df4dc66ed11"",
             ""actions"": [
                 {
@@ -340,15 +348,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": true
-                },
-                {
-                    ""name"": ""ExitBuildMode"",
-                    ""type"": ""Button"",
-                    ""id"": ""dbfbdede-b125-4681-8c75-e04c687a214d"",
-                    ""expectedControlType"": """",
-                    ""processors"": """",
-                    ""interactions"": """",
-                    ""initialStateCheck"": false
                 },
                 {
                     ""name"": ""ScrollBuildTarget"",
@@ -418,17 +417,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
-                    ""id"": ""9214d1a1-f759-4ce5-8bd3-8ca2880ec6c3"",
-                    ""path"": ""<Keyboard>/b"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": """",
-                    ""action"": ""ExitBuildMode"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": """",
                     ""id"": ""4b8df420-dd4c-44a5-9c26-8a89756ad81c"",
                     ""path"": ""<Mouse>/scroll"",
                     ""interactions"": """",
@@ -441,31 +429,13 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             ]
         },
         {
-            ""name"": ""Furniture"",
+            ""name"": ""FurnitureEditMode"",
             ""id"": ""fb4fad5e-45eb-460d-a2dd-265b8839b1d8"",
             ""actions"": [
                 {
                     ""name"": ""Place"",
                     ""type"": ""Button"",
                     ""id"": ""2fcd3d6a-0b13-4d9c-85cc-ba1c2b6383d5"",
-                    ""expectedControlType"": """",
-                    ""processors"": """",
-                    ""interactions"": """",
-                    ""initialStateCheck"": false
-                },
-                {
-                    ""name"": ""CycleNext"",
-                    ""type"": ""Button"",
-                    ""id"": ""53438a00-382b-4788-a207-1a83ea50f10a"",
-                    ""expectedControlType"": """",
-                    ""processors"": """",
-                    ""interactions"": """",
-                    ""initialStateCheck"": false
-                },
-                {
-                    ""name"": ""CyclePrev"",
-                    ""type"": ""Button"",
-                    ""id"": ""d5e27005-110d-4695-a243-0515403db7e3"",
                     ""expectedControlType"": """",
                     ""processors"": """",
                     ""interactions"": """",
@@ -490,7 +460,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""initialStateCheck"": false
                 },
                 {
-                    ""name"": ""ExitFurnitureMode"",
+                    ""name"": ""Cancel"",
                     ""type"": ""Button"",
                     ""id"": ""28d5ca40-aded-4050-ac4e-15d33bba7763"",
                     ""expectedControlType"": """",
@@ -517,28 +487,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""groups"": """",
                     ""action"": ""Place"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": """",
-                    ""id"": ""f818d9a9-efe5-4822-904d-fab58d7e30ab"",
-                    ""path"": ""<Keyboard>/e"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": """",
-                    ""action"": ""CycleNext"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": """",
-                    ""id"": ""b6cb94d9-fa91-4d2c-a781-b4e3c5947478"",
-                    ""path"": ""<Keyboard>/q"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": """",
-                    ""action"": ""CyclePrev"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -571,24 +519,61 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",
-                    ""action"": ""ExitFurnitureMode"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": """",
-                    ""id"": ""319fd288-c558-4ff3-a005-903c11f9f382"",
-                    ""path"": ""<Keyboard>/f"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": """",
-                    ""action"": ""ExitFurnitureMode"",
+                    ""action"": ""Cancel"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
                 {
                     ""name"": """",
                     ""id"": ""50952714-9c2f-4ef6-9c4b-99b531cf531c"",
+                    ""path"": ""<Mouse>/position"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""CursorPosition"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                }
+            ]
+        },
+        {
+            ""name"": ""WorkbenchEditMode"",
+            ""id"": ""1002a9ca-6b29-4940-a3b6-9e20d31b0748"",
+            ""actions"": [
+                {
+                    ""name"": ""Place"",
+                    ""type"": ""Button"",
+                    ""id"": ""54ec9ca3-6138-4942-867f-a6fb7b52ed60"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""CursorPosition"",
+                    ""type"": ""Value"",
+                    ""id"": ""99d922d7-7886-4809-b280-8e6d55cccef1"",
+                    ""expectedControlType"": ""Vector2"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": true
+                }
+            ],
+            ""bindings"": [
+                {
+                    ""name"": """",
+                    ""id"": ""a3c402c3-f32c-4f13-a651-d470b684445e"",
+                    ""path"": ""<Mouse>/leftButton"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Place"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""32c2c6ee-77db-469f-aa10-aaf4f143e7f3"",
                     ""path"": ""<Mouse>/position"",
                     ""interactions"": """",
                     ""processors"": """",
@@ -666,8 +651,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         // Game
         m_Game = asset.FindActionMap("Game", throwIfNotFound: true);
         m_Game_OpenChat = m_Game.FindAction("OpenChat", throwIfNotFound: true);
-        m_Game_EnterBuildMode = m_Game.FindAction("EnterBuildMode", throwIfNotFound: true);
-        m_Game_EnterFurnitureMode = m_Game.FindAction("EnterFurnitureMode", throwIfNotFound: true);
+        m_Game_EnterEditMode = m_Game.FindAction("EnterEditMode", throwIfNotFound: true);
         m_Game_CursorPosition = m_Game.FindAction("CursorPosition", throwIfNotFound: true);
         // Chat
         m_Chat = asset.FindActionMap("Chat", throwIfNotFound: true);
@@ -678,24 +662,28 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         // MainMenu
         m_MainMenu = asset.FindActionMap("MainMenu", throwIfNotFound: true);
         m_MainMenu_Back = m_MainMenu.FindAction("Back", throwIfNotFound: true);
-        // Building
-        m_Building = asset.FindActionMap("Building", throwIfNotFound: true);
-        m_Building_Paint = m_Building.FindAction("Paint", throwIfNotFound: true);
-        m_Building_Delete = m_Building.FindAction("Delete", throwIfNotFound: true);
-        m_Building_Confirm = m_Building.FindAction("Confirm", throwIfNotFound: true);
-        m_Building_Cancel = m_Building.FindAction("Cancel", throwIfNotFound: true);
-        m_Building_CursorPosition = m_Building.FindAction("CursorPosition", throwIfNotFound: true);
-        m_Building_ExitBuildMode = m_Building.FindAction("ExitBuildMode", throwIfNotFound: true);
-        m_Building_ScrollBuildTarget = m_Building.FindAction("ScrollBuildTarget", throwIfNotFound: true);
-        // Furniture
-        m_Furniture = asset.FindActionMap("Furniture", throwIfNotFound: true);
-        m_Furniture_Place = m_Furniture.FindAction("Place", throwIfNotFound: true);
-        m_Furniture_CycleNext = m_Furniture.FindAction("CycleNext", throwIfNotFound: true);
-        m_Furniture_CyclePrev = m_Furniture.FindAction("CyclePrev", throwIfNotFound: true);
-        m_Furniture_Rotate = m_Furniture.FindAction("Rotate", throwIfNotFound: true);
-        m_Furniture_Mirror = m_Furniture.FindAction("Mirror", throwIfNotFound: true);
-        m_Furniture_ExitFurnitureMode = m_Furniture.FindAction("ExitFurnitureMode", throwIfNotFound: true);
-        m_Furniture_CursorPosition = m_Furniture.FindAction("CursorPosition", throwIfNotFound: true);
+        // EditMode
+        m_EditMode = asset.FindActionMap("EditMode", throwIfNotFound: true);
+        m_EditMode_ExitEditMode = m_EditMode.FindAction("ExitEditMode", throwIfNotFound: true);
+        // CellEditMode
+        m_CellEditMode = asset.FindActionMap("CellEditMode", throwIfNotFound: true);
+        m_CellEditMode_Paint = m_CellEditMode.FindAction("Paint", throwIfNotFound: true);
+        m_CellEditMode_Delete = m_CellEditMode.FindAction("Delete", throwIfNotFound: true);
+        m_CellEditMode_Confirm = m_CellEditMode.FindAction("Confirm", throwIfNotFound: true);
+        m_CellEditMode_Cancel = m_CellEditMode.FindAction("Cancel", throwIfNotFound: true);
+        m_CellEditMode_CursorPosition = m_CellEditMode.FindAction("CursorPosition", throwIfNotFound: true);
+        m_CellEditMode_ScrollBuildTarget = m_CellEditMode.FindAction("ScrollBuildTarget", throwIfNotFound: true);
+        // FurnitureEditMode
+        m_FurnitureEditMode = asset.FindActionMap("FurnitureEditMode", throwIfNotFound: true);
+        m_FurnitureEditMode_Place = m_FurnitureEditMode.FindAction("Place", throwIfNotFound: true);
+        m_FurnitureEditMode_Rotate = m_FurnitureEditMode.FindAction("Rotate", throwIfNotFound: true);
+        m_FurnitureEditMode_Mirror = m_FurnitureEditMode.FindAction("Mirror", throwIfNotFound: true);
+        m_FurnitureEditMode_Cancel = m_FurnitureEditMode.FindAction("Cancel", throwIfNotFound: true);
+        m_FurnitureEditMode_CursorPosition = m_FurnitureEditMode.FindAction("CursorPosition", throwIfNotFound: true);
+        // WorkbenchEditMode
+        m_WorkbenchEditMode = asset.FindActionMap("WorkbenchEditMode", throwIfNotFound: true);
+        m_WorkbenchEditMode_Place = m_WorkbenchEditMode.FindAction("Place", throwIfNotFound: true);
+        m_WorkbenchEditMode_CursorPosition = m_WorkbenchEditMode.FindAction("CursorPosition", throwIfNotFound: true);
     }
 
     ~@PlayerInputActions()
@@ -703,8 +691,10 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         UnityEngine.Debug.Assert(!m_Game.enabled, "This will cause a leak and performance issues, PlayerInputActions.Game.Disable() has not been called.");
         UnityEngine.Debug.Assert(!m_Chat.enabled, "This will cause a leak and performance issues, PlayerInputActions.Chat.Disable() has not been called.");
         UnityEngine.Debug.Assert(!m_MainMenu.enabled, "This will cause a leak and performance issues, PlayerInputActions.MainMenu.Disable() has not been called.");
-        UnityEngine.Debug.Assert(!m_Building.enabled, "This will cause a leak and performance issues, PlayerInputActions.Building.Disable() has not been called.");
-        UnityEngine.Debug.Assert(!m_Furniture.enabled, "This will cause a leak and performance issues, PlayerInputActions.Furniture.Disable() has not been called.");
+        UnityEngine.Debug.Assert(!m_EditMode.enabled, "This will cause a leak and performance issues, PlayerInputActions.EditMode.Disable() has not been called.");
+        UnityEngine.Debug.Assert(!m_CellEditMode.enabled, "This will cause a leak and performance issues, PlayerInputActions.CellEditMode.Disable() has not been called.");
+        UnityEngine.Debug.Assert(!m_FurnitureEditMode.enabled, "This will cause a leak and performance issues, PlayerInputActions.FurnitureEditMode.Disable() has not been called.");
+        UnityEngine.Debug.Assert(!m_WorkbenchEditMode.enabled, "This will cause a leak and performance issues, PlayerInputActions.WorkbenchEditMode.Disable() has not been called.");
     }
 
     /// <summary>
@@ -781,8 +771,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     private readonly InputActionMap m_Game;
     private List<IGameActions> m_GameActionsCallbackInterfaces = new List<IGameActions>();
     private readonly InputAction m_Game_OpenChat;
-    private readonly InputAction m_Game_EnterBuildMode;
-    private readonly InputAction m_Game_EnterFurnitureMode;
+    private readonly InputAction m_Game_EnterEditMode;
     private readonly InputAction m_Game_CursorPosition;
     /// <summary>
     /// Provides access to input actions defined in input action map "Game".
@@ -800,13 +789,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @OpenChat => m_Wrapper.m_Game_OpenChat;
         /// <summary>
-        /// Provides access to the underlying input action "Game/EnterBuildMode".
+        /// Provides access to the underlying input action "Game/EnterEditMode".
         /// </summary>
-        public InputAction @EnterBuildMode => m_Wrapper.m_Game_EnterBuildMode;
-        /// <summary>
-        /// Provides access to the underlying input action "Game/EnterFurnitureMode".
-        /// </summary>
-        public InputAction @EnterFurnitureMode => m_Wrapper.m_Game_EnterFurnitureMode;
+        public InputAction @EnterEditMode => m_Wrapper.m_Game_EnterEditMode;
         /// <summary>
         /// Provides access to the underlying input action "Game/CursorPosition".
         /// </summary>
@@ -840,12 +825,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @OpenChat.started += instance.OnOpenChat;
             @OpenChat.performed += instance.OnOpenChat;
             @OpenChat.canceled += instance.OnOpenChat;
-            @EnterBuildMode.started += instance.OnEnterBuildMode;
-            @EnterBuildMode.performed += instance.OnEnterBuildMode;
-            @EnterBuildMode.canceled += instance.OnEnterBuildMode;
-            @EnterFurnitureMode.started += instance.OnEnterFurnitureMode;
-            @EnterFurnitureMode.performed += instance.OnEnterFurnitureMode;
-            @EnterFurnitureMode.canceled += instance.OnEnterFurnitureMode;
+            @EnterEditMode.started += instance.OnEnterEditMode;
+            @EnterEditMode.performed += instance.OnEnterEditMode;
+            @EnterEditMode.canceled += instance.OnEnterEditMode;
             @CursorPosition.started += instance.OnCursorPosition;
             @CursorPosition.performed += instance.OnCursorPosition;
             @CursorPosition.canceled += instance.OnCursorPosition;
@@ -863,12 +845,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @OpenChat.started -= instance.OnOpenChat;
             @OpenChat.performed -= instance.OnOpenChat;
             @OpenChat.canceled -= instance.OnOpenChat;
-            @EnterBuildMode.started -= instance.OnEnterBuildMode;
-            @EnterBuildMode.performed -= instance.OnEnterBuildMode;
-            @EnterBuildMode.canceled -= instance.OnEnterBuildMode;
-            @EnterFurnitureMode.started -= instance.OnEnterFurnitureMode;
-            @EnterFurnitureMode.performed -= instance.OnEnterFurnitureMode;
-            @EnterFurnitureMode.canceled -= instance.OnEnterFurnitureMode;
+            @EnterEditMode.started -= instance.OnEnterEditMode;
+            @EnterEditMode.performed -= instance.OnEnterEditMode;
+            @EnterEditMode.canceled -= instance.OnEnterEditMode;
             @CursorPosition.started -= instance.OnCursorPosition;
             @CursorPosition.performed -= instance.OnCursorPosition;
             @CursorPosition.canceled -= instance.OnCursorPosition;
@@ -1131,59 +1110,29 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     /// </summary>
     public MainMenuActions @MainMenu => new MainMenuActions(this);
 
-    // Building
-    private readonly InputActionMap m_Building;
-    private List<IBuildingActions> m_BuildingActionsCallbackInterfaces = new List<IBuildingActions>();
-    private readonly InputAction m_Building_Paint;
-    private readonly InputAction m_Building_Delete;
-    private readonly InputAction m_Building_Confirm;
-    private readonly InputAction m_Building_Cancel;
-    private readonly InputAction m_Building_CursorPosition;
-    private readonly InputAction m_Building_ExitBuildMode;
-    private readonly InputAction m_Building_ScrollBuildTarget;
+    // EditMode
+    private readonly InputActionMap m_EditMode;
+    private List<IEditModeActions> m_EditModeActionsCallbackInterfaces = new List<IEditModeActions>();
+    private readonly InputAction m_EditMode_ExitEditMode;
     /// <summary>
-    /// Provides access to input actions defined in input action map "Building".
+    /// Provides access to input actions defined in input action map "EditMode".
     /// </summary>
-    public struct BuildingActions
+    public struct EditModeActions
     {
         private @PlayerInputActions m_Wrapper;
 
         /// <summary>
         /// Construct a new instance of the input action map wrapper class.
         /// </summary>
-        public BuildingActions(@PlayerInputActions wrapper) { m_Wrapper = wrapper; }
+        public EditModeActions(@PlayerInputActions wrapper) { m_Wrapper = wrapper; }
         /// <summary>
-        /// Provides access to the underlying input action "Building/Paint".
+        /// Provides access to the underlying input action "EditMode/ExitEditMode".
         /// </summary>
-        public InputAction @Paint => m_Wrapper.m_Building_Paint;
-        /// <summary>
-        /// Provides access to the underlying input action "Building/Delete".
-        /// </summary>
-        public InputAction @Delete => m_Wrapper.m_Building_Delete;
-        /// <summary>
-        /// Provides access to the underlying input action "Building/Confirm".
-        /// </summary>
-        public InputAction @Confirm => m_Wrapper.m_Building_Confirm;
-        /// <summary>
-        /// Provides access to the underlying input action "Building/Cancel".
-        /// </summary>
-        public InputAction @Cancel => m_Wrapper.m_Building_Cancel;
-        /// <summary>
-        /// Provides access to the underlying input action "Building/CursorPosition".
-        /// </summary>
-        public InputAction @CursorPosition => m_Wrapper.m_Building_CursorPosition;
-        /// <summary>
-        /// Provides access to the underlying input action "Building/ExitBuildMode".
-        /// </summary>
-        public InputAction @ExitBuildMode => m_Wrapper.m_Building_ExitBuildMode;
-        /// <summary>
-        /// Provides access to the underlying input action "Building/ScrollBuildTarget".
-        /// </summary>
-        public InputAction @ScrollBuildTarget => m_Wrapper.m_Building_ScrollBuildTarget;
+        public InputAction @ExitEditMode => m_Wrapper.m_EditMode_ExitEditMode;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
-        public InputActionMap Get() { return m_Wrapper.m_Building; }
+        public InputActionMap Get() { return m_Wrapper.m_EditMode; }
         /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Enable()" />
         public void Enable() { Get().Enable(); }
         /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Disable()" />
@@ -1191,9 +1140,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.enabled" />
         public bool enabled => Get().enabled;
         /// <summary>
-        /// Implicitly converts an <see ref="BuildingActions" /> to an <see ref="InputActionMap" /> instance.
+        /// Implicitly converts an <see ref="EditModeActions" /> to an <see ref="InputActionMap" /> instance.
         /// </summary>
-        public static implicit operator InputActionMap(BuildingActions set) { return set.Get(); }
+        public static implicit operator InputActionMap(EditModeActions set) { return set.Get(); }
         /// <summary>
         /// Adds <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
         /// </summary>
@@ -1201,11 +1150,132 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <remarks>
         /// If <paramref name="instance" /> is <c>null</c> or <paramref name="instance"/> have already been added this method does nothing.
         /// </remarks>
-        /// <seealso cref="BuildingActions" />
-        public void AddCallbacks(IBuildingActions instance)
+        /// <seealso cref="EditModeActions" />
+        public void AddCallbacks(IEditModeActions instance)
         {
-            if (instance == null || m_Wrapper.m_BuildingActionsCallbackInterfaces.Contains(instance)) return;
-            m_Wrapper.m_BuildingActionsCallbackInterfaces.Add(instance);
+            if (instance == null || m_Wrapper.m_EditModeActionsCallbackInterfaces.Contains(instance)) return;
+            m_Wrapper.m_EditModeActionsCallbackInterfaces.Add(instance);
+            @ExitEditMode.started += instance.OnExitEditMode;
+            @ExitEditMode.performed += instance.OnExitEditMode;
+            @ExitEditMode.canceled += instance.OnExitEditMode;
+        }
+
+        /// <summary>
+        /// Removes <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
+        /// </summary>
+        /// <remarks>
+        /// Calling this method when <paramref name="instance" /> have not previously been registered has no side-effects.
+        /// </remarks>
+        /// <seealso cref="EditModeActions" />
+        private void UnregisterCallbacks(IEditModeActions instance)
+        {
+            @ExitEditMode.started -= instance.OnExitEditMode;
+            @ExitEditMode.performed -= instance.OnExitEditMode;
+            @ExitEditMode.canceled -= instance.OnExitEditMode;
+        }
+
+        /// <summary>
+        /// Unregisters <param cref="instance" /> and unregisters all input action callbacks via <see cref="EditModeActions.UnregisterCallbacks(IEditModeActions)" />.
+        /// </summary>
+        /// <seealso cref="EditModeActions.UnregisterCallbacks(IEditModeActions)" />
+        public void RemoveCallbacks(IEditModeActions instance)
+        {
+            if (m_Wrapper.m_EditModeActionsCallbackInterfaces.Remove(instance))
+                UnregisterCallbacks(instance);
+        }
+
+        /// <summary>
+        /// Replaces all existing callback instances and previously registered input action callbacks associated with them with callbacks provided via <param cref="instance" />.
+        /// </summary>
+        /// <remarks>
+        /// If <paramref name="instance" /> is <c>null</c>, calling this method will only unregister all existing callbacks but not register any new callbacks.
+        /// </remarks>
+        /// <seealso cref="EditModeActions.AddCallbacks(IEditModeActions)" />
+        /// <seealso cref="EditModeActions.RemoveCallbacks(IEditModeActions)" />
+        /// <seealso cref="EditModeActions.UnregisterCallbacks(IEditModeActions)" />
+        public void SetCallbacks(IEditModeActions instance)
+        {
+            foreach (var item in m_Wrapper.m_EditModeActionsCallbackInterfaces)
+                UnregisterCallbacks(item);
+            m_Wrapper.m_EditModeActionsCallbackInterfaces.Clear();
+            AddCallbacks(instance);
+        }
+    }
+    /// <summary>
+    /// Provides a new <see cref="EditModeActions" /> instance referencing this action map.
+    /// </summary>
+    public EditModeActions @EditMode => new EditModeActions(this);
+
+    // CellEditMode
+    private readonly InputActionMap m_CellEditMode;
+    private List<ICellEditModeActions> m_CellEditModeActionsCallbackInterfaces = new List<ICellEditModeActions>();
+    private readonly InputAction m_CellEditMode_Paint;
+    private readonly InputAction m_CellEditMode_Delete;
+    private readonly InputAction m_CellEditMode_Confirm;
+    private readonly InputAction m_CellEditMode_Cancel;
+    private readonly InputAction m_CellEditMode_CursorPosition;
+    private readonly InputAction m_CellEditMode_ScrollBuildTarget;
+    /// <summary>
+    /// Provides access to input actions defined in input action map "CellEditMode".
+    /// </summary>
+    public struct CellEditModeActions
+    {
+        private @PlayerInputActions m_Wrapper;
+
+        /// <summary>
+        /// Construct a new instance of the input action map wrapper class.
+        /// </summary>
+        public CellEditModeActions(@PlayerInputActions wrapper) { m_Wrapper = wrapper; }
+        /// <summary>
+        /// Provides access to the underlying input action "CellEditMode/Paint".
+        /// </summary>
+        public InputAction @Paint => m_Wrapper.m_CellEditMode_Paint;
+        /// <summary>
+        /// Provides access to the underlying input action "CellEditMode/Delete".
+        /// </summary>
+        public InputAction @Delete => m_Wrapper.m_CellEditMode_Delete;
+        /// <summary>
+        /// Provides access to the underlying input action "CellEditMode/Confirm".
+        /// </summary>
+        public InputAction @Confirm => m_Wrapper.m_CellEditMode_Confirm;
+        /// <summary>
+        /// Provides access to the underlying input action "CellEditMode/Cancel".
+        /// </summary>
+        public InputAction @Cancel => m_Wrapper.m_CellEditMode_Cancel;
+        /// <summary>
+        /// Provides access to the underlying input action "CellEditMode/CursorPosition".
+        /// </summary>
+        public InputAction @CursorPosition => m_Wrapper.m_CellEditMode_CursorPosition;
+        /// <summary>
+        /// Provides access to the underlying input action "CellEditMode/ScrollBuildTarget".
+        /// </summary>
+        public InputAction @ScrollBuildTarget => m_Wrapper.m_CellEditMode_ScrollBuildTarget;
+        /// <summary>
+        /// Provides access to the underlying input action map instance.
+        /// </summary>
+        public InputActionMap Get() { return m_Wrapper.m_CellEditMode; }
+        /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Enable()" />
+        public void Enable() { Get().Enable(); }
+        /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Disable()" />
+        public void Disable() { Get().Disable(); }
+        /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.enabled" />
+        public bool enabled => Get().enabled;
+        /// <summary>
+        /// Implicitly converts an <see ref="CellEditModeActions" /> to an <see ref="InputActionMap" /> instance.
+        /// </summary>
+        public static implicit operator InputActionMap(CellEditModeActions set) { return set.Get(); }
+        /// <summary>
+        /// Adds <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
+        /// </summary>
+        /// <param name="instance">Callback instance.</param>
+        /// <remarks>
+        /// If <paramref name="instance" /> is <c>null</c> or <paramref name="instance"/> have already been added this method does nothing.
+        /// </remarks>
+        /// <seealso cref="CellEditModeActions" />
+        public void AddCallbacks(ICellEditModeActions instance)
+        {
+            if (instance == null || m_Wrapper.m_CellEditModeActionsCallbackInterfaces.Contains(instance)) return;
+            m_Wrapper.m_CellEditModeActionsCallbackInterfaces.Add(instance);
             @Paint.started += instance.OnPaint;
             @Paint.performed += instance.OnPaint;
             @Paint.canceled += instance.OnPaint;
@@ -1221,9 +1291,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @CursorPosition.started += instance.OnCursorPosition;
             @CursorPosition.performed += instance.OnCursorPosition;
             @CursorPosition.canceled += instance.OnCursorPosition;
-            @ExitBuildMode.started += instance.OnExitBuildMode;
-            @ExitBuildMode.performed += instance.OnExitBuildMode;
-            @ExitBuildMode.canceled += instance.OnExitBuildMode;
             @ScrollBuildTarget.started += instance.OnScrollBuildTarget;
             @ScrollBuildTarget.performed += instance.OnScrollBuildTarget;
             @ScrollBuildTarget.canceled += instance.OnScrollBuildTarget;
@@ -1235,8 +1302,8 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <remarks>
         /// Calling this method when <paramref name="instance" /> have not previously been registered has no side-effects.
         /// </remarks>
-        /// <seealso cref="BuildingActions" />
-        private void UnregisterCallbacks(IBuildingActions instance)
+        /// <seealso cref="CellEditModeActions" />
+        private void UnregisterCallbacks(ICellEditModeActions instance)
         {
             @Paint.started -= instance.OnPaint;
             @Paint.performed -= instance.OnPaint;
@@ -1253,21 +1320,18 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @CursorPosition.started -= instance.OnCursorPosition;
             @CursorPosition.performed -= instance.OnCursorPosition;
             @CursorPosition.canceled -= instance.OnCursorPosition;
-            @ExitBuildMode.started -= instance.OnExitBuildMode;
-            @ExitBuildMode.performed -= instance.OnExitBuildMode;
-            @ExitBuildMode.canceled -= instance.OnExitBuildMode;
             @ScrollBuildTarget.started -= instance.OnScrollBuildTarget;
             @ScrollBuildTarget.performed -= instance.OnScrollBuildTarget;
             @ScrollBuildTarget.canceled -= instance.OnScrollBuildTarget;
         }
 
         /// <summary>
-        /// Unregisters <param cref="instance" /> and unregisters all input action callbacks via <see cref="BuildingActions.UnregisterCallbacks(IBuildingActions)" />.
+        /// Unregisters <param cref="instance" /> and unregisters all input action callbacks via <see cref="CellEditModeActions.UnregisterCallbacks(ICellEditModeActions)" />.
         /// </summary>
-        /// <seealso cref="BuildingActions.UnregisterCallbacks(IBuildingActions)" />
-        public void RemoveCallbacks(IBuildingActions instance)
+        /// <seealso cref="CellEditModeActions.UnregisterCallbacks(ICellEditModeActions)" />
+        public void RemoveCallbacks(ICellEditModeActions instance)
         {
-            if (m_Wrapper.m_BuildingActionsCallbackInterfaces.Remove(instance))
+            if (m_Wrapper.m_CellEditModeActionsCallbackInterfaces.Remove(instance))
                 UnregisterCallbacks(instance);
         }
 
@@ -1277,75 +1341,65 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <remarks>
         /// If <paramref name="instance" /> is <c>null</c>, calling this method will only unregister all existing callbacks but not register any new callbacks.
         /// </remarks>
-        /// <seealso cref="BuildingActions.AddCallbacks(IBuildingActions)" />
-        /// <seealso cref="BuildingActions.RemoveCallbacks(IBuildingActions)" />
-        /// <seealso cref="BuildingActions.UnregisterCallbacks(IBuildingActions)" />
-        public void SetCallbacks(IBuildingActions instance)
+        /// <seealso cref="CellEditModeActions.AddCallbacks(ICellEditModeActions)" />
+        /// <seealso cref="CellEditModeActions.RemoveCallbacks(ICellEditModeActions)" />
+        /// <seealso cref="CellEditModeActions.UnregisterCallbacks(ICellEditModeActions)" />
+        public void SetCallbacks(ICellEditModeActions instance)
         {
-            foreach (var item in m_Wrapper.m_BuildingActionsCallbackInterfaces)
+            foreach (var item in m_Wrapper.m_CellEditModeActionsCallbackInterfaces)
                 UnregisterCallbacks(item);
-            m_Wrapper.m_BuildingActionsCallbackInterfaces.Clear();
+            m_Wrapper.m_CellEditModeActionsCallbackInterfaces.Clear();
             AddCallbacks(instance);
         }
     }
     /// <summary>
-    /// Provides a new <see cref="BuildingActions" /> instance referencing this action map.
+    /// Provides a new <see cref="CellEditModeActions" /> instance referencing this action map.
     /// </summary>
-    public BuildingActions @Building => new BuildingActions(this);
+    public CellEditModeActions @CellEditMode => new CellEditModeActions(this);
 
-    // Furniture
-    private readonly InputActionMap m_Furniture;
-    private List<IFurnitureActions> m_FurnitureActionsCallbackInterfaces = new List<IFurnitureActions>();
-    private readonly InputAction m_Furniture_Place;
-    private readonly InputAction m_Furniture_CycleNext;
-    private readonly InputAction m_Furniture_CyclePrev;
-    private readonly InputAction m_Furniture_Rotate;
-    private readonly InputAction m_Furniture_Mirror;
-    private readonly InputAction m_Furniture_ExitFurnitureMode;
-    private readonly InputAction m_Furniture_CursorPosition;
+    // FurnitureEditMode
+    private readonly InputActionMap m_FurnitureEditMode;
+    private List<IFurnitureEditModeActions> m_FurnitureEditModeActionsCallbackInterfaces = new List<IFurnitureEditModeActions>();
+    private readonly InputAction m_FurnitureEditMode_Place;
+    private readonly InputAction m_FurnitureEditMode_Rotate;
+    private readonly InputAction m_FurnitureEditMode_Mirror;
+    private readonly InputAction m_FurnitureEditMode_Cancel;
+    private readonly InputAction m_FurnitureEditMode_CursorPosition;
     /// <summary>
-    /// Provides access to input actions defined in input action map "Furniture".
+    /// Provides access to input actions defined in input action map "FurnitureEditMode".
     /// </summary>
-    public struct FurnitureActions
+    public struct FurnitureEditModeActions
     {
         private @PlayerInputActions m_Wrapper;
 
         /// <summary>
         /// Construct a new instance of the input action map wrapper class.
         /// </summary>
-        public FurnitureActions(@PlayerInputActions wrapper) { m_Wrapper = wrapper; }
+        public FurnitureEditModeActions(@PlayerInputActions wrapper) { m_Wrapper = wrapper; }
         /// <summary>
-        /// Provides access to the underlying input action "Furniture/Place".
+        /// Provides access to the underlying input action "FurnitureEditMode/Place".
         /// </summary>
-        public InputAction @Place => m_Wrapper.m_Furniture_Place;
+        public InputAction @Place => m_Wrapper.m_FurnitureEditMode_Place;
         /// <summary>
-        /// Provides access to the underlying input action "Furniture/CycleNext".
+        /// Provides access to the underlying input action "FurnitureEditMode/Rotate".
         /// </summary>
-        public InputAction @CycleNext => m_Wrapper.m_Furniture_CycleNext;
+        public InputAction @Rotate => m_Wrapper.m_FurnitureEditMode_Rotate;
         /// <summary>
-        /// Provides access to the underlying input action "Furniture/CyclePrev".
+        /// Provides access to the underlying input action "FurnitureEditMode/Mirror".
         /// </summary>
-        public InputAction @CyclePrev => m_Wrapper.m_Furniture_CyclePrev;
+        public InputAction @Mirror => m_Wrapper.m_FurnitureEditMode_Mirror;
         /// <summary>
-        /// Provides access to the underlying input action "Furniture/Rotate".
+        /// Provides access to the underlying input action "FurnitureEditMode/Cancel".
         /// </summary>
-        public InputAction @Rotate => m_Wrapper.m_Furniture_Rotate;
+        public InputAction @Cancel => m_Wrapper.m_FurnitureEditMode_Cancel;
         /// <summary>
-        /// Provides access to the underlying input action "Furniture/Mirror".
+        /// Provides access to the underlying input action "FurnitureEditMode/CursorPosition".
         /// </summary>
-        public InputAction @Mirror => m_Wrapper.m_Furniture_Mirror;
-        /// <summary>
-        /// Provides access to the underlying input action "Furniture/ExitFurnitureMode".
-        /// </summary>
-        public InputAction @ExitFurnitureMode => m_Wrapper.m_Furniture_ExitFurnitureMode;
-        /// <summary>
-        /// Provides access to the underlying input action "Furniture/CursorPosition".
-        /// </summary>
-        public InputAction @CursorPosition => m_Wrapper.m_Furniture_CursorPosition;
+        public InputAction @CursorPosition => m_Wrapper.m_FurnitureEditMode_CursorPosition;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
-        public InputActionMap Get() { return m_Wrapper.m_Furniture; }
+        public InputActionMap Get() { return m_Wrapper.m_FurnitureEditMode; }
         /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Enable()" />
         public void Enable() { Get().Enable(); }
         /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Disable()" />
@@ -1353,9 +1407,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.enabled" />
         public bool enabled => Get().enabled;
         /// <summary>
-        /// Implicitly converts an <see ref="FurnitureActions" /> to an <see ref="InputActionMap" /> instance.
+        /// Implicitly converts an <see ref="FurnitureEditModeActions" /> to an <see ref="InputActionMap" /> instance.
         /// </summary>
-        public static implicit operator InputActionMap(FurnitureActions set) { return set.Get(); }
+        public static implicit operator InputActionMap(FurnitureEditModeActions set) { return set.Get(); }
         /// <summary>
         /// Adds <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
         /// </summary>
@@ -1363,29 +1417,23 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <remarks>
         /// If <paramref name="instance" /> is <c>null</c> or <paramref name="instance"/> have already been added this method does nothing.
         /// </remarks>
-        /// <seealso cref="FurnitureActions" />
-        public void AddCallbacks(IFurnitureActions instance)
+        /// <seealso cref="FurnitureEditModeActions" />
+        public void AddCallbacks(IFurnitureEditModeActions instance)
         {
-            if (instance == null || m_Wrapper.m_FurnitureActionsCallbackInterfaces.Contains(instance)) return;
-            m_Wrapper.m_FurnitureActionsCallbackInterfaces.Add(instance);
+            if (instance == null || m_Wrapper.m_FurnitureEditModeActionsCallbackInterfaces.Contains(instance)) return;
+            m_Wrapper.m_FurnitureEditModeActionsCallbackInterfaces.Add(instance);
             @Place.started += instance.OnPlace;
             @Place.performed += instance.OnPlace;
             @Place.canceled += instance.OnPlace;
-            @CycleNext.started += instance.OnCycleNext;
-            @CycleNext.performed += instance.OnCycleNext;
-            @CycleNext.canceled += instance.OnCycleNext;
-            @CyclePrev.started += instance.OnCyclePrev;
-            @CyclePrev.performed += instance.OnCyclePrev;
-            @CyclePrev.canceled += instance.OnCyclePrev;
             @Rotate.started += instance.OnRotate;
             @Rotate.performed += instance.OnRotate;
             @Rotate.canceled += instance.OnRotate;
             @Mirror.started += instance.OnMirror;
             @Mirror.performed += instance.OnMirror;
             @Mirror.canceled += instance.OnMirror;
-            @ExitFurnitureMode.started += instance.OnExitFurnitureMode;
-            @ExitFurnitureMode.performed += instance.OnExitFurnitureMode;
-            @ExitFurnitureMode.canceled += instance.OnExitFurnitureMode;
+            @Cancel.started += instance.OnCancel;
+            @Cancel.performed += instance.OnCancel;
+            @Cancel.canceled += instance.OnCancel;
             @CursorPosition.started += instance.OnCursorPosition;
             @CursorPosition.performed += instance.OnCursorPosition;
             @CursorPosition.canceled += instance.OnCursorPosition;
@@ -1397,39 +1445,33 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <remarks>
         /// Calling this method when <paramref name="instance" /> have not previously been registered has no side-effects.
         /// </remarks>
-        /// <seealso cref="FurnitureActions" />
-        private void UnregisterCallbacks(IFurnitureActions instance)
+        /// <seealso cref="FurnitureEditModeActions" />
+        private void UnregisterCallbacks(IFurnitureEditModeActions instance)
         {
             @Place.started -= instance.OnPlace;
             @Place.performed -= instance.OnPlace;
             @Place.canceled -= instance.OnPlace;
-            @CycleNext.started -= instance.OnCycleNext;
-            @CycleNext.performed -= instance.OnCycleNext;
-            @CycleNext.canceled -= instance.OnCycleNext;
-            @CyclePrev.started -= instance.OnCyclePrev;
-            @CyclePrev.performed -= instance.OnCyclePrev;
-            @CyclePrev.canceled -= instance.OnCyclePrev;
             @Rotate.started -= instance.OnRotate;
             @Rotate.performed -= instance.OnRotate;
             @Rotate.canceled -= instance.OnRotate;
             @Mirror.started -= instance.OnMirror;
             @Mirror.performed -= instance.OnMirror;
             @Mirror.canceled -= instance.OnMirror;
-            @ExitFurnitureMode.started -= instance.OnExitFurnitureMode;
-            @ExitFurnitureMode.performed -= instance.OnExitFurnitureMode;
-            @ExitFurnitureMode.canceled -= instance.OnExitFurnitureMode;
+            @Cancel.started -= instance.OnCancel;
+            @Cancel.performed -= instance.OnCancel;
+            @Cancel.canceled -= instance.OnCancel;
             @CursorPosition.started -= instance.OnCursorPosition;
             @CursorPosition.performed -= instance.OnCursorPosition;
             @CursorPosition.canceled -= instance.OnCursorPosition;
         }
 
         /// <summary>
-        /// Unregisters <param cref="instance" /> and unregisters all input action callbacks via <see cref="FurnitureActions.UnregisterCallbacks(IFurnitureActions)" />.
+        /// Unregisters <param cref="instance" /> and unregisters all input action callbacks via <see cref="FurnitureEditModeActions.UnregisterCallbacks(IFurnitureEditModeActions)" />.
         /// </summary>
-        /// <seealso cref="FurnitureActions.UnregisterCallbacks(IFurnitureActions)" />
-        public void RemoveCallbacks(IFurnitureActions instance)
+        /// <seealso cref="FurnitureEditModeActions.UnregisterCallbacks(IFurnitureEditModeActions)" />
+        public void RemoveCallbacks(IFurnitureEditModeActions instance)
         {
-            if (m_Wrapper.m_FurnitureActionsCallbackInterfaces.Remove(instance))
+            if (m_Wrapper.m_FurnitureEditModeActionsCallbackInterfaces.Remove(instance))
                 UnregisterCallbacks(instance);
         }
 
@@ -1439,21 +1481,128 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <remarks>
         /// If <paramref name="instance" /> is <c>null</c>, calling this method will only unregister all existing callbacks but not register any new callbacks.
         /// </remarks>
-        /// <seealso cref="FurnitureActions.AddCallbacks(IFurnitureActions)" />
-        /// <seealso cref="FurnitureActions.RemoveCallbacks(IFurnitureActions)" />
-        /// <seealso cref="FurnitureActions.UnregisterCallbacks(IFurnitureActions)" />
-        public void SetCallbacks(IFurnitureActions instance)
+        /// <seealso cref="FurnitureEditModeActions.AddCallbacks(IFurnitureEditModeActions)" />
+        /// <seealso cref="FurnitureEditModeActions.RemoveCallbacks(IFurnitureEditModeActions)" />
+        /// <seealso cref="FurnitureEditModeActions.UnregisterCallbacks(IFurnitureEditModeActions)" />
+        public void SetCallbacks(IFurnitureEditModeActions instance)
         {
-            foreach (var item in m_Wrapper.m_FurnitureActionsCallbackInterfaces)
+            foreach (var item in m_Wrapper.m_FurnitureEditModeActionsCallbackInterfaces)
                 UnregisterCallbacks(item);
-            m_Wrapper.m_FurnitureActionsCallbackInterfaces.Clear();
+            m_Wrapper.m_FurnitureEditModeActionsCallbackInterfaces.Clear();
             AddCallbacks(instance);
         }
     }
     /// <summary>
-    /// Provides a new <see cref="FurnitureActions" /> instance referencing this action map.
+    /// Provides a new <see cref="FurnitureEditModeActions" /> instance referencing this action map.
     /// </summary>
-    public FurnitureActions @Furniture => new FurnitureActions(this);
+    public FurnitureEditModeActions @FurnitureEditMode => new FurnitureEditModeActions(this);
+
+    // WorkbenchEditMode
+    private readonly InputActionMap m_WorkbenchEditMode;
+    private List<IWorkbenchEditModeActions> m_WorkbenchEditModeActionsCallbackInterfaces = new List<IWorkbenchEditModeActions>();
+    private readonly InputAction m_WorkbenchEditMode_Place;
+    private readonly InputAction m_WorkbenchEditMode_CursorPosition;
+    /// <summary>
+    /// Provides access to input actions defined in input action map "WorkbenchEditMode".
+    /// </summary>
+    public struct WorkbenchEditModeActions
+    {
+        private @PlayerInputActions m_Wrapper;
+
+        /// <summary>
+        /// Construct a new instance of the input action map wrapper class.
+        /// </summary>
+        public WorkbenchEditModeActions(@PlayerInputActions wrapper) { m_Wrapper = wrapper; }
+        /// <summary>
+        /// Provides access to the underlying input action "WorkbenchEditMode/Place".
+        /// </summary>
+        public InputAction @Place => m_Wrapper.m_WorkbenchEditMode_Place;
+        /// <summary>
+        /// Provides access to the underlying input action "WorkbenchEditMode/CursorPosition".
+        /// </summary>
+        public InputAction @CursorPosition => m_Wrapper.m_WorkbenchEditMode_CursorPosition;
+        /// <summary>
+        /// Provides access to the underlying input action map instance.
+        /// </summary>
+        public InputActionMap Get() { return m_Wrapper.m_WorkbenchEditMode; }
+        /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Enable()" />
+        public void Enable() { Get().Enable(); }
+        /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Disable()" />
+        public void Disable() { Get().Disable(); }
+        /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.enabled" />
+        public bool enabled => Get().enabled;
+        /// <summary>
+        /// Implicitly converts an <see ref="WorkbenchEditModeActions" /> to an <see ref="InputActionMap" /> instance.
+        /// </summary>
+        public static implicit operator InputActionMap(WorkbenchEditModeActions set) { return set.Get(); }
+        /// <summary>
+        /// Adds <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
+        /// </summary>
+        /// <param name="instance">Callback instance.</param>
+        /// <remarks>
+        /// If <paramref name="instance" /> is <c>null</c> or <paramref name="instance"/> have already been added this method does nothing.
+        /// </remarks>
+        /// <seealso cref="WorkbenchEditModeActions" />
+        public void AddCallbacks(IWorkbenchEditModeActions instance)
+        {
+            if (instance == null || m_Wrapper.m_WorkbenchEditModeActionsCallbackInterfaces.Contains(instance)) return;
+            m_Wrapper.m_WorkbenchEditModeActionsCallbackInterfaces.Add(instance);
+            @Place.started += instance.OnPlace;
+            @Place.performed += instance.OnPlace;
+            @Place.canceled += instance.OnPlace;
+            @CursorPosition.started += instance.OnCursorPosition;
+            @CursorPosition.performed += instance.OnCursorPosition;
+            @CursorPosition.canceled += instance.OnCursorPosition;
+        }
+
+        /// <summary>
+        /// Removes <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
+        /// </summary>
+        /// <remarks>
+        /// Calling this method when <paramref name="instance" /> have not previously been registered has no side-effects.
+        /// </remarks>
+        /// <seealso cref="WorkbenchEditModeActions" />
+        private void UnregisterCallbacks(IWorkbenchEditModeActions instance)
+        {
+            @Place.started -= instance.OnPlace;
+            @Place.performed -= instance.OnPlace;
+            @Place.canceled -= instance.OnPlace;
+            @CursorPosition.started -= instance.OnCursorPosition;
+            @CursorPosition.performed -= instance.OnCursorPosition;
+            @CursorPosition.canceled -= instance.OnCursorPosition;
+        }
+
+        /// <summary>
+        /// Unregisters <param cref="instance" /> and unregisters all input action callbacks via <see cref="WorkbenchEditModeActions.UnregisterCallbacks(IWorkbenchEditModeActions)" />.
+        /// </summary>
+        /// <seealso cref="WorkbenchEditModeActions.UnregisterCallbacks(IWorkbenchEditModeActions)" />
+        public void RemoveCallbacks(IWorkbenchEditModeActions instance)
+        {
+            if (m_Wrapper.m_WorkbenchEditModeActionsCallbackInterfaces.Remove(instance))
+                UnregisterCallbacks(instance);
+        }
+
+        /// <summary>
+        /// Replaces all existing callback instances and previously registered input action callbacks associated with them with callbacks provided via <param cref="instance" />.
+        /// </summary>
+        /// <remarks>
+        /// If <paramref name="instance" /> is <c>null</c>, calling this method will only unregister all existing callbacks but not register any new callbacks.
+        /// </remarks>
+        /// <seealso cref="WorkbenchEditModeActions.AddCallbacks(IWorkbenchEditModeActions)" />
+        /// <seealso cref="WorkbenchEditModeActions.RemoveCallbacks(IWorkbenchEditModeActions)" />
+        /// <seealso cref="WorkbenchEditModeActions.UnregisterCallbacks(IWorkbenchEditModeActions)" />
+        public void SetCallbacks(IWorkbenchEditModeActions instance)
+        {
+            foreach (var item in m_Wrapper.m_WorkbenchEditModeActionsCallbackInterfaces)
+                UnregisterCallbacks(item);
+            m_Wrapper.m_WorkbenchEditModeActionsCallbackInterfaces.Clear();
+            AddCallbacks(instance);
+        }
+    }
+    /// <summary>
+    /// Provides a new <see cref="WorkbenchEditModeActions" /> instance referencing this action map.
+    /// </summary>
+    public WorkbenchEditModeActions @WorkbenchEditMode => new WorkbenchEditModeActions(this);
     private int m_KeyboardMouseSchemeIndex = -1;
     /// <summary>
     /// Provides access to the input control scheme.
@@ -1534,19 +1683,12 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnOpenChat(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "EnterBuildMode" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// Method invoked when associated input action "EnterEditMode" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnEnterBuildMode(InputAction.CallbackContext context);
-        /// <summary>
-        /// Method invoked when associated input action "EnterFurnitureMode" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
-        /// </summary>
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnEnterFurnitureMode(InputAction.CallbackContext context);
+        void OnEnterEditMode(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "CursorPosition" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
@@ -1607,11 +1749,26 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         void OnBack(InputAction.CallbackContext context);
     }
     /// <summary>
-    /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Building" which allows adding and removing callbacks.
+    /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "EditMode" which allows adding and removing callbacks.
     /// </summary>
-    /// <seealso cref="BuildingActions.AddCallbacks(IBuildingActions)" />
-    /// <seealso cref="BuildingActions.RemoveCallbacks(IBuildingActions)" />
-    public interface IBuildingActions
+    /// <seealso cref="EditModeActions.AddCallbacks(IEditModeActions)" />
+    /// <seealso cref="EditModeActions.RemoveCallbacks(IEditModeActions)" />
+    public interface IEditModeActions
+    {
+        /// <summary>
+        /// Method invoked when associated input action "ExitEditMode" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnExitEditMode(InputAction.CallbackContext context);
+    }
+    /// <summary>
+    /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "CellEditMode" which allows adding and removing callbacks.
+    /// </summary>
+    /// <seealso cref="CellEditModeActions.AddCallbacks(ICellEditModeActions)" />
+    /// <seealso cref="CellEditModeActions.RemoveCallbacks(ICellEditModeActions)" />
+    public interface ICellEditModeActions
     {
         /// <summary>
         /// Method invoked when associated input action "Paint" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
@@ -1649,13 +1806,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnCursorPosition(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "ExitBuildMode" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
-        /// </summary>
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnExitBuildMode(InputAction.CallbackContext context);
-        /// <summary>
         /// Method invoked when associated input action "ScrollBuildTarget" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
@@ -1664,11 +1814,11 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         void OnScrollBuildTarget(InputAction.CallbackContext context);
     }
     /// <summary>
-    /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Furniture" which allows adding and removing callbacks.
+    /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "FurnitureEditMode" which allows adding and removing callbacks.
     /// </summary>
-    /// <seealso cref="FurnitureActions.AddCallbacks(IFurnitureActions)" />
-    /// <seealso cref="FurnitureActions.RemoveCallbacks(IFurnitureActions)" />
-    public interface IFurnitureActions
+    /// <seealso cref="FurnitureEditModeActions.AddCallbacks(IFurnitureEditModeActions)" />
+    /// <seealso cref="FurnitureEditModeActions.RemoveCallbacks(IFurnitureEditModeActions)" />
+    public interface IFurnitureEditModeActions
     {
         /// <summary>
         /// Method invoked when associated input action "Place" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
@@ -1677,20 +1827,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnPlace(InputAction.CallbackContext context);
-        /// <summary>
-        /// Method invoked when associated input action "CycleNext" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
-        /// </summary>
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnCycleNext(InputAction.CallbackContext context);
-        /// <summary>
-        /// Method invoked when associated input action "CyclePrev" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
-        /// </summary>
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnCyclePrev(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "Rotate" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
@@ -1706,12 +1842,34 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnMirror(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "ExitFurnitureMode" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// Method invoked when associated input action "Cancel" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnExitFurnitureMode(InputAction.CallbackContext context);
+        void OnCancel(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "CursorPosition" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnCursorPosition(InputAction.CallbackContext context);
+    }
+    /// <summary>
+    /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "WorkbenchEditMode" which allows adding and removing callbacks.
+    /// </summary>
+    /// <seealso cref="WorkbenchEditModeActions.AddCallbacks(IWorkbenchEditModeActions)" />
+    /// <seealso cref="WorkbenchEditModeActions.RemoveCallbacks(IWorkbenchEditModeActions)" />
+    public interface IWorkbenchEditModeActions
+    {
+        /// <summary>
+        /// Method invoked when associated input action "Place" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnPlace(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "CursorPosition" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>

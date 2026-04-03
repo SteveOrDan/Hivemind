@@ -102,7 +102,7 @@ namespace EditSystem
         {
             EditMode.Cell => cellPanel,
             EditMode.Furniture => furniturePanel,
-            EditMode.WorkBench => workbenchPanel,
+            EditMode.Workbench => workbenchPanel,
             _ => null
         };
 
@@ -110,7 +110,7 @@ namespace EditSystem
         {
             EditMode.Cell => cellPanelAnimator,
             EditMode.Furniture => furniturePanelAnimator,
-            EditMode.WorkBench => workbenchPanelAnimator,
+            EditMode.Workbench => workbenchPanelAnimator,
             _ => null
         };
     }

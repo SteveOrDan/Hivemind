@@ -1,6 +1,8 @@
 ﻿using EditSystem.CellEditMode;
 using EditSystem.FurnitureEditMode;
+using Input;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace EditSystem
 {
@@ -8,17 +10,17 @@ namespace EditSystem
     {
         Cell,
         Furniture,
-        WorkBench
+        Workbench
     }
     
-    public class EditingSystemInputManager : MonoBehaviour
+    public class EditingSystemInputHandler : MonoBehaviour
     {
         [Header("References")]
         [SerializeField] private EditModeUIController uiController;
         
         // --- Public API ----------------------------------------------------------------------------------------------
 
-        public static EditingSystemInputManager Instance { get; private set; }
+        public static EditingSystemInputHandler Instance { get; private set; }
         
         // Main check if false all other modes are false
         public bool InEditMode { get; private set; }
@@ -31,7 +33,10 @@ namespace EditSystem
         // --- Private variables ---------------------------------------------------------------------------------------
         
         private EditMode _lastOpenedEditMode =  EditMode.Cell;
-        private IEditModeInputHandler _activeInputHandler;
+        private IEditModeManager _activeEditModeManager;
+        
+        private PlayerInputActions.GameActions _gameActions;
+        private PlayerInputActions.EditModeActions _editModeActions;
 
         private void Awake()
         {
@@ -43,10 +48,41 @@ namespace EditSystem
             
             Instance = this;
         }
+        
+        private void OnEnable()
+        {
+            _gameActions = InputManager.Instance.Game;
+            _editModeActions = InputManager.Instance.EditMode;
 
+            _gameActions.EnterEditMode.performed += OnEnterEditMode;
+            _editModeActions.ExitEditMode.performed += OnExitEditMode;
+        }
+        
+        private void OnDisable()
+        {
+            _gameActions.EnterEditMode.performed -= OnEnterEditMode;
+            _editModeActions.ExitEditMode.performed -= OnExitEditMode;
+        }
+
+        #region Input Actions Callbacks
+
+        private void OnEnterEditMode(InputAction.CallbackContext ctx)
+        {
+            EnterEditMode();
+        }
+
+        private void OnExitEditMode(InputAction.CallbackContext ctx)
+        {
+            ExitEditMode();
+        }
+
+        #endregion
+        
         public void EnterEditMode()
         {
             InEditMode = true;
+            
+            NotifyAllManagersEditModeEntered();
             ActivateMode(_lastOpenedEditMode);
             uiController.OnEnterEditMode(_lastOpenedEditMode);
         }
@@ -54,6 +90,8 @@ namespace EditSystem
         public void EnterSpecificEditMode(EditMode mode)
         {
             InEditMode = true;
+            
+            NotifyAllManagersEditModeEntered();
             ActivateMode(mode);
             uiController.OnEnterSpecificEditMode(mode);
         }
@@ -61,6 +99,8 @@ namespace EditSystem
         public void ExitEditMode()
         {
             InEditMode = false;
+            
+            NotifyAllManagersEditModeExited();
             DisableAllModes();
             uiController.OnExitEditMode();
         }
@@ -81,32 +121,46 @@ namespace EditSystem
             DisableAllModes();
             _lastOpenedEditMode = mode;
             
-            _activeInputHandler?.Disable();
+            _activeEditModeManager?.OnModeDeactivated();
             
             switch (mode)
             {
                 case EditMode.Cell: 
                     InCellEditMode = true;
-                    _activeInputHandler = CellEditModeInputHandler.Instance;
+                    _activeEditModeManager = CellEditModeManager.Instance;
                     break;
                     
                 case EditMode.Furniture: 
                     InFurnitureEditMode = true;
-                    _activeInputHandler = FurnitureEditModeInputHandler.Instance;
+                    _activeEditModeManager = FurnitureEditModeManager.Instance;
                     break;
                 
-                case EditMode.WorkBench: 
+                case EditMode.Workbench: 
                     InWorkBenchEditMode = true;
-                    _activeInputHandler = null; // TODO: Add when available
+                    _activeEditModeManager = null; // TODO: Add when available
                     break;
                 
                 default: 
-                    _activeInputHandler = null;
+                    _activeEditModeManager = null;
                     Debug.LogWarning($"Unexpected EditMode: {mode}");
                     break;
             }
             
-            _activeInputHandler?.Enable();
+            _activeEditModeManager?.OnModeActivated();
+        }
+
+        private void NotifyAllManagersEditModeEntered()
+        {
+            // TODO: Keep updated with all IEditModeManager
+            CellEditModeManager.Instance.OnEditModeEntered();
+            FurnitureEditModeManager.Instance.OnEditModeEntered();
+        }
+
+        private void NotifyAllManagersEditModeExited()
+        {
+            // TODO: Keep updated with all IEditModeManager
+            CellEditModeManager.Instance.OnEditModeExited();
+            FurnitureEditModeManager.Instance.OnEditModeExited();
         }
 
         private void DisableAllModes()

@@ -12,11 +12,11 @@ namespace SaveAndLoad
         public List<AvailableFurnitureData> availableFurnitureData;
         // TODO: Add any variable to be saved
 
-        public static GameData Create(string name = "", HiveData hiveData = null)
+        public static GameData Create(string id = "NO_ID", string name = "New Game", HiveData hiveData = null)
         {
             return new GameData
             {
-                id = Guid.NewGuid().ToString(),
+                id = id,
                 name = string.IsNullOrEmpty(name) ? "New Game" : name,
                 hiveData = hiveData ?? new HiveData(),
                 availableFurnitureData = new List<AvailableFurnitureData>(),

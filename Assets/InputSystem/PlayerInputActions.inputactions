@@ -16,18 +16,9 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "EnterBuildMode",
+                    "name": "EnterEditMode",
                     "type": "Button",
                     "id": "0cd1681a-12ea-4619-82b0-00cb09e8723a",
-                    "expectedControlType": "",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false
-                },
-                {
-                    "name": "EnterFurnitureMode",
-                    "type": "Button",
-                    "id": "cd906854-0648-403b-a76f-0388acc4b8df",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -58,22 +49,11 @@
                 {
                     "name": "",
                     "id": "81e7dcdd-7a97-4dd9-b647-ad0aea3016e1",
-                    "path": "<Keyboard>/b",
+                    "path": "<Keyboard>/e",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "EnterBuildMode",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "3d8b80b1-532b-4ec4-ac22-e87482de713b",
-                    "path": "<Keyboard>/f",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "EnterFurnitureMode",
+                    "action": "EnterEditMode",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -207,7 +187,35 @@
             ]
         },
         {
-            "name": "Building",
+            "name": "EditMode",
+            "id": "8d33694b-a251-4f16-8e69-8e0f0f97967a",
+            "actions": [
+                {
+                    "name": "ExitEditMode",
+                    "type": "Button",
+                    "id": "94c2b0b7-2019-4c9e-9317-1ab696c432d5",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                }
+            ],
+            "bindings": [
+                {
+                    "name": "",
+                    "id": "eb7d084b-ed23-470b-b8fd-f75d7d9fb88f",
+                    "path": "<Keyboard>/e",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "ExitEditMode",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                }
+            ]
+        },
+        {
+            "name": "CellEditMode",
             "id": "12ab3a68-d658-4891-9579-0df4dc66ed11",
             "actions": [
                 {
@@ -254,15 +262,6 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": true
-                },
-                {
-                    "name": "ExitBuildMode",
-                    "type": "Button",
-                    "id": "dbfbdede-b125-4681-8c75-e04c687a214d",
-                    "expectedControlType": "",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false
                 },
                 {
                     "name": "ScrollBuildTarget",
@@ -332,17 +331,6 @@
                 },
                 {
                     "name": "",
-                    "id": "9214d1a1-f759-4ce5-8bd3-8ca2880ec6c3",
-                    "path": "<Keyboard>/b",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "ExitBuildMode",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "4b8df420-dd4c-44a5-9c26-8a89756ad81c",
                     "path": "<Mouse>/scroll",
                     "interactions": "",
@@ -355,31 +343,13 @@
             ]
         },
         {
-            "name": "Furniture",
+            "name": "FurnitureEditMode",
             "id": "fb4fad5e-45eb-460d-a2dd-265b8839b1d8",
             "actions": [
                 {
                     "name": "Place",
                     "type": "Button",
                     "id": "2fcd3d6a-0b13-4d9c-85cc-ba1c2b6383d5",
-                    "expectedControlType": "",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false
-                },
-                {
-                    "name": "CycleNext",
-                    "type": "Button",
-                    "id": "53438a00-382b-4788-a207-1a83ea50f10a",
-                    "expectedControlType": "",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false
-                },
-                {
-                    "name": "CyclePrev",
-                    "type": "Button",
-                    "id": "d5e27005-110d-4695-a243-0515403db7e3",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -404,7 +374,7 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "ExitFurnitureMode",
+                    "name": "Cancel",
                     "type": "Button",
                     "id": "28d5ca40-aded-4050-ac4e-15d33bba7763",
                     "expectedControlType": "",
@@ -431,28 +401,6 @@
                     "processors": "",
                     "groups": "",
                     "action": "Place",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "f818d9a9-efe5-4822-904d-fab58d7e30ab",
-                    "path": "<Keyboard>/e",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "CycleNext",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "b6cb94d9-fa91-4d2c-a781-b4e3c5947478",
-                    "path": "<Keyboard>/q",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "CyclePrev",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -485,24 +433,61 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "ExitFurnitureMode",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "319fd288-c558-4ff3-a005-903c11f9f382",
-                    "path": "<Keyboard>/f",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "ExitFurnitureMode",
+                    "action": "Cancel",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
                 {
                     "name": "",
                     "id": "50952714-9c2f-4ef6-9c4b-99b531cf531c",
+                    "path": "<Mouse>/position",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "CursorPosition",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                }
+            ]
+        },
+        {
+            "name": "WorkbenchEditMode",
+            "id": "1002a9ca-6b29-4940-a3b6-9e20d31b0748",
+            "actions": [
+                {
+                    "name": "Place",
+                    "type": "Button",
+                    "id": "54ec9ca3-6138-4942-867f-a6fb7b52ed60",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "CursorPosition",
+                    "type": "Value",
+                    "id": "99d922d7-7886-4809-b280-8e6d55cccef1",
+                    "expectedControlType": "Vector2",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": true
+                }
+            ],
+            "bindings": [
+                {
+                    "name": "",
+                    "id": "a3c402c3-f32c-4f13-a651-d470b684445e",
+                    "path": "<Mouse>/leftButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Place",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "32c2c6ee-77db-469f-aa10-aaf4f143e7f3",
                     "path": "<Mouse>/position",
                     "interactions": "",
                     "processors": "",

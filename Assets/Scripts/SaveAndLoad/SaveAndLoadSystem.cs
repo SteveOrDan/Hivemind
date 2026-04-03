@@ -75,7 +75,7 @@ namespace SaveAndLoad
             // Write an empty HiveData file for this hive
             var newHiveData = new HiveData(startingRooms);
 
-            var newGameData = GameData.Create(hiveName, newHiveData);
+            var newGameData = GameData.Create(summary.id, hiveName, newHiveData);
             
             WriteGameDataFile(newGameData);
 

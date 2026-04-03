@@ -61,7 +61,7 @@ namespace EditSystem.FurnitureEditMode
             furnitureTypes.Count > 0 ? furnitureTypes[_selectedIndex] : null;
 
         private PlayerInputActions.GameActions _gameInput;
-        private PlayerInputActions.FurnitureActions _furnitureInput;
+        private PlayerInputActions.FurnitureEditModeActions _furnitureInput;
 
         // ─── Lifecycle ─────────────────────────────────────────────────────
 
@@ -85,24 +85,24 @@ namespace EditSystem.FurnitureEditMode
         private void OnEnable()
         {
             _gameInput = InputManager.Instance.Game;
-            _furnitureInput = InputManager.Instance.Furniture;
+            _furnitureInput = InputManager.Instance.FurnitureEditMode;
 
-            _gameInput.EnterFurnitureMode.performed += OnToggleFurnitureMode;
-            _furnitureInput.ExitFurnitureMode.performed += OnToggleFurnitureMode;
+            // _gameInput.EnterFurnitureMode.performed += OnToggleFurnitureMode;
+            // _furnitureInput.ExitFurnitureMode.performed += OnToggleFurnitureMode;
+            // _furnitureInput.CycleNext.performed += OnCycleNext;
+            // _furnitureInput.CyclePrev.performed += OnCyclePrev;
             _furnitureInput.Place.performed += OnPlace;
-            _furnitureInput.CycleNext.performed += OnCycleNext;
-            _furnitureInput.CyclePrev.performed += OnCyclePrev;
             _furnitureInput.Rotate.performed += OnRotate;
             _furnitureInput.Mirror.performed += OnMirror;
         }
 
         private void OnDisable()
         {
-            _gameInput.EnterFurnitureMode.performed -= OnToggleFurnitureMode;
-            _furnitureInput.ExitFurnitureMode.performed -= OnToggleFurnitureMode;
+            // _gameInput.EnterFurnitureMode.performed -= OnToggleFurnitureMode;
+            // _furnitureInput.ExitFurnitureMode.performed -= OnToggleFurnitureMode;
+            // _furnitureInput.CycleNext.performed -= OnCycleNext;
+            // _furnitureInput.CyclePrev.performed -= OnCyclePrev;
             _furnitureInput.Place.performed -= OnPlace;
-            _furnitureInput.CycleNext.performed -= OnCycleNext;
-            _furnitureInput.CyclePrev.performed -= OnCyclePrev;
             _furnitureInput.Rotate.performed -= OnRotate;
             _furnitureInput.Mirror.performed -= OnMirror;
         }
@@ -319,7 +319,7 @@ namespace EditSystem.FurnitureEditMode
             Vector2 screenPos = _furnitureInput.CursorPosition.ReadValue<Vector2>();
             _hoveredSubCell = MouseInput.GetCell(subGrid, screenPos);
 
-            InputManager.Instance.SwitchContext(InputContext.Furniture);
+            InputManager.Instance.SwitchContext(InputContext.FurnitureEditMode);
             UpdatePreview();
             Debug.Log("[FurnitureSystem] Furniture mode ON");
         }

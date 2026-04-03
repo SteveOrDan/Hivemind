@@ -4,20 +4,15 @@ using UnityEngine.InputSystem;
 
 namespace EditSystem.FurnitureEditMode
 {
-    public class FurnitureEditModeInputHandler : MonoBehaviour, IEditModeInputHandler
+    public class FurnitureEditModeInputHandler : MonoBehaviour
     {
         // --- Public API ----------------------------------------------------------------------------------------------
         
         public static FurnitureEditModeInputHandler Instance { get; private set; }
         
-        public bool IsInFurnitureMode => _isInFurnitureMode;
-        
         // --- Private variables ---------------------------------------------------------------------------------------
         
-        private bool _isInFurnitureMode;
-        
-        private PlayerInputActions.GameActions _gameInput;
-        private PlayerInputActions.FurnitureActions _furnitureInput;
+        private PlayerInputActions.FurnitureEditModeActions _furnitureEditModeActions;
         
         private void Awake()
         {
@@ -32,79 +27,46 @@ namespace EditSystem.FurnitureEditMode
         
         private void OnEnable()
         {
-            _gameInput = InputManager.Instance.Game;
-            _furnitureInput = InputManager.Instance.Furniture;
+            _furnitureEditModeActions = InputManager.Instance.FurnitureEditMode;
 
-            _gameInput.EnterFurnitureMode.performed += OnEnterFurnitureMode;
-            _furnitureInput.ExitFurnitureMode.performed += OnExitFurnitureMode;
-            _furnitureInput.Place.performed += OnPlace;
-            // _furnitureInput.CycleNext.performed += OnCycleNext;
-            // _furnitureInput.CyclePrev.performed += OnCyclePrev;
-            _furnitureInput.Rotate.performed += OnRotate;
-            _furnitureInput.Mirror.performed += OnMirror;
+            _furnitureEditModeActions.Place.performed += OnPlace;
+            _furnitureEditModeActions.Rotate.performed += OnRotate;
+            _furnitureEditModeActions.Mirror.performed += OnMirror;
         }
 
         private void OnDisable()
         {
-            _gameInput.EnterFurnitureMode.performed -= OnEnterFurnitureMode;
-            _furnitureInput.ExitFurnitureMode.performed -= OnExitFurnitureMode;
-            _furnitureInput.Place.performed -= OnPlace;
-            // _furnitureInput.CycleNext.performed -= OnCycleNext;
-            // _furnitureInput.CyclePrev.performed -= OnCyclePrev;
-            _furnitureInput.Rotate.performed -= OnRotate;
-            _furnitureInput.Mirror.performed -= OnMirror;
+            _furnitureEditModeActions.Place.performed -= OnPlace;
+            _furnitureEditModeActions.Rotate.performed -= OnRotate;
+            _furnitureEditModeActions.Mirror.performed -= OnMirror;
         }
 
         private void Update()
         {
-            // TODO: Implement
+            // TODO: Implement - Handle mouse movement (hovering on cells)
+            if (EditingSystemInputHandler.Instance == null) return;
+            if (!EditingSystemInputHandler.Instance.InFurnitureEditMode || 
+                !EditingSystemInputHandler.Instance.InEditMode) return;
+            
         }
 
         #region Input Callbacks
 
-        private void OnEnterFurnitureMode(InputAction.CallbackContext ctx)
-        {
-            _isInFurnitureMode = true;
-            
-            InputManager.Instance.SwitchContext(InputContext.Furniture);
-            
-            FurnitureEditModeManager.Instance.EnterFurnitureMode();
-        }
-        
-        private void OnExitFurnitureMode(InputAction.CallbackContext ctx)
-        {
-            _isInFurnitureMode = false;
-            
-            InputManager.Instance.SwitchContext(InputContext.Game);
-            
-            FurnitureEditModeManager.Instance.ExitFurnitureMode();
-        }
-
         private void OnPlace(InputAction.CallbackContext ctx)
         {
-            FurnitureEditModeManager.Instance.TryPlaceFurniture();
+            // FurnitureEditModeManager.Instance.TryPlaceFurniture();
         }
 
         private void OnRotate(InputAction.CallbackContext ctx)
         {
-            
+            // FurnitureEditModeManager.Instance.TryRotateFurniture();
         }
 
         private void OnMirror(InputAction.CallbackContext ctx)
         {
-            
+            // FurnitureEditModeManager.Instance.TryMirrorFurniture();
         }
 
         #endregion
-
-        public void Enable()
-        {
-            throw new System.NotImplementedException();
-        }
-
-        public void Disable()
-        {
-            throw new System.NotImplementedException();
-        }
     }
 }
