@@ -10,6 +10,8 @@ namespace EditSystem.CellEditMode
     {
         public static CellEditModeInputHandler Instance { get; private set; }
         
+        public Vector3Int HoveredCell => _hoveredCell;
+        
         // --- References ----------------------------------------------------------------------------------------------
         
         [Header("References")]

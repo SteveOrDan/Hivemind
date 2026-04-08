@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8b8570b71393cdd438e09f72dd97853c, type: 3}
   m_Name: Circle
   m_EditorClassIdentifier: Assembly-CSharp::Building.FurnitureDefinition
+  id: ba11b82fbe3e5314a82d1ec019bf626e
   furnitureName: Circle
   sprite: {fileID: -2413806693520163455, guid: 0e48297f347f9ce49971bb3948579cfe, type: 3}
   footprint:

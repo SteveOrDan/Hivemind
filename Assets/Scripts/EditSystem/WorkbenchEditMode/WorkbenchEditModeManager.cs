@@ -21,22 +21,22 @@ namespace EditSystem.WorkbenchEditMode
 
         public void OnEditModeEntered()
         {
-            throw new System.NotImplementedException();
+            // TODO: Implement
         }
 
         public void OnEditModeExited()
         {
-            throw new System.NotImplementedException();
+            // TODO: Implement
         }
 
         public void OnModeActivated()
         {
-            throw new System.NotImplementedException();
+            // TODO: Implement
         }
 
         public void OnModeDeactivated()
         {
-            throw new System.NotImplementedException();
+            // TODO: Implement
         }
 
         #endregion

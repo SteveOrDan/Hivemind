@@ -90,9 +90,9 @@ namespace Network
         {
             RegisterAuthIdServerRpc(AuthenticationService.Instance.PlayerId);
             
-            GameData gameData = GameManager.Instance.currentGameData;
+            HiveData hiveData = GameManager.Instance.currentGameData.hiveData;
 
-            string json = JsonUtility.ToJson(gameData);
+            string json = JsonUtility.ToJson(hiveData);
 
             if (string.IsNullOrEmpty(json))
             {

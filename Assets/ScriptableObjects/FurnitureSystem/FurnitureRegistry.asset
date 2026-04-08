@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a27facfb3adc4ed4b9f144964fa8168f, type: 3}
+  m_Name: FurnitureRegistry
+  m_EditorClassIdentifier: Assembly-CSharp::EditSystem.FurnitureEditMode.FurnitureRegistry
+  furnitures:
+  - {fileID: 11400000, guid: 566f5eec9e918884bbec84f75de5da07, type: 2}
+  - {fileID: 11400000, guid: 058c5a354f0f9ab408512149132d243d, type: 2}
+  - {fileID: 11400000, guid: 684a3dcee7cc53d458509499c5f4185f, type: 2}

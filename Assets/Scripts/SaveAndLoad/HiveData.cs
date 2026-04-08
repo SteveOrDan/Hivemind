@@ -84,9 +84,7 @@ namespace SaveAndLoad
     {
         public string id;
         public List<Vector2Int> occupiedCells;
-        public float rotationAngle;
+        public int rotationAngle;
         public bool isMirrored;
-        public string spriteKey; // TODO: Actually go for an enum (or const str) and create a FurnitureRegistryScrObj
-                                 // that maps enum to the actual sprite
     }
 }

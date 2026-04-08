@@ -1,7 +1,6 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using Building;
 using EditSystem;
 using EditSystem.CellEditMode;
 using SaveAndLoad;
@@ -23,7 +22,7 @@ public class HiveLoader : MonoBehaviour, ILoadable
 
     private const int CellsBuiltPerFrame = 25;
     
-    [HideInInspector] public UnityEvent onHiveLoaded;
+    [HideInInspector] public UnityEvent<List<ulong>> onHivesLoaded;
 
     public float InitProgress { get; private set; }
     public bool IsInitialized { get; private set; }
@@ -126,9 +125,7 @@ public class HiveLoader : MonoBehaviour, ILoadable
 
         if (!anyNewPlayer) yield break;
 
-        CellEditModeManager.Instance.OnPlayersHiveAdded(data.Select(d => d.playerId).ToList());
-
-        onHiveLoaded?.Invoke();
+        onHivesLoaded?.Invoke(data.Select(d => d.playerId).ToList());
     }
 
     private void BuildCell(Vector2Int position, Tilemap targetTilemap, Vector2Int axialOffset)

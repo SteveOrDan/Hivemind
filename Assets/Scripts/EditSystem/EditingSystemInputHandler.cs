@@ -1,5 +1,6 @@
 ﻿using EditSystem.CellEditMode;
 using EditSystem.FurnitureEditMode;
+using EditSystem.WorkbenchEditMode;
 using Input;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -16,7 +17,7 @@ namespace EditSystem
     public class EditingSystemInputHandler : MonoBehaviour
     {
         [Header("References")]
-        [SerializeField] private EditModeUIController uiController;
+        [SerializeField] private SimpleEditModeUIController uiController;
         
         // --- Public API ----------------------------------------------------------------------------------------------
 
@@ -87,14 +88,14 @@ namespace EditSystem
             uiController.OnEnterEditMode(_lastOpenedEditMode);
         }
 
-        public void EnterSpecificEditMode(EditMode mode)
-        {
-            InEditMode = true;
-            
-            NotifyAllManagersEditModeEntered();
-            ActivateMode(mode);
-            uiController.OnEnterSpecificEditMode(mode);
-        }
+        // public void EnterSpecificEditMode(EditMode mode)
+        // {
+        //     InEditMode = true;
+        //     
+        //     NotifyAllManagersEditModeEntered();
+        //     ActivateMode(mode);
+        //     uiController.OnEnterSpecificEditMode(mode);
+        // }
 
         public void ExitEditMode()
         {
@@ -137,7 +138,7 @@ namespace EditSystem
                 
                 case EditMode.Workbench: 
                     InWorkBenchEditMode = true;
-                    _activeEditModeManager = null; // TODO: Add when available
+                    _activeEditModeManager = WorkbenchEditModeManager.Instance;
                     break;
                 
                 default: 
@@ -151,16 +152,16 @@ namespace EditSystem
 
         private void NotifyAllManagersEditModeEntered()
         {
-            // TODO: Keep updated with all IEditModeManager
             CellEditModeManager.Instance.OnEditModeEntered();
             FurnitureEditModeManager.Instance.OnEditModeEntered();
+            WorkbenchEditModeManager.Instance.OnEditModeEntered();
         }
 
         private void NotifyAllManagersEditModeExited()
         {
-            // TODO: Keep updated with all IEditModeManager
             CellEditModeManager.Instance.OnEditModeExited();
             FurnitureEditModeManager.Instance.OnEditModeExited();
+            WorkbenchEditModeManager.Instance.OnEditModeExited();
         }
 
         private void DisableAllModes()

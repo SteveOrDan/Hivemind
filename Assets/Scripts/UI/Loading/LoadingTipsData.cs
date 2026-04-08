@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace UI.Loading
 {
-    [CreateAssetMenu(fileName = "LoadingTipsData", menuName = "ScriptableObjects/LoadingTipsData")]
+    [CreateAssetMenu(fileName = "LoadingTipsData", menuName = "Scriptable Objects/Loading Tips")]
     public class LoadingTipsData : ScriptableObject
     {
         [TextArea(2, 4)]

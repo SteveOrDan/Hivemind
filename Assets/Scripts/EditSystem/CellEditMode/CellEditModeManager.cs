@@ -31,6 +31,10 @@ namespace EditSystem.CellEditMode
         
         /// The player ID I am building for. Set when starting the painting based on _playerIdToAvailableCells
         [HideInInspector] public ulong currentTargetId;
+        
+        public Tilemap GetCellTilemap(Vector3Int cell) => _cellToTilemap.GetValueOrDefault(cell);
+        
+        public ulong GetCellOwner(Vector3Int cell) => _cellToPlayerId.GetValueOrDefault(cell);
 
         private bool IsInitialized { get; set; }
 
@@ -93,6 +97,16 @@ namespace EditSystem.CellEditMode
             DontDestroyOnLoad(gameObject);
         }
 
+        private void OnEnable()
+        {
+            HiveLoader.Instance.onHivesLoaded.AddListener(OnHivesLoaded);
+        }
+
+        private void OnDisable()
+        {
+            HiveLoader.Instance.onHivesLoaded.RemoveListener(OnHivesLoaded);
+        }
+
         #region Update Target ID
         
         public void UpdateTargetId(ulong newTargetId)
@@ -143,7 +157,7 @@ namespace EditSystem.CellEditMode
 
         #region Initialization
         
-        public void OnPlayersHiveAdded(List<ulong> playersId)
+        private void OnHivesLoaded(List<ulong> playersId)
         {
             foreach (ulong playerId in playersId)
             {
