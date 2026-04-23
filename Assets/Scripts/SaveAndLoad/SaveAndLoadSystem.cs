@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
-using UnityEngine.Tilemaps;
 
 namespace SaveAndLoad
 {
@@ -11,11 +10,13 @@ namespace SaveAndLoad
     {
         public static IHiveService Service { get; private set; }
         
-        [SerializeField] private List<Tilemap> startingTilemaps;
+        [SerializeField] private List<RoomTemplate> startingRooms;
 
         [Header("Autosave")]
         [SerializeField] private bool autosaveEnabled;
         [SerializeField] private float autosaveIntervalSeconds = 120f;
+
+        public bool continueAutosaving = true; // To change when interrupting autosave
 
         private string _hivesDirectory;
         private string _manifestPath;
@@ -66,14 +67,14 @@ namespace SaveAndLoad
             var summary = HiveSummary.CreateNew(hiveName);
 
             // Create starting rooms
-            List<HiveRoomData> startingRooms = new();
-            foreach (var startingTilemap in startingTilemaps)
+            List<HiveRoomData> hiveRoomsData = new();
+            foreach (var roomTemplate in startingRooms)
             {
-                startingRooms.Add(HiveRoomData.Create(startingTilemap));
+                hiveRoomsData.Add(HiveRoomData.Create(roomTemplate));
             }
             
             // Write an empty HiveData file for this hive
-            var newHiveData = new HiveData(startingRooms);
+            var newHiveData = new HiveData(hiveRoomsData);
 
             var newGameData = GameData.Create(summary.id, hiveName, newHiveData);
             
@@ -163,14 +164,14 @@ namespace SaveAndLoad
 
         private IEnumerator AutosaveCoroutine()
         {
-            while (true)
+            while (continueAutosaving)
             {
-                yield return new WaitForSeconds(autosaveIntervalSeconds);
-
                 if (_activeGameData == null) continue;
             
                 SaveGameData(_activeGameData);
                 Debug.Log($"[SaveAndLoadSystem] Autosaved hive {_activeGameData.id}");
+                
+                yield return new WaitForSeconds(autosaveIntervalSeconds);
             }
         }
 

@@ -3034,10 +3034,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 694ace9cdc8e48b1baff9d4ad37c1a8e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SaveAndLoadSystem
-  startingTilemaps:
-  - {fileID: 5310173619092857705, guid: 9a39c57feeb5ca144b91be90ca7c3ba7, type: 3}
+  startingRooms:
+  - tilemap: {fileID: 5310173619092857705, guid: 9a39c57feeb5ca144b91be90ca7c3ba7, type: 3}
+    isPermaLocked: 1
+    isLocked: 0
+    furniture: []
+    workbenches: []
   autosaveEnabled: 0
   autosaveIntervalSeconds: 120
+  continueAutosaving: 1
 --- !u!4 &456655946
 Transform:
   m_ObjectHideFlags: 0

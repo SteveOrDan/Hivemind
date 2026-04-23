@@ -550,6 +550,33 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""initialStateCheck"": false
                 },
                 {
+                    ""name"": ""Rotate"",
+                    ""type"": ""Button"",
+                    ""id"": ""54f11f0f-c1e5-4ef6-875e-7b1f6d133035"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Mirror"",
+                    ""type"": ""Button"",
+                    ""id"": ""6252c8ca-d201-481c-9cd8-f9eb3c43d314"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Cancel"",
+                    ""type"": ""Button"",
+                    ""id"": ""d70d1695-703c-412f-8590-ade8adc5894d"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
                     ""name"": ""CursorPosition"",
                     ""type"": ""Value"",
                     ""id"": ""99d922d7-7886-4809-b280-8e6d55cccef1"",
@@ -579,6 +606,39 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""groups"": """",
                     ""action"": ""CursorPosition"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""e097bb1c-0800-476f-9be1-6979dc90f8c5"",
+                    ""path"": ""<Keyboard>/r"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Rotate"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""f78bb97e-81e3-485a-9e20-2f4fa624769b"",
+                    ""path"": ""<Keyboard>/m"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Mirror"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""f5ff62d8-b2aa-4b30-8d52-9b4ef29ecc34"",
+                    ""path"": ""<Keyboard>/escape"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Cancel"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -683,6 +743,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         // WorkbenchEditMode
         m_WorkbenchEditMode = asset.FindActionMap("WorkbenchEditMode", throwIfNotFound: true);
         m_WorkbenchEditMode_Place = m_WorkbenchEditMode.FindAction("Place", throwIfNotFound: true);
+        m_WorkbenchEditMode_Rotate = m_WorkbenchEditMode.FindAction("Rotate", throwIfNotFound: true);
+        m_WorkbenchEditMode_Mirror = m_WorkbenchEditMode.FindAction("Mirror", throwIfNotFound: true);
+        m_WorkbenchEditMode_Cancel = m_WorkbenchEditMode.FindAction("Cancel", throwIfNotFound: true);
         m_WorkbenchEditMode_CursorPosition = m_WorkbenchEditMode.FindAction("CursorPosition", throwIfNotFound: true);
     }
 
@@ -1501,6 +1564,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     private readonly InputActionMap m_WorkbenchEditMode;
     private List<IWorkbenchEditModeActions> m_WorkbenchEditModeActionsCallbackInterfaces = new List<IWorkbenchEditModeActions>();
     private readonly InputAction m_WorkbenchEditMode_Place;
+    private readonly InputAction m_WorkbenchEditMode_Rotate;
+    private readonly InputAction m_WorkbenchEditMode_Mirror;
+    private readonly InputAction m_WorkbenchEditMode_Cancel;
     private readonly InputAction m_WorkbenchEditMode_CursorPosition;
     /// <summary>
     /// Provides access to input actions defined in input action map "WorkbenchEditMode".
@@ -1517,6 +1583,18 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "WorkbenchEditMode/Place".
         /// </summary>
         public InputAction @Place => m_Wrapper.m_WorkbenchEditMode_Place;
+        /// <summary>
+        /// Provides access to the underlying input action "WorkbenchEditMode/Rotate".
+        /// </summary>
+        public InputAction @Rotate => m_Wrapper.m_WorkbenchEditMode_Rotate;
+        /// <summary>
+        /// Provides access to the underlying input action "WorkbenchEditMode/Mirror".
+        /// </summary>
+        public InputAction @Mirror => m_Wrapper.m_WorkbenchEditMode_Mirror;
+        /// <summary>
+        /// Provides access to the underlying input action "WorkbenchEditMode/Cancel".
+        /// </summary>
+        public InputAction @Cancel => m_Wrapper.m_WorkbenchEditMode_Cancel;
         /// <summary>
         /// Provides access to the underlying input action "WorkbenchEditMode/CursorPosition".
         /// </summary>
@@ -1550,6 +1628,15 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @Place.started += instance.OnPlace;
             @Place.performed += instance.OnPlace;
             @Place.canceled += instance.OnPlace;
+            @Rotate.started += instance.OnRotate;
+            @Rotate.performed += instance.OnRotate;
+            @Rotate.canceled += instance.OnRotate;
+            @Mirror.started += instance.OnMirror;
+            @Mirror.performed += instance.OnMirror;
+            @Mirror.canceled += instance.OnMirror;
+            @Cancel.started += instance.OnCancel;
+            @Cancel.performed += instance.OnCancel;
+            @Cancel.canceled += instance.OnCancel;
             @CursorPosition.started += instance.OnCursorPosition;
             @CursorPosition.performed += instance.OnCursorPosition;
             @CursorPosition.canceled += instance.OnCursorPosition;
@@ -1567,6 +1654,15 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @Place.started -= instance.OnPlace;
             @Place.performed -= instance.OnPlace;
             @Place.canceled -= instance.OnPlace;
+            @Rotate.started -= instance.OnRotate;
+            @Rotate.performed -= instance.OnRotate;
+            @Rotate.canceled -= instance.OnRotate;
+            @Mirror.started -= instance.OnMirror;
+            @Mirror.performed -= instance.OnMirror;
+            @Mirror.canceled -= instance.OnMirror;
+            @Cancel.started -= instance.OnCancel;
+            @Cancel.performed -= instance.OnCancel;
+            @Cancel.canceled -= instance.OnCancel;
             @CursorPosition.started -= instance.OnCursorPosition;
             @CursorPosition.performed -= instance.OnCursorPosition;
             @CursorPosition.canceled -= instance.OnCursorPosition;
@@ -1870,6 +1966,27 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnPlace(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "Rotate" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnRotate(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "Mirror" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnMirror(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "Cancel" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnCancel(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "CursorPosition" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace EditSystem.FurnitureEditMode
 {
     [CreateAssetMenu(fileName = "FurnitureDefinition", menuName = "Scriptable Objects/Furniture Definition")]
-    public class FurnitureDefinition : ScriptableObject
+    public class FurnitureDefinitionScrObj : ScriptableObject
     {
         [Tooltip("Unique identifier used for saving/loading.")]
         public string id;

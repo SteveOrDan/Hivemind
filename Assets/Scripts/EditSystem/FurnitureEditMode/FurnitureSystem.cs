@@ -31,7 +31,7 @@ namespace EditSystem.FurnitureEditMode
         [SerializeField] private TileBase previewTile;
 
         [Header("Furniture Types")]
-        [SerializeField] private List<FurnitureDefinition> furnitureTypes = new();
+        [SerializeField] private List<FurnitureDefinitionScrObj> furnitureTypes = new();
 
         [Header("Colors")]
         [SerializeField] private Color validColor = new Color(0f, 1f, 0f, 0.5f);
@@ -57,7 +57,7 @@ namespace EditSystem.FurnitureEditMode
         private bool _mirrored;
         private Vector3Int _hoveredSubCell;
 
-        private FurnitureDefinition CurrentDef =>
+        private FurnitureDefinitionScrObj CurrentDef =>
             furnitureTypes.Count > 0 ? furnitureTypes[_selectedIndex] : null;
 
         private PlayerInputActions.GameActions _gameInput;
@@ -183,7 +183,7 @@ namespace EditSystem.FurnitureEditMode
 
             _placedFurniture.Add(new PlacedFurniture
             {
-                Definition = CurrentDef,
+                DefinitionScrObj = CurrentDef,
                 Cells = cells,
                 Instance = go,
             });
@@ -365,7 +365,7 @@ namespace EditSystem.FurnitureEditMode
 
         private class PlacedFurniture
         {
-            public FurnitureDefinition Definition;
+            public FurnitureDefinitionScrObj DefinitionScrObj;
             public List<Vector3Int> Cells;
             public GameObject Instance;
         }

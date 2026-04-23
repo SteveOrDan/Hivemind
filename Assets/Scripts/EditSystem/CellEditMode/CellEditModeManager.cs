@@ -97,7 +97,7 @@ namespace EditSystem.CellEditMode
             DontDestroyOnLoad(gameObject);
         }
 
-        private void OnEnable()
+        private void Start()
         {
             HiveLoader.Instance.onHivesLoaded.AddListener(OnHivesLoaded);
         }

@@ -5,6 +5,8 @@ namespace EditSystem.WorkbenchEditMode
     public class WorkbenchEditModeManager : NetworkBehaviour, IEditModeManager
     {
         public static WorkbenchEditModeManager Instance { get; private set; }
+        
+        public WorkbenchDefinitionScrObj selectedWorkbench;
 
         private void Awake()
         {

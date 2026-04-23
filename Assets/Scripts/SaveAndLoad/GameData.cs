@@ -10,6 +10,8 @@ namespace SaveAndLoad
         public string name;
         public HiveData hiveData;
         public List<AvailableFurnitureData> availableFurnitureData;
+        public List<AvailableWorkbenchData> availableWorkbenchData;
+        
         // TODO: Add any variable to be saved
 
         public static GameData Create(string id = "NO_ID", string name = "New Game", HiveData hiveData = null)
@@ -20,12 +22,20 @@ namespace SaveAndLoad
                 name = string.IsNullOrEmpty(name) ? "New Game" : name,
                 hiveData = hiveData ?? new HiveData(),
                 availableFurnitureData = new List<AvailableFurnitureData>(),
+                availableWorkbenchData = new List<AvailableWorkbenchData>()
             };
         }
     }
 
     [Serializable]
     public class AvailableFurnitureData
+    {
+        public string id;
+        public int count;
+    }
+    
+    [Serializable]
+    public class AvailableWorkbenchData
     {
         public string id;
         public int count;

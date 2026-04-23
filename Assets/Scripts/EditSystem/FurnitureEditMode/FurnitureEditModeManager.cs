@@ -12,9 +12,8 @@ namespace EditSystem.FurnitureEditMode
         private class PlacedFurniture
         {
             public ulong OwnerId;
-            public FurnitureDefinition Definition;
-            public List<Vector3Int> Cells;
-            public GameObject Instance;
+            public FurnitureDefinitionScrObj DefinitionScrObj;
+            public Vector3Int Position;
         }
         
         public static FurnitureEditModeManager Instance { get; private set; }
@@ -36,15 +35,12 @@ namespace EditSystem.FurnitureEditMode
         [SerializeField] private SpriteRenderer spritePreviewSr;
         
         [Header("Colors")]
-        [SerializeField] private Color validColor = new Color(0f, 1f, 0f, 0.5f);
-        [SerializeField] private Color invalidColor = new Color(1f, 0f, 0f, 0.5f);
+        [SerializeField] private Color validColor = new(0f, 1f, 0f, 0.5f);
+        [SerializeField] private Color invalidColor = new(1f, 0f, 0f, 0.5f);
+        
+        [HideInInspector] public FurnitureDefinitionScrObj selectedFurniture;
         
         // --- Private variables ---------------------------------------------------------------------------------------
-        
-        private FurnitureDefinition _selectedFurniture;
-        
-        // TODO: Set when loading the player's hive (starting game and joining)
-        private bool IsInitialized { get; set; }
         
         private int _rotation; // 0–5, each step = 60 degrees CW
         private bool _mirrored;
@@ -63,68 +59,11 @@ namespace EditSystem.FurnitureEditMode
             Instance = this;
         }
 
-        private void OnEnable()
-        {
-            HiveLoader.Instance.onHivesLoaded.AddListener(OnHivesLoaded);
-        }
-
-        private void OnDisable()
-        {
-            HiveLoader.Instance.onHivesLoaded.RemoveListener(OnHivesLoaded);
-        }
-
-        #region Initialization
-
-        private void OnHivesLoaded(List<ulong> playersId)
-        {
-            
-        }
-
-        #endregion
-        
-        #region Enter Edit Mode
-        
-        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        private void EnterEditModeServerRpc(RpcParams rpcParams = default)
-        {
-            if (!IsInitialized) return;
-
-            ulong builderId = rpcParams.Receive.SenderClientId;
-
-            // TODO: Sync data
-            
-            EnterEditModeClientRpc(builderId);
-        }
-        
-        [Rpc(SendTo.ClientsAndHost)]
-        private void EnterEditModeClientRpc(ulong builderId)
-        {
-            ulong localId = NetworkManager.Singleton.LocalClientId;
-
-            // TODO: Sync to other players
-        }
-        
-        #endregion
-        
-        #region Exit Edit Mode
-        
-        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        private void ExitEditModeServerRpc(RpcParams rpcParams = default)
-        {
-            if (!IsInitialized) return;
-
-            ulong builderId = rpcParams.Receive.SenderClientId;
-
-            // TODO: Something?
-        }
-        
-        #endregion
-
         #region Rotate Furniture
 
         public void OnRotate(Vector3Int hoveredCell)
         {
-            if (_selectedFurniture == null || !_selectedFurniture.canRotate) return;
+            if (selectedFurniture == null || !selectedFurniture.canRotate) return;
             _rotation = (_rotation + 1) % 6;
             UpdatePreview(hoveredCell);
         }
@@ -135,7 +74,7 @@ namespace EditSystem.FurnitureEditMode
 
         public void OnMirror(Vector3Int hoveredCell)
         {
-            if (_selectedFurniture == null || !_selectedFurniture.canMirror) return;
+            if (selectedFurniture == null || !selectedFurniture.canMirror) return;
             _mirrored = !_mirrored;
             UpdatePreview(hoveredCell);
         }
@@ -146,38 +85,42 @@ namespace EditSystem.FurnitureEditMode
 
         public void TryPlace(Vector3Int hoveredCell)
         {
-            if (_selectedFurniture == null) return;
+            if (selectedFurniture == null) return;
 
             // I need to use the cell's grid (not the furniture's one)
             ulong ownerId = CellEditModeManager.Instance.GetCellOwner(CellEditModeInputHandler.Instance.HoveredCell);
             
-            TryPlaceServerRpc(hoveredCell, ownerId);
+            TryPlaceServerRpc(selectedFurniture.id, hoveredCell, _rotation, _mirrored, ownerId);
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        private void TryPlaceServerRpc(Vector3Int hoveredCell, ulong ownerId)
+        private void TryPlaceServerRpc(string furnitureId, Vector3Int hoveredCell, int rotation, bool isMirrored, ulong ownerId)
         {
-            var cells = GetFootprintSubCells(hoveredCell);
+            var cells = GetFootprintSubCells(furnitureId, hoveredCell, rotation, isMirrored);
             if (!IsPlacementValid(cells)) return;
             
             // Already place it on the host
-            PlaceFurniture(hoveredCell, ownerId);
+            PlaceFurniture(furnitureId, hoveredCell, rotation, isMirrored, ownerId);
             
-            PlaceClientRpc(hoveredCell, ownerId);
+            PlaceClientRpc(furnitureId, hoveredCell, rotation, isMirrored, ownerId);
         }
 
         [Rpc(SendTo.ClientsAndHost)]
-        private void PlaceClientRpc(Vector3Int hoveredCell, ulong ownerId)
+        private void PlaceClientRpc(string furnitureId, Vector3Int hoveredCell, int rotation, bool isMirrored, ulong ownerId)
         {
             if (!NetworkManager.IsHost)
             {
-                PlaceFurniture(hoveredCell, ownerId);
+                PlaceFurniture(furnitureId, hoveredCell, rotation, isMirrored, ownerId);
             }
         }
         
-        private void PlaceFurniture(Vector3Int hoveredCell, ulong ownerId)
+        private void PlaceFurniture(string furnitureId, Vector3Int hoveredCell, int rotation, bool isMirrored, ulong ownerId)
         {
-            var cells = GetFootprintSubCells(hoveredCell);
+            FurnitureDefinitionScrObj furnitureDef = FurnitureRegistry.Instance.Get(furnitureId);
+
+            if (furnitureDef == null) return;
+            
+            var cells = GetFootprintSubCells(furnitureId, hoveredCell, rotation, isMirrored);
             
             foreach (Vector3Int cell in cells)
                 _occupiedSubCells.Add(cell);
@@ -186,19 +129,18 @@ namespace EditSystem.FurnitureEditMode
             var newFurniture = Instantiate(
                 furniturePrefab, 
                 worldPos, 
-                Quaternion.Euler(0f, 0f, -_rotation * 60f),
+                Quaternion.Euler(0f, 0f, -rotation * 60f),
                 furnitureParent);
-            newFurniture.transform.localScale = new Vector3(_mirrored ? -1f : 1f, 1f, 1f);
+            newFurniture.transform.localScale = new Vector3(isMirrored ? -1f : 1f, 1f, 1f);
 
             var sr = newFurniture.GetComponent<SpriteRenderer>();
-            sr.sprite = _selectedFurniture.sprite;
+            sr.sprite = furnitureDef.sprite;
 
             _placedFurniture.Add(new PlacedFurniture
             {
                 OwnerId = ownerId,
-                Definition = _selectedFurniture,
-                Cells = cells,
-                Instance = newFurniture,
+                DefinitionScrObj = furnitureDef,
+                Position = hoveredCell
             });
 
             UpdatePreview(hoveredCell);
@@ -213,30 +155,32 @@ namespace EditSystem.FurnitureEditMode
             validTilemap.ClearAllTiles();
             invalidTilemap.ClearAllTiles();
 
-            if (_selectedFurniture == null)
+            if (selectedFurniture == null)
             {
                 spritePreviewGo.SetActive(false);
                 return;
             }
 
-            var cells = GetFootprintSubCells(hoveredCell);
+            var cells = GetFootprintSubCells(selectedFurniture.id, hoveredCell, _rotation, _mirrored);
             bool valid = IsPlacementValid(cells);
 
             Tilemap target = valid ? validTilemap : invalidTilemap;
             foreach (Vector3Int cell in cells)
+            {
                 target.SetTile(cell, previewTile);
-
+                Debug.Log($"Adding tile {cell}");
+            }
+            
             validTilemap.RefreshAllTiles();
             invalidTilemap.RefreshAllTiles();
 
-            if (_selectedFurniture.sprite != null)
+            if (selectedFurniture.sprite != null)
             {
-                // TODO: Maybe I can define only _spritePreviewSr and not also the GO
                 spritePreviewGo.SetActive(true);
                 spritePreviewGo.transform.position = subGrid.GetCellCenterWorld(hoveredCell);
                 spritePreviewGo.transform.rotation = Quaternion.Euler(0f, 0f, -_rotation * 60f);
                 spritePreviewGo.transform.localScale = new Vector3(_mirrored ? -1f : 1f, 1f, 1f);
-                spritePreviewSr.sprite = _selectedFurniture.sprite;
+                spritePreviewSr.sprite = selectedFurniture.sprite;
                 spritePreviewSr.color = valid
                     ? new Color(validColor.r, validColor.g, validColor.b, 0.75f)
                     : new Color(invalidColor.r, invalidColor.g, invalidColor.b, 0.75f);
@@ -251,16 +195,18 @@ namespace EditSystem.FurnitureEditMode
 
         #region Helpers
 
-        private List<Vector3Int> GetFootprintSubCells(Vector3Int pivot)
+        private List<Vector3Int> GetFootprintSubCells(string furnitureId, Vector3Int pivot, int rotation, bool isMirrored)
         {
             var result = new List<Vector3Int>();
-            if (_selectedFurniture == null) return result;
+            FurnitureDefinitionScrObj furnitureDef = FurnitureRegistry.Instance.Get(furnitureId);
+            
+            if (furnitureDef == null) return result;
 
             (int pq, int pr) = HexGrid.ToAxial(pivot);
 
-            foreach (Vector2Int offset in _selectedFurniture.footprint)
+            foreach (Vector2Int offset in furnitureDef.footprint)
             {
-                (int dq, int dr) = HexGrid.TransformOffset(offset.x, offset.y, _rotation, _mirrored);
+                (int dq, int dr) = HexGrid.TransformOffset(offset.x, offset.y, rotation, isMirrored);
                 result.Add(HexGrid.FromAxial(pq + dq, pr + dr));
             }
 
@@ -325,12 +271,12 @@ namespace EditSystem.FurnitureEditMode
 
         public void OnEditModeEntered()
         {
-            if (IsSpawned) EnterEditModeServerRpc();
+            // if (IsSpawned) EnterEditModeServerRpc();
         }
 
         public void OnEditModeExited()
         {
-            if (IsSpawned) ExitEditModeServerRpc();
+            // if (IsSpawned) ExitEditModeServerRpc();
         }
 
         public void OnModeActivated()

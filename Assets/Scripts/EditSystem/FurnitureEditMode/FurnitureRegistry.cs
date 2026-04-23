@@ -3,23 +3,32 @@ using UnityEngine;
 
 namespace EditSystem.FurnitureEditMode
 {
-    [CreateAssetMenu(menuName="Scriptable Objects/Furniture Registry")]
-    public class FurnitureRegistry : ScriptableObject
+    public class FurnitureRegistry : MonoBehaviour
     {
-        public List<FurnitureDefinition> furnitures;
+        public static FurnitureRegistry Instance { get; private set; }
 
-        private Dictionary<string, FurnitureDefinition> _lookup;
+        [SerializeField] private FurnitureRegistryScrObj registry;
 
-        public void Init()
+        private void Awake()
         {
-            _lookup = new Dictionary<string, FurnitureDefinition>();
-            foreach (var f in furnitures)
-                _lookup.Add(f.id, f);
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            
+            Instance = this;
+            registry.Init();
         }
 
-        public FurnitureDefinition Get(string id)
+        public FurnitureDefinitionScrObj Get(string id)
         {
-            return _lookup[id];
+            return registry.Get(id);
+        }
+
+        public List<FurnitureDefinitionScrObj> GetAll()
+        {
+            return registry.furnitures;
         }
     }
 }

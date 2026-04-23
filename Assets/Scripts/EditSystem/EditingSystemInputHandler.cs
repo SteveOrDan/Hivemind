@@ -2,6 +2,7 @@
 using EditSystem.FurnitureEditMode;
 using EditSystem.WorkbenchEditMode;
 using Input;
+using UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -24,12 +25,12 @@ namespace EditSystem
         public static EditingSystemInputHandler Instance { get; private set; }
         
         // Main check if false all other modes are false
-        public bool InEditMode { get; private set; }
+        public bool InEditMode;// { get; private set; }
         
         // Sub-modes available only when InEditMode is true
-        public bool InCellEditMode { get; private set; }
-        public bool InFurnitureEditMode { get; private set; }
-        public bool InWorkBenchEditMode { get; private set; }
+        public bool InCellEditMode;// { get; private set; }
+        public bool InFurnitureEditMode;// { get; private set; }
+        public bool InWorkBenchEditMode;// { get; private set; }
         
         // --- Private variables ---------------------------------------------------------------------------------------
         
@@ -83,19 +84,12 @@ namespace EditSystem
         {
             InEditMode = true;
             
+            GameUIController.Instance.OpenEditModeUI();
+            
             NotifyAllManagersEditModeEntered();
             ActivateMode(_lastOpenedEditMode);
             uiController.OnEnterEditMode(_lastOpenedEditMode);
         }
-
-        // public void EnterSpecificEditMode(EditMode mode)
-        // {
-        //     InEditMode = true;
-        //     
-        //     NotifyAllManagersEditModeEntered();
-        //     ActivateMode(mode);
-        //     uiController.OnEnterSpecificEditMode(mode);
-        // }
 
         public void ExitEditMode()
         {
@@ -106,18 +100,7 @@ namespace EditSystem
             uiController.OnExitEditMode();
         }
 
-        public void SwitchToEditMode(EditMode mode)
-        {
-            if (!InEditMode || mode == _lastOpenedEditMode)
-            {
-                return;
-            }
-            
-            ActivateMode(mode);
-            uiController.OnSwitchMode(mode);
-        }
-
-        private void ActivateMode(EditMode mode)
+        public void ActivateMode(EditMode mode)
         {
             DisableAllModes();
             _lastOpenedEditMode = mode;

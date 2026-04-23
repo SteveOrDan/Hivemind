@@ -60,6 +60,8 @@ namespace EditSystem
                 _activeSectionPanel.SetActive(false);
 
             SetActiveSection(mode);
+            
+            EditingSystemInputHandler.Instance.ActivateMode(mode);
         }
 
         private void SetActiveSection(EditMode mode)
