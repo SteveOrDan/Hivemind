@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8b8570b71393cdd438e09f72dd97853c, type: 3}
   m_Name: Triangle
   m_EditorClassIdentifier: Assembly-CSharp::Building.FurnitureDefinition
+  id: fbfe66f2277687746982309b9f329137
   furnitureName: Triangle
   sprite: {fileID: 5495513955712203793, guid: 0a6a51b2991daf74dbbaaddfb37ea185, type: 3}
   footprint:
@@ -20,3 +21,4 @@ MonoBehaviour:
   - {x: 0, y: 1}
   canRotate: 1
   canMirror: 1
+  workbenchProductionMultiplier: 1.5

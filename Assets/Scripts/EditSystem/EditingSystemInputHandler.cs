@@ -25,12 +25,12 @@ namespace EditSystem
         public static EditingSystemInputHandler Instance { get; private set; }
         
         // Main check if false all other modes are false
-        public bool InEditMode;// { get; private set; }
+        public bool InEditMode { get; private set; }
         
         // Sub-modes available only when InEditMode is true
-        public bool InCellEditMode;// { get; private set; }
-        public bool InFurnitureEditMode;// { get; private set; }
-        public bool InWorkBenchEditMode;// { get; private set; }
+        public bool InCellEditMode { get; private set; }
+        public bool InFurnitureEditMode { get; private set; }
+        public bool InWorkBenchEditMode { get; private set; }
         
         // --- Private variables ---------------------------------------------------------------------------------------
         

@@ -7,11 +7,15 @@ namespace EditSystem.WorkbenchEditMode
     [CreateAssetMenu(fileName = "WorkbenchDefinition", menuName = "Scriptable Objects/Workbench Definition")]
     public class WorkbenchDefinitionScrObj : ScriptableObject
     {
+        [Header("Identification")]
+        
         [Tooltip("Unique identifier used for saving/loading.")]
         public string id;
         
         [Tooltip("Display name shown in UI.")]
         public string workbenchName;
+        
+        [Header("Rendering")]
 
         [Tooltip("Sprite rendered at the pivot position when placed.")]
         public Sprite sprite;
@@ -24,6 +28,17 @@ namespace EditSystem.WorkbenchEditMode
 
         [Tooltip("Allow horizontal mirror with M key.")]
         public bool canMirror;
+        
+        [Header("Stats")]
+        
+        [Tooltip("Type of resource produced.")]
+        public HiveResource resourceProduced;
+        
+        [Tooltip("Amount of resource produced every second.")]
+        public float resourcePerSecond;
+        
+        [Tooltip("Required amount of workers required to produce resources.")]
+        public int requiredWorkerAmount;
         
 #if UNITY_EDITOR
         private void OnValidate()

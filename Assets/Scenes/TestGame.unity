@@ -684,10 +684,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EditSystem.EditingSystemInputHandler
   uiController: {fileID: 1141701377}
-  InEditMode: 0
-  InCellEditMode: 0
-  InFurnitureEditMode: 0
-  InWorkBenchEditMode: 0
 --- !u!4 &477200850
 Transform:
   m_ObjectHideFlags: 0
@@ -1602,6 +1598,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 984990651ba3432bb90670f0fa781f6c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EditSystem.WorkbenchEditMode.WorkbenchEditModeInputHandler
+  subGrid: {fileID: 1141161634}
 --- !u!4 &1094163757
 Transform:
   m_ObjectHideFlags: 0
@@ -2968,6 +2965,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EditSystem.WorkbenchEditMode.WorkbenchEditModeManager
   ShowTopMostFoldoutHeaderGroup: 1
+  selectedWorkbench: {fileID: 0}
 --- !u!4 &1788321150
 Transform:
   m_ObjectHideFlags: 0

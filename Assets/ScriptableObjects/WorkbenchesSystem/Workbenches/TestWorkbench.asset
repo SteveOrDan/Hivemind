@@ -20,3 +20,5 @@ MonoBehaviour:
   - {x: 1, y: 1}
   canRotate: 0
   canMirror: 0
+  resourceProduced: 1
+  resourcePerSecond: 10
