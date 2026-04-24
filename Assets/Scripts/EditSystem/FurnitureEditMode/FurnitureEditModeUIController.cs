@@ -4,10 +4,10 @@ namespace EditSystem.FurnitureEditMode
 {
     public class FurnitureEditModeUIController : MonoBehaviour
     {
-        [SerializeField] private FurnitureUIPrefab furniturePrefab;
+        [SerializeField] private FurnitureUISlotPrefab furnitureSlotPrefab;
         [SerializeField] private Transform furniturePanelParent;
 
-        private ObjectPooler<FurnitureUIPrefab> _pool;
+        private ObjectPooler<FurnitureUISlotPrefab> _pool;
 
         private void Awake()
         {
@@ -16,7 +16,7 @@ namespace EditSystem.FurnitureEditMode
 
         private void Init()
         {
-            _pool = new ObjectPooler<FurnitureUIPrefab>(furniturePrefab, furniturePanelParent, 5);
+            _pool = new ObjectPooler<FurnitureUISlotPrefab>(furnitureSlotPrefab, furniturePanelParent, 5);
         }
 
         private void Start()
@@ -34,7 +34,7 @@ namespace EditSystem.FurnitureEditMode
 
         public void AddFurniture(FurnitureDefinitionScrObj furniture)
         {
-            FurnitureUIPrefab furnitureObj = _pool.Get();
+            FurnitureUISlotPrefab furnitureObj = _pool.Get();
             furnitureObj.Init(furniture);
         }
     }

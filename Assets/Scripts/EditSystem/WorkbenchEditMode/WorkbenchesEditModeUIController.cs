@@ -4,10 +4,10 @@ namespace EditSystem.WorkbenchEditMode
 {
     public class WorkbenchesEditModeUIController : MonoBehaviour
     {
-        [SerializeField] private WorkbenchUIPrefab workbenchPrefab;
+        [SerializeField] private WorkbenchUISlotPrefab workbenchSlotPrefab;
         [SerializeField] private Transform workbenchPanelParent;
 
-        private ObjectPooler<WorkbenchUIPrefab> _pool;
+        private ObjectPooler<WorkbenchUISlotPrefab> _pool;
 
         private void Awake()
         {
@@ -16,7 +16,7 @@ namespace EditSystem.WorkbenchEditMode
 
         private void Init()
         {
-            _pool = new ObjectPooler<WorkbenchUIPrefab>(workbenchPrefab, workbenchPanelParent, 5);
+            _pool = new ObjectPooler<WorkbenchUISlotPrefab>(workbenchSlotPrefab, workbenchPanelParent, 5);
         }
 
         private void Start()
@@ -34,7 +34,7 @@ namespace EditSystem.WorkbenchEditMode
 
         public void AddFurniture(WorkbenchDefinitionScrObj workbench)
         {
-            WorkbenchUIPrefab furnitureObj = _pool.Get();
+            WorkbenchUISlotPrefab furnitureObj = _pool.Get();
             furnitureObj.Init(workbench);
         }
     }

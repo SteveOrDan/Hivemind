@@ -1,4 +1,5 @@
 ﻿using Unity.Netcode;
+using UnityEngine;
 
 namespace EditSystem.WorkbenchEditMode
 {
@@ -6,7 +7,7 @@ namespace EditSystem.WorkbenchEditMode
     {
         public static WorkbenchEditModeManager Instance { get; private set; }
         
-        public WorkbenchDefinitionScrObj selectedWorkbench;
+        [HideInInspector] public WorkbenchDefinitionScrObj selectedWorkbench;
 
         private void Awake()
         {

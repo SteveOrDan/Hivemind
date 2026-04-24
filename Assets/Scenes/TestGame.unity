@@ -279,8 +279,7 @@ MonoBehaviour:
   invalidTilemap: {fileID: 1342404551}
   furniturePrefab: {fileID: 5026069760983157809, guid: c920e7c651bbcfe48ad4bb75f32a2523, type: 3}
   furnitureParent: {fileID: 1791248616}
-  spritePreviewGo: {fileID: 1449069743}
-  spritePreviewSr: {fileID: 1449069745}
+  furniturePreview: {fileID: 1449069746}
   validColor: {r: 0, g: 1, b: 0, a: 0.5}
   invalidColor: {r: 1, g: 0, b: 0, a: 0.5}
   selectedFurniture: {fileID: 0}
@@ -1254,7 +1253,6 @@ MonoBehaviour:
   currentTargetId: 0
   grid: {fileID: 9022583106333178321}
   hexRuleTile: {fileID: 11400000, guid: c73438cacd1005042a94ab756672bca9, type: 2}
-  lockedTilemaps: []
 --- !u!1 &710465697
 GameObject:
   m_ObjectHideFlags: 0
@@ -1327,6 +1325,7 @@ GameObject:
   m_Component:
   - component: {fileID: 805472934}
   - component: {fileID: 805472935}
+  - component: {fileID: 805472936}
   m_Layer: 0
   m_Name: WorkbenchPreview
   m_TagString: Untagged
@@ -1408,6 +1407,19 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &805472936
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 805472933}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4dcc0739bb3e478cac8fd5983023408f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EditSystem.WorkbenchEditMode.WorkbenchPrefab
+  spriteRenderer: {fileID: 805472935}
 --- !u!1 &1000956945
 GameObject:
   m_ObjectHideFlags: 0
@@ -1639,7 +1651,7 @@ Grid:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1141161633}
   m_Enabled: 1
-  m_CellSize: {x: 0.8659766, y: 1, z: 1}
+  m_CellSize: {x: 0.866, y: 1, z: 1}
   m_CellGap: {x: 0, y: 0, z: 0}
   m_CellLayout: 1
   m_CellSwizzle: 2
@@ -1880,7 +1892,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 92b36b6ec2bd441eb728f8d321757c7f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EditSystem.FurnitureEditMode.FurnitureEditModeUIController
-  furniturePrefab: {fileID: 216049123806415530, guid: a62b071fb6342e54781e2fcf45c0577b, type: 3}
+  furnitureSlotPrefab: {fileID: 216049123806415530, guid: a62b071fb6342e54781e2fcf45c0577b, type: 3}
   furniturePanelParent: {fileID: 1431193131233699418}
 --- !u!4 &1317015062
 Transform:
@@ -2461,6 +2473,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1449069744}
   - component: {fileID: 1449069745}
+  - component: {fileID: 1449069746}
   m_Layer: 0
   m_Name: FurniturePreview
   m_TagString: Untagged
@@ -2542,6 +2555,19 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &1449069746
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1449069743}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 122a69d9c3144c2bb9af900b06a97746, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EditSystem.FurnitureEditMode.FurniturePrefab
+  spriteRenderer: {fileID: 1449069745}
 --- !u!1 &1480820634
 GameObject:
   m_ObjectHideFlags: 0
@@ -2892,7 +2918,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 348731134c634d66a72666c687c3eb2b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EditSystem.WorkbenchEditMode.WorkbenchesEditModUIController
-  workbenchPrefab: {fileID: 3316460980086732092, guid: d5d8783f9491a7543b962e6bd3d22a41, type: 3}
+  workbenchSlotPrefab: {fileID: 3316460980086732092, guid: d5d8783f9491a7543b962e6bd3d22a41, type: 3}
   workbenchPanelParent: {fileID: 2026644983}
 --- !u!4 &1769322145
 Transform:
@@ -6628,6 +6654,11 @@ MonoBehaviour:
   gridParent: {fileID: 8956789209164745716}
   playerHivePrefab: {fileID: 5035597748322723732, guid: 1b5a53fd82164af46b48ba3e5eaea0bc, type: 3}
   tilemapPrefab: {fileID: 4059389058184475916, guid: 89ec3e8bb4b7a8d4fa38a08dc31078a2, type: 3}
+  subGrid: {fileID: 1141161634}
+  furniturePrefab: {fileID: -7039728756445706726, guid: c920e7c651bbcfe48ad4bb75f32a2523, type: 3}
+  furnitureParent: {fileID: 1791248616}
+  workbenchesPrefab: {fileID: -2093184189644781195, guid: 6670f32f97e469e44a9f98b66bd3567c, type: 3}
+  workbenchesParent: {fileID: 1542771878}
   onHivesLoaded:
     m_PersistentCalls:
       m_Calls: []
@@ -10367,7 +10398,7 @@ Grid:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9128780923600198214}
   m_Enabled: 1
-  m_CellSize: {x: 0.8659766, y: 1, z: 1}
+  m_CellSize: {x: 0.866, y: 1, z: 1}
   m_CellGap: {x: 0, y: 0, z: 0}
   m_CellLayout: 1
   m_CellSwizzle: 2

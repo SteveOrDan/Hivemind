@@ -21,4 +21,5 @@ MonoBehaviour:
   canRotate: 0
   canMirror: 0
   resourceProduced: 1
-  resourcePerSecond: 10
+  productionPerSecond: 10
+  requiredWorkerAmount: 0

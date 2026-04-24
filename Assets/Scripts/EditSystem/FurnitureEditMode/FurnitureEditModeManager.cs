@@ -13,7 +13,7 @@ namespace EditSystem.FurnitureEditMode
         {
             public ulong OwnerId;
             public FurnitureDefinitionScrObj DefinitionScrObj;
-            public Vector3Int Position;
+            public Vector3 WorldPosition;
         }
         
         public static FurnitureEditModeManager Instance { get; private set; }
@@ -28,11 +28,10 @@ namespace EditSystem.FurnitureEditMode
         [SerializeField] private Tilemap validTilemap;
         [SerializeField] private Tilemap invalidTilemap;
         [Space]
-        [SerializeField] private GameObject furniturePrefab;
+        [SerializeField] private FurniturePrefab furniturePrefab;
         [SerializeField] private Transform furnitureParent;
         [Space]
-        [SerializeField] private GameObject spritePreviewGo;
-        [SerializeField] private SpriteRenderer spritePreviewSr;
+        [SerializeField] private FurniturePrefab furniturePreview;
         
         [Header("Colors")]
         [SerializeField] private Color validColor = new(0f, 1f, 0f, 0.5f);
@@ -126,21 +125,32 @@ namespace EditSystem.FurnitureEditMode
                 _occupiedSubCells.Add(cell);
 
             Vector3 worldPos = subGrid.GetCellCenterWorld(hoveredCell);
-            var newFurniture = Instantiate(
-                furniturePrefab, 
-                worldPos, 
-                Quaternion.Euler(0f, 0f, -rotation * 60f),
-                furnitureParent);
-            newFurniture.transform.localScale = new Vector3(isMirrored ? -1f : 1f, 1f, 1f);
+            var newFurniture = Instantiate(furniturePrefab, furnitureParent);
+            
+            newFurniture.UpdateRendering(worldPos, rotation, isMirrored, furnitureDef.sprite);
 
-            var sr = newFurniture.GetComponent<SpriteRenderer>();
-            sr.sprite = furnitureDef.sprite;
+            Vector3 axialOffset = Vector3.zero;
+            if (HiveRegistry.TryGet(ownerId, out var entry))
+            {
+                float q = entry.AxialOffset.x;
+                float r = entry.AxialOffset.y;
+                float width = roomGrid.cellSize.y;
+                float height = roomGrid.cellSize.x;
+                
+                // For flat top hex, world_x = 0.75 * width * q
+                // world_y = 0.5 * height * q + height * r
+                axialOffset = new Vector3(
+                    0.75f * width * q,
+                    0.5f * height * q + height * r,
+                    0f
+                );
+            }
 
             _placedFurniture.Add(new PlacedFurniture
             {
                 OwnerId = ownerId,
                 DefinitionScrObj = furnitureDef,
-                Position = hoveredCell
+                WorldPosition = worldPos - axialOffset
             });
 
             UpdatePreview(hoveredCell);
@@ -157,7 +167,7 @@ namespace EditSystem.FurnitureEditMode
 
             if (selectedFurniture == null)
             {
-                spritePreviewGo.SetActive(false);
+                furniturePreview.gameObject.SetActive(false);
                 return;
             }
 
@@ -176,18 +186,16 @@ namespace EditSystem.FurnitureEditMode
 
             if (selectedFurniture.sprite != null)
             {
-                spritePreviewGo.SetActive(true);
-                spritePreviewGo.transform.position = subGrid.GetCellCenterWorld(hoveredCell);
-                spritePreviewGo.transform.rotation = Quaternion.Euler(0f, 0f, -_rotation * 60f);
-                spritePreviewGo.transform.localScale = new Vector3(_mirrored ? -1f : 1f, 1f, 1f);
-                spritePreviewSr.sprite = selectedFurniture.sprite;
-                spritePreviewSr.color = valid
+                furniturePreview.gameObject.SetActive(true);
+                
+                furniturePreview.UpdateRendering(subGrid.GetCellCenterWorld(hoveredCell), _rotation, _mirrored, selectedFurniture.sprite);
+                furniturePreview.UpdateColor(valid
                     ? new Color(validColor.r, validColor.g, validColor.b, 0.75f)
-                    : new Color(invalidColor.r, invalidColor.g, invalidColor.b, 0.75f);
+                    : new Color(invalidColor.r, invalidColor.g, invalidColor.b, 0.75f));
             }
             else
             {
-                spritePreviewGo.SetActive(false);
+                furniturePreview.gameObject.SetActive(false);
             }
         }
 

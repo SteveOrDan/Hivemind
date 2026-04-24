@@ -52,8 +52,6 @@ namespace EditSystem.CellEditMode
         [Header("References")]
         [SerializeField] private Grid grid;
         [SerializeField] private RuleTile hexRuleTile;
-        [Tooltip("Tilemaps whose cells can never be deleted. Assign in the Inspector.")]
-        [SerializeField] private List<Tilemap> lockedTilemaps = new();
         
         // --- Hive state ----------------------------------------------------------------------------------------------
 
@@ -192,13 +190,6 @@ namespace EditSystem.CellEditMode
                     _cellToPlayerId[cell] = playerId;
                     _cellToTilemap[cell] = tm;
                 }
-            }
-
-            foreach (Tilemap tm in lockedTilemaps)
-            {
-                if (!HiveRegistry.TryGetOwner(tm, out ulong owner) || owner != playerId) continue;
-                foreach (Vector3Int cell in tm.cellBounds.allPositionsWithin)
-                    if (tm.HasTile(cell)) _lockedCells.Add(cell);
             }
 
             // TODO: Synchronize PlayerNumTag with server

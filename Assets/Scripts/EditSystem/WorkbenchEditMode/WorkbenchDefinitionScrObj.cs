@@ -35,7 +35,7 @@ namespace EditSystem.WorkbenchEditMode
         public HiveResource resourceProduced;
         
         [Tooltip("Amount of resource produced every second.")]
-        public float resourcePerSecond;
+        public float productionPerSecond;
         
         [Tooltip("Required amount of workers required to produce resources.")]
         public int requiredWorkerAmount;

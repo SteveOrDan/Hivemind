@@ -77,7 +77,7 @@ namespace SaveAndLoad
                 .Select(f => new FurnitureData
                 {
                     id = f.definitionScrObj.id,
-                    position = f.position,
+                    pivotCellPosition = f.pivotCellPosition,
                     rotationAngle = f.rotationAngle,
                     isMirrored = f.isMirrored
                 })
@@ -87,7 +87,7 @@ namespace SaveAndLoad
                 .Select(w => new WorkbenchData
                 {
                     id = w.definition.id,
-                    position = w.position,
+                    pivotCellPosition = w.pivotCellPosition,
                     rotationAngle = w.rotationAngle,
                     isMirrored = w.isMirrored
                 })
@@ -118,7 +118,7 @@ namespace SaveAndLoad
         public struct FurnitureDataTemplate
         {
             public FurnitureDefinitionScrObj definitionScrObj;
-            public Vector2Int position;
+            public Vector2Int pivotCellPosition;
             public int rotationAngle;
             public bool isMirrored;
         }
@@ -127,7 +127,7 @@ namespace SaveAndLoad
         public struct WorkbenchDataTemplate
         {
             public WorkbenchDefinitionScrObj definition;
-            public Vector2Int position;
+            public Vector2Int pivotCellPosition;
             public int rotationAngle;
             public bool isMirrored;
         }
@@ -137,7 +137,7 @@ namespace SaveAndLoad
     public struct FurnitureData
     {
         public string id;
-        public Vector2Int position;
+        public Vector2Int pivotCellPosition;
         public int rotationAngle;
         public bool isMirrored;
     }
@@ -146,7 +146,7 @@ namespace SaveAndLoad
     public struct WorkbenchData
     {
         public string id;
-        public Vector2Int position;
+        public Vector2Int pivotCellPosition;
         public int rotationAngle;
         public bool isMirrored;
     }
