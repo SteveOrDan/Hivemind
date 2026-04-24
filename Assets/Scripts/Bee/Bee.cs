@@ -3,12 +3,13 @@ using Newtonsoft.Json.Linq;
 using System.Collections.Generic;
 using System.IO;
 
-
-
+// Gestisce stats, bisogni e ciclo di vita di una singola ape.
 public class Bee : MonoBehaviour
 {
-    private const int TicksPerDay = 6;
+    // Numero di tick che compongono una giornata completa in-game.
+    private const int TicksPerDay = 24;
 
+    // Stat base/genetiche dell'ape.
     private float lifeSpan;
     private float hunger;
     private float movementSpeed;
@@ -19,34 +20,61 @@ public class Bee : MonoBehaviour
     private float agression;
     private float sweetness;
     private float luck;
+
+    // Quantita di cibo consumata ad ogni pasto.
     private int amountToEat;
 
+    // Specie che compongono testa, corpo e pungiglione dell'ape.
     private BeeSpecies[] species;
 
+    // Tick di vita rimanenti prima della morte.
     private int tickLife;
+
+    // Tick dell'ultimo pasto effettuato.
     private int lastMealTick;
+
+    // Intervallo in tick tra un pasto e il successivo.
     private int ticksBetweenMeals;
 
+    // Tick dell'ultimo risveglio.
+    private int lastWakeTick;
 
+    // Durata della fase di veglia prima del sonno successivo.
+    private int awakeDurationTicks;
+
+    // Numero di tick che l'ape deve dormire in un ciclo completo.
+    private int sleepDurationTicks;
+
+    // Tick di sonno ancora da completare nel blocco di riposo attuale.
+    private int sleepTicksRemaining;
+
+    // True se l'ape si trova attualmente nello stato di sonno.
+    private bool isSleeping;
+
+    // Inizializza l'ape con le tre specie che la compongono e calcola tutti i valori runtime derivati.
     public void Initialize(BeeSpecies head, BeeSpecies body, BeeSpecies stinger)
     {
         species = new BeeSpecies[] { head, body, stinger };
-
 
         GenerateRandomStats();
         Debug.Log(ToString());
         ApplySpeciesModifiers();
 
         tickLife = CalculateLifeTicks();
-        Debug.Log(ToString());
-
         ticksBetweenMeals = CalculateTicksBetweenMeals();
-        lastMealTick = TimeManager.Instance != null ? TimeManager.Instance.TotalTicks : 0;
+        sleepDurationTicks = CalculateSleepDurationTicks();
+        awakeDurationTicks = TicksPerDay - sleepDurationTicks;
 
+        int currentTick = TimeManager.Instance != null ? TimeManager.Instance.TotalTicks : 0;
+        lastMealTick = currentTick;
+        lastWakeTick = currentTick;
+        sleepTicksRemaining = 0;
+        isSleeping = false;
+
+        Debug.Log(ToString());
     }
 
-
-
+    // Genera le stat casuali di partenza prima dell'applicazione dei modificatori razziali.
     private void GenerateRandomStats()
     {
         lifeSpan = Random.Range(2.5f, 8.5f);
@@ -61,8 +89,9 @@ public class Bee : MonoBehaviour
         luck = Random.Range(0f, 10f);
     }
 
-
-
+    // Legge il JSON una sola volta e applica:
+    // 1) i modificatori di stats delle specie
+    // 2) il calcolo della quantita di cibo da mangiare
     private void ApplySpeciesModifiers()
     {
         string path = Path.Combine(Application.streamingAssetsPath, "BeeModifiers.json");
@@ -124,6 +153,7 @@ public class Bee : MonoBehaviour
             : 0;
     }
 
+    // Cerca e restituisce il blocco JSON relativo a una specifica specie.
     private JObject FindRaceData(JArray races, string raceName)
     {
         foreach (JObject race in races)
@@ -135,6 +165,8 @@ public class Bee : MonoBehaviour
         return null;
     }
 
+    // Applica un singolo modificatore di stat preso dal JSON.
+    // Alcune stats possono essere "bloccate" se una specie usa l'operazione set.
     private void ApplyStatModifier(JObject raceData, string statName, ref float statValue, HashSet<string> lockedStats)
     {
         if (lockedStats.Contains(statName))
@@ -172,13 +204,12 @@ public class Bee : MonoBehaviour
         }
     }
 
-
-
+    // Rappresentazione testuale dell'ape utile per debug in console.
     public override string ToString()
     {
         string speciesText = species == null || species.Length == 0
-        ? "None"
-        : string.Join(", ", species);
+            ? "None"
+            : string.Join(", ", species);
 
         return
             "Bee\n" +
@@ -196,11 +227,12 @@ public class Bee : MonoBehaviour
             $"  Luck: {luck:F2}\n" +
             $"  AmountToEat: {amountToEat}\n" +
             $"  TickLife: {tickLife}\n" +
+            $"  SleepDurationTicks: {sleepDurationTicks}\n" +
+            $"  IsSleeping: {isSleeping}\n" +
             "}";
     }
 
-
-
+    // Restituisce una stat in base al nome testuale richiesto.
     public float GetStat(string statName)
     {
         switch (statName)
@@ -241,9 +273,7 @@ public class Bee : MonoBehaviour
         }
     }
 
-
-
-
+    // Sottoscrive l'ape ai tick globali del TimeManager quando l'oggetto viene attivato.
     private void OnEnable()
     {
         if (TimeManager.Instance != null)
@@ -252,6 +282,7 @@ public class Bee : MonoBehaviour
         }
     }
 
+    // Rimuove la sottoscrizione ai tick per evitare callback su oggetti disattivati/distrutti.
     private void OnDisable()
     {
         if (TimeManager.Instance != null)
@@ -260,25 +291,71 @@ public class Bee : MonoBehaviour
         }
     }
 
+    // Gestisce tutto il ciclo per tick dell'ape.
+    // Priorita: morte > fame > sonno.
     private void HandleTickPassed(int currentTick)
     {
+        // Ogni tick l'ape consuma un tick di vita.
         tickLife--;
 
+        // Se la vita termina, la morte ha priorita assoluta.
         if (tickLife <= 0)
-            Die();
-        else
         {
-            if (currentTick - lastMealTick >= ticksBetweenMeals)
-                Eat();
+            Die();
+            return;
+        }
 
+        // Se l'ape sta dormendo continua il sonno, ma puo comunque morire per vecchiaia
+        // perche il controllo della vita avviene all'inizio della funzione.
+        if (isSleeping)
+        {
+            sleepTicksRemaining--;
 
+            // Quando finisce il sonno, salva il tick del risveglio e torna attiva.
+            if (sleepTicksRemaining <= 0)
+            {
+                isSleeping = false;
+                lastWakeTick = currentTick;
+                Debug.Log("Mi sono svegliata !!!");
+            }
+            else
+            {
+                Debug.Log("Sto dormendo ancora per "+sleepTicksRemaining+" tick");
+                return;
+            }
+        }
+
+        // Controlla se, in base al tempo passato dal risveglio, l'ape dovrebbe gia stare dormendo.
+        bool shouldBeSleeping = currentTick - lastWakeTick >= awakeDurationTicks;
+
+        // Se e ora di mangiare, la fame ha priorita sul sonno.
+        if (currentTick - lastMealTick >= ticksBetweenMeals)
+        {
+            Eat();
+
+            // Se l'ape resta sveglia per mangiare quando invece dovrebbe dormire,
+            // subisce una penalita di sonno.
+            if (shouldBeSleeping)
+            {
+                ApplySleepPenalty();
+            }
+
+            return;
+        }
+
+        // Solo se non deve mangiare puo entrare nello stato di sonno.
+        if (shouldBeSleeping)
+        {
+            StartSleeping();
+            Debug.Log("Ho iniziato a dormire");
         }
     }
 
-
+    // Prova a far mangiare l'ape consumando Food dal ResourcesManager.
+    // Se il cibo manca, la stat hunger peggiora.
     private void Eat()
     {
-        if (ResourcesManager.Pay(GameResource.Food, amountToEat))
+        if (ResourcesManager.Instance.Pay(GameResource.Food, amountToEat))
         {
             if (TimeManager.Instance != null)
                 lastMealTick = TimeManager.Instance.TotalTicks;
@@ -292,21 +369,29 @@ public class Bee : MonoBehaviour
         }
     }
 
-
-
-
+    // Converte la stat Hunger in tick tra un pasto e il successivo.
+    // Hunger piu alta = meno pasti.
     private int CalculateTicksBetweenMeals()
     {
         if (hunger >= 5f)
         {
             float t = Mathf.InverseLerp(5f, 7.5f, hunger);
-            return Mathf.RoundToInt(Mathf.Lerp(6f, 12f, t));
+            return Mathf.RoundToInt(Mathf.Lerp(24f, 48f, t));
         }
 
         float lowT = Mathf.InverseLerp(3f, 5f, hunger);
-        return Mathf.RoundToInt(Mathf.Lerp(3f, 6f, lowT));
+        return Mathf.RoundToInt(Mathf.Lerp(12f, 24f, lowT));
     }
 
+    // Converte la stat Energy in tick di sonno per ciclo giornaliero.
+    // Energy piu alta = piu ore di sonno richieste.
+    private int CalculateSleepDurationTicks()
+    {
+        float t = Mathf.InverseLerp(3.75f, 6.25f, energy);
+        return Mathf.RoundToInt(Mathf.Lerp(5f, 12f, t));
+    }
+
+    // Converte la stat LifeSpan in tick di vita totali.
     private int CalculateLifeTicks()
     {
         float t = Mathf.InverseLerp(2.5f, 8.5f, lifeSpan);
@@ -314,11 +399,25 @@ public class Bee : MonoBehaviour
         return Mathf.RoundToInt(daysToLive * TicksPerDay);
     }
 
+    // Fa entrare l'ape nello stato di sonno inizializzando il contatore dei tick da dormire.
+    private void StartSleeping()
+    {
+        isSleeping = true;
+        sleepTicksRemaining = sleepDurationTicks;
+    }
+
+    // Penalita applicata quando l'ape resta sveglia oltre il dovuto.
+    // Aumentando Energy aumenta anche il sonno richiesto nel ciclo successivo.
+    private void ApplySleepPenalty()
+    {
+        energy = Mathf.Min(6.25f, energy + 0.1f);
+        sleepDurationTicks = CalculateSleepDurationTicks();
+        awakeDurationTicks = TicksPerDay - sleepDurationTicks;
+    }
+
+    // Elimina il GameObject dell'ape quando la sua vita termina.
     private void Die()
     {
         Destroy(gameObject);
     }
-
-
 }
-

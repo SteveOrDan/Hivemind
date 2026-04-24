@@ -573,13 +573,15 @@ GameObject:
   - component: {fileID: 990269616}
   - component: {fileID: 990269615}
   - component: {fileID: 990269614}
+  - component: {fileID: 990269618}
+  - component: {fileID: 990269617}
   m_Layer: 0
   m_Name: Triangle
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &990269614
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -667,6 +669,38 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &990269617
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 990269613}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d25b2b8f3e24ca48a35bf1a7aa67db2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TimeManager
+  realSecondsPerTick: 20
+--- !u!114 &990269618
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 990269613}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2a5fdc9756aacf46bac4bbb06319cd5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ResourcesManager
+  honey: 1000
+  resin: 1000
+  water: 1000
+  glue: 1000
+  pollen: 1000
+  nectar: 1000
+  food: 1000
 --- !u!1 &1057377351
 GameObject:
   m_ObjectHideFlags: 0
