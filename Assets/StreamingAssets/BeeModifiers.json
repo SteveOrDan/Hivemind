@@ -1,139 +1,524 @@
 {
-  "races": [
-    {
-      "name": "BumbleBee",
-      "Life Span": { "modifier": "default", "operation": "default" },
-      "Hunger": { "modifier": "default", "operation": "default" },
-      "Speed": { "modifier": -2.5, "operation": "sum" },
-      "Movement Speed": { "modifier": "default", "operation": "default" },
-      "Size": { "modifier": 1.5, "operation": "multiplay" },
-      "Energy": { "modifier": "default", "operation": "default" },
-      "Resource Gathering": { "modifier": 3, "operation": "sum" },
-      "Work Speed": { "modifier": "default", "operation": "default" },
-      "Agression": { "modifier": "default", "operation": "default" },
-      "Sweetness": { "modifier": "default", "operation": "default" },
-      "Larva Speed": { "modifier": "default", "operation": "default" },
-      "Luck": { "modifier": "default", "operation": "default" }
-    },
-    {
-      "name": "CarpenterBee",
-      "Life Span": { "modifier": 2.5, "operation": "sum" },
-      "Hunger": { "modifier": "default", "operation": "default" },
-      "Speed": { "modifier": "default", "operation": "default" },
-      "Movement Speed": { "modifier": "default", "operation": "default" },
-      "Size": { "modifier": "default", "operation": "default" },
-      "Energy": { "modifier": "default", "operation": "default" },
-      "Resource Gathering": { "modifier": "default", "operation": "default" },
-      "Work Speed": { "modifier": 3, "operation": "sum" },
-      "Agression": { "modifier": "default", "operation": "default" },
-      "Sweetness": { "modifier": -1, "operation": "sum" },
-      "Larva Speed": { "modifier": "default", "operation": "default" },
-      "Luck": { "modifier": "default", "operation": "default" }
-    },
-    {
-      "name": "CuckooBee",
-      "Life Span": { "modifier": -2, "operation": "sum" },
-      "Hunger": { "modifier": "default", "operation": "default" },
-      "Speed": { "modifier": "default", "operation": "default" },
-      "Movement Speed": { "modifier": "default", "operation": "default" },
-      "Size": { "modifier": "default", "operation": "default" },
-      "Energy": { "modifier": "default", "operation": "default" },
-      "Resource Gathering": { "modifier": 2, "operation": "set" },
-      "Work Speed": { "modifier": "default", "operation": "default" },
-      "Agression": { "modifier": 0.5, "operation": "sum" },
-      "Sweetness": { "modifier": 10, "operation": "set" },
-      "Larva Speed": { "modifier": 2.5, "operation": "set" },
-      "Luck": { "modifier": -2, "operation": "sum" }
-    },
-    {
-      "name": "DiggerBee",
-      "Life Span": { "modifier": "default", "operation": "default" },
-      "Hunger": { "modifier": 2, "operation": "sum" },
-      "Speed": { "modifier": 2, "operation": "sum" },
-      "Movement Speed": { "modifier": "default", "operation": "default" },
-      "Size": { "modifier": -2, "operation": "multiplay" },
-      "Energy": { "modifier": 0.5, "operation": "sum" },
-      "Resource Gathering": { "modifier": "default", "operation": "default" },
-      "Work Speed": { "modifier": "default", "operation": "default" },
-      "Agression": { "modifier": -1.5, "operation": "sum" },
-      "Sweetness": { "modifier": -0.5, "operation": "sum" },
-      "Larva Speed": { "modifier": "default", "operation": "default" },
-      "Luck": { "modifier": "default", "operation": "default" }
-    },
-    {
-      "name": "KillerBee",
-      "Life Span": { "modifier": -1.5, "operation": "sum" },
-      "Hunger": { "modifier": -1.5, "operation": "sum" },
-      "Speed": { "modifier": "default", "operation": "default" },
-      "Movement Speed": { "modifier": 2, "operation": "sum" },
-      "Size": { "modifier": "default", "operation": "default" },
-      "Energy": { "modifier": -1.5, "operation": "sum" },
-      "Resource Gathering": { "modifier": "default", "operation": "default" },
-      "Work Speed": { "modifier": "default", "operation": "default" },
-      "Agression": { "modifier": 4, "operation": "sum" },
-      "Sweetness": { "modifier": "default", "operation": "default" },
-      "Larva Speed": { "modifier": "default", "operation": "default" },
-      "Luck": { "modifier": "default", "operation": "default" }
-    },
-    {
-      "name": "JapaneseBee",
-      "Life Span": { "modifier": "default", "operation": "default" },
-      "Hunger": { "modifier": "default", "operation": "default" },
-      "Speed": { "modifier": -1, "operation": "sum" },
-      "Movement Speed": { "modifier": "default", "operation": "default" },
-      "Size": { "modifier": "default", "operation": "default" },
-      "Energy": { "modifier": "default", "operation": "default" },
-      "Resource Gathering": { "modifier": 1, "operation": "sum" },
-      "Work Speed": { "modifier": -3, "operation": "sum" },
-      "Agression": { "modifier": 2.5, "operation": "sum" },
-      "Sweetness": { "modifier": "default", "operation": "default" },
-      "Larva Speed": { "modifier": "default", "operation": "default" },
-      "Luck": { "modifier": 3.5, "operation": "sum" }
-    },
-    {
-      "name": "SweatBee",
-      "Life Span": { "modifier": "default", "operation": "default" },
-      "Hunger": { "modifier": 2.5, "operation": "sum" },
-      "Speed": { "modifier": "default", "operation": "default" },
-      "Movement Speed": { "modifier": "default", "operation": "default" },
-      "Size": { "modifier": "default", "operation": "default" },
-      "Energy": { "modifier": -2, "operation": "sum" },
-      "Resource Gathering": { "modifier": -1, "operation": "sum" },
-      "Work Speed": { "modifier": "default", "operation": "default" },
-      "Agression": { "modifier": "default", "operation": "default" },
-      "Sweetness": { "modifier": 2, "operation": "sum" },
-      "Larva Speed": { "modifier": "default", "operation": "default" },
-      "Luck": { "modifier": "default", "operation": "default" }
-    },
-    {
-      "name": "Leafcutter",
-      "Life Span": { "modifier": 1.5, "operation": "sum" },
-      "Hunger": { "modifier": "default", "operation": "default" },
-      "Speed": { "modifier": "default", "operation": "default" },
-      "Movement Speed": { "modifier": "default", "operation": "default" },
-      "Size": { "modifier": "default", "operation": "default" },
-      "Energy": { "modifier": "default", "operation": "default" },
-      "Resource Gathering": { "modifier": -3, "operation": "sum" },
-      "Work Speed": { "modifier": 1.5, "operation": "sum" },
-      "Agression": { "modifier": "default", "operation": "default" },
-      "Sweetness": { "modifier": "default", "operation": "default" },
-      "Larva Speed": { "modifier": "default", "operation": "default" },
-      "Luck": { "modifier": "default", "operation": "default" }
-    },
-    {
-      "name": "VultureBee",
-      "Life Span": { "modifier": "default", "operation": "default" },
-      "Hunger": { "modifier": -1, "operation": "sum" },
-      "Speed": { "modifier": "default", "operation": "default" },
-      "Movement Speed": { "modifier": 1.5, "operation": "sum" },
-      "Size": { "modifier": "default", "operation": "default" },
-      "Energy": { "modifier": "default", "operation": "default" },
-      "Resource Gathering": { "modifier": 2, "operation": "sum" },
-      "Work Speed": { "modifier": "default", "operation": "default" },
-      "Agression": { "modifier": -2, "operation": "sum" },
-      "Sweetness": { "modifier": -1.5, "operation": "sum" },
-      "Larva Speed": { "modifier": "default", "operation": "default" },
-      "Luck": { "modifier": 2, "operation": "sum" }
-    }
-  ]
+    "races":  [
+                  {
+                      "name":  "HoneyBee",
+                      "Life Span":  {
+                                        "modifier":  "default",
+                                        "operation":  "default"
+                                    },
+                      "Hunger":  {
+                                     "modifier":  "default",
+                                     "operation":  "default"
+                                 },
+                      "Speed":  {
+                                    "modifier":  "default",
+                                    "operation":  "default"
+                                },
+                      "Movement Speed":  {
+                                             "modifier":  "default",
+                                             "operation":  "default"
+                                         },
+                      "Size":  {
+                                   "modifier":  "default",
+                                   "operation":  "default"
+                               },
+                      "Energy":  {
+                                     "modifier":  "default",
+                                     "operation":  "default"
+                                 },
+                      "Resource Gathering":  {
+                                                 "modifier":  "default",
+                                                 "operation":  "default"
+                                             },
+                      "Work Speed":  {
+                                         "modifier":  "default",
+                                         "operation":  "default"
+                                     },
+                      "Agression":  {
+                                        "modifier":  "default",
+                                        "operation":  "default"
+                                    },
+                      "Sweetness":  {
+                                        "modifier":  "default",
+                                        "operation":  "default"
+                                    },
+                      "Larva Speed":  {
+                                          "modifier":  "default",
+                                          "operation":  "default"
+                                      },
+                      "Luck":  {
+                                   "modifier":  "default",
+                                   "operation":  "default"
+                               },
+                      "AmountToEat":  10
+                  },
+                  {
+                      "name":  "BumbleBee",
+                      "Life Span":  {
+                                        "modifier":  "default",
+                                        "operation":  "default"
+                                    },
+                      "Hunger":  {
+                                     "modifier":  "default",
+                                     "operation":  "default"
+                                 },
+                      "Speed":  {
+                                    "modifier":  -2.5,
+                                    "operation":  "sum"
+                                },
+                      "Movement Speed":  {
+                                             "modifier":  "default",
+                                             "operation":  "default"
+                                         },
+                      "Size":  {
+                                   "modifier":  1.5,
+                                   "operation":  "multiplay"
+                               },
+                      "Energy":  {
+                                     "modifier":  "default",
+                                     "operation":  "default"
+                                 },
+                      "Resource Gathering":  {
+                                                 "modifier":  3,
+                                                 "operation":  "sum"
+                                             },
+                      "Work Speed":  {
+                                         "modifier":  "default",
+                                         "operation":  "default"
+                                     },
+                      "Agression":  {
+                                        "modifier":  "default",
+                                        "operation":  "default"
+                                    },
+                      "Sweetness":  {
+                                        "modifier":  "default",
+                                        "operation":  "default"
+                                    },
+                      "Larva Speed":  {
+                                          "modifier":  "default",
+                                          "operation":  "default"
+                                      },
+                      "Luck":  {
+                                   "modifier":  "default",
+                                   "operation":  "default"
+                               },
+                      "AmountToEat":  15
+                  },
+                  {
+                      "name":  "CarpenterBee",
+                      "Life Span":  {
+                                        "modifier":  2.5,
+                                        "operation":  "sum"
+                                    },
+                      "Hunger":  {
+                                     "modifier":  "default",
+                                     "operation":  "default"
+                                 },
+                      "Speed":  {
+                                    "modifier":  "default",
+                                    "operation":  "default"
+                                },
+                      "Movement Speed":  {
+                                             "modifier":  "default",
+                                             "operation":  "default"
+                                         },
+                      "Size":  {
+                                   "modifier":  "default",
+                                   "operation":  "default"
+                               },
+                      "Energy":  {
+                                     "modifier":  "default",
+                                     "operation":  "default"
+                                 },
+                      "Resource Gathering":  {
+                                                 "modifier":  "default",
+                                                 "operation":  "default"
+                                             },
+                      "Work Speed":  {
+                                         "modifier":  3,
+                                         "operation":  "sum"
+                                     },
+                      "Agression":  {
+                                        "modifier":  "default",
+                                        "operation":  "default"
+                                    },
+                      "Sweetness":  {
+                                        "modifier":  -1,
+                                        "operation":  "sum"
+                                    },
+                      "Larva Speed":  {
+                                          "modifier":  "default",
+                                          "operation":  "default"
+                                      },
+                      "Luck":  {
+                                   "modifier":  "default",
+                                   "operation":  "default"
+                               },
+                      "AmountToEat":  30
+                  },
+                  {
+                      "name":  "CuckooBee",
+                      "Life Span":  {
+                                        "modifier":  -2,
+                                        "operation":  "sum"
+                                    },
+                      "Hunger":  {
+                                     "modifier":  "default",
+                                     "operation":  "default"
+                                 },
+                      "Speed":  {
+                                    "modifier":  "default",
+                                    "operation":  "default"
+                                },
+                      "Movement Speed":  {
+                                             "modifier":  "default",
+                                             "operation":  "default"
+                                         },
+                      "Size":  {
+                                   "modifier":  "default",
+                                   "operation":  "default"
+                               },
+                      "Energy":  {
+                                     "modifier":  "default",
+                                     "operation":  "default"
+                                 },
+                      "Resource Gathering":  {
+                                                 "modifier":  2,
+                                                 "operation":  "set"
+                                             },
+                      "Work Speed":  {
+                                         "modifier":  "default",
+                                         "operation":  "default"
+                                     },
+                      "Agression":  {
+                                        "modifier":  0.5,
+                                        "operation":  "sum"
+                                    },
+                      "Sweetness":  {
+                                        "modifier":  10,
+                                        "operation":  "set"
+                                    },
+                      "Larva Speed":  {
+                                          "modifier":  2.5,
+                                          "operation":  "set"
+                                      },
+                      "Luck":  {
+                                   "modifier":  -2,
+                                   "operation":  "sum"
+                               },
+                      "AmountToEat":  20
+                  },
+                  {
+                      "name":  "DiggerBee",
+                      "Life Span":  {
+                                        "modifier":  "default",
+                                        "operation":  "default"
+                                    },
+                      "Hunger":  {
+                                     "modifier":  2,
+                                     "operation":  "sum"
+                                 },
+                      "Speed":  {
+                                    "modifier":  2,
+                                    "operation":  "sum"
+                                },
+                      "Movement Speed":  {
+                                             "modifier":  "default",
+                                             "operation":  "default"
+                                         },
+                      "Size":  {
+                                   "modifier":  -2,
+                                   "operation":  "multiplay"
+                               },
+                      "Energy":  {
+                                     "modifier":  0.5,
+                                     "operation":  "sum"
+                                 },
+                      "Resource Gathering":  {
+                                                 "modifier":  "default",
+                                                 "operation":  "default"
+                                             },
+                      "Work Speed":  {
+                                         "modifier":  "default",
+                                         "operation":  "default"
+                                     },
+                      "Agression":  {
+                                        "modifier":  -1.5,
+                                        "operation":  "sum"
+                                    },
+                      "Sweetness":  {
+                                        "modifier":  -0.5,
+                                        "operation":  "sum"
+                                    },
+                      "Larva Speed":  {
+                                          "modifier":  "default",
+                                          "operation":  "default"
+                                      },
+                      "Luck":  {
+                                   "modifier":  "default",
+                                   "operation":  "default"
+                               },
+                      "AmountToEat":  20
+                  },
+                  {
+                      "name":  "KillerBee",
+                      "Life Span":  {
+                                        "modifier":  -1.5,
+                                        "operation":  "sum"
+                                    },
+                      "Hunger":  {
+                                     "modifier":  -1.5,
+                                     "operation":  "sum"
+                                 },
+                      "Speed":  {
+                                    "modifier":  "default",
+                                    "operation":  "default"
+                                },
+                      "Movement Speed":  {
+                                             "modifier":  2,
+                                             "operation":  "sum"
+                                         },
+                      "Size":  {
+                                   "modifier":  "default",
+                                   "operation":  "default"
+                               },
+                      "Energy":  {
+                                     "modifier":  -1.5,
+                                     "operation":  "sum"
+                                 },
+                      "Resource Gathering":  {
+                                                 "modifier":  "default",
+                                                 "operation":  "default"
+                                             },
+                      "Work Speed":  {
+                                         "modifier":  "default",
+                                         "operation":  "default"
+                                     },
+                      "Agression":  {
+                                        "modifier":  4,
+                                        "operation":  "sum"
+                                    },
+                      "Sweetness":  {
+                                        "modifier":  "default",
+                                        "operation":  "default"
+                                    },
+                      "Larva Speed":  {
+                                          "modifier":  "default",
+                                          "operation":  "default"
+                                      },
+                      "Luck":  {
+                                   "modifier":  "default",
+                                   "operation":  "default"
+                               },
+                      "AmountToEat":  40
+                  },
+                  {
+                      "name":  "JapaneseBee",
+                      "Life Span":  {
+                                        "modifier":  "default",
+                                        "operation":  "default"
+                                    },
+                      "Hunger":  {
+                                     "modifier":  "default",
+                                     "operation":  "default"
+                                 },
+                      "Speed":  {
+                                    "modifier":  -1,
+                                    "operation":  "sum"
+                                },
+                      "Movement Speed":  {
+                                             "modifier":  "default",
+                                             "operation":  "default"
+                                         },
+                      "Size":  {
+                                   "modifier":  "default",
+                                   "operation":  "default"
+                               },
+                      "Energy":  {
+                                     "modifier":  "default",
+                                     "operation":  "default"
+                                 },
+                      "Resource Gathering":  {
+                                                 "modifier":  1,
+                                                 "operation":  "sum"
+                                             },
+                      "Work Speed":  {
+                                         "modifier":  -3,
+                                         "operation":  "sum"
+                                     },
+                      "Agression":  {
+                                        "modifier":  2.5,
+                                        "operation":  "sum"
+                                    },
+                      "Sweetness":  {
+                                        "modifier":  "default",
+                                        "operation":  "default"
+                                    },
+                      "Larva Speed":  {
+                                          "modifier":  "default",
+                                          "operation":  "default"
+                                      },
+                      "Luck":  {
+                                   "modifier":  3.5,
+                                   "operation":  "sum"
+                               },
+                      "AmountToEat":  25
+                  },
+                  {
+                      "name":  "SweatBee",
+                      "Life Span":  {
+                                        "modifier":  "default",
+                                        "operation":  "default"
+                                    },
+                      "Hunger":  {
+                                     "modifier":  2.5,
+                                     "operation":  "sum"
+                                 },
+                      "Speed":  {
+                                    "modifier":  "default",
+                                    "operation":  "default"
+                                },
+                      "Movement Speed":  {
+                                             "modifier":  "default",
+                                             "operation":  "default"
+                                         },
+                      "Size":  {
+                                   "modifier":  "default",
+                                   "operation":  "default"
+                               },
+                      "Energy":  {
+                                     "modifier":  -2,
+                                     "operation":  "sum"
+                                 },
+                      "Resource Gathering":  {
+                                                 "modifier":  -1,
+                                                 "operation":  "sum"
+                                             },
+                      "Work Speed":  {
+                                         "modifier":  "default",
+                                         "operation":  "default"
+                                     },
+                      "Agression":  {
+                                        "modifier":  "default",
+                                        "operation":  "default"
+                                    },
+                      "Sweetness":  {
+                                        "modifier":  2,
+                                        "operation":  "sum"
+                                    },
+                      "Larva Speed":  {
+                                          "modifier":  "default",
+                                          "operation":  "default"
+                                      },
+                      "Luck":  {
+                                   "modifier":  "default",
+                                   "operation":  "default"
+                               },
+                      "AmountToEat":  35
+                  },
+                  {
+                      "name":  "Leafcutter",
+                      "Life Span":  {
+                                        "modifier":  1.5,
+                                        "operation":  "sum"
+                                    },
+                      "Hunger":  {
+                                     "modifier":  "default",
+                                     "operation":  "default"
+                                 },
+                      "Speed":  {
+                                    "modifier":  "default",
+                                    "operation":  "default"
+                                },
+                      "Movement Speed":  {
+                                             "modifier":  "default",
+                                             "operation":  "default"
+                                         },
+                      "Size":  {
+                                   "modifier":  "default",
+                                   "operation":  "default"
+                               },
+                      "Energy":  {
+                                     "modifier":  "default",
+                                     "operation":  "default"
+                                 },
+                      "Resource Gathering":  {
+                                                 "modifier":  -3,
+                                                 "operation":  "sum"
+                                             },
+                      "Work Speed":  {
+                                         "modifier":  1.5,
+                                         "operation":  "sum"
+                                     },
+                      "Agression":  {
+                                        "modifier":  "default",
+                                        "operation":  "default"
+                                    },
+                      "Sweetness":  {
+                                        "modifier":  "default",
+                                        "operation":  "default"
+                                    },
+                      "Larva Speed":  {
+                                          "modifier":  "default",
+                                          "operation":  "default"
+                                      },
+                      "Luck":  {
+                                   "modifier":  "default",
+                                   "operation":  "default"
+                               },
+                      "AmountToEat":  40
+                  },
+                  {
+                      "name":  "VultureBee",
+                      "Life Span":  {
+                                        "modifier":  "default",
+                                        "operation":  "default"
+                                    },
+                      "Hunger":  {
+                                     "modifier":  -1,
+                                     "operation":  "sum"
+                                 },
+                      "Speed":  {
+                                    "modifier":  "default",
+                                    "operation":  "default"
+                                },
+                      "Movement Speed":  {
+                                             "modifier":  1.5,
+                                             "operation":  "sum"
+                                         },
+                      "Size":  {
+                                   "modifier":  "default",
+                                   "operation":  "default"
+                               },
+                      "Energy":  {
+                                     "modifier":  "default",
+                                     "operation":  "default"
+                                 },
+                      "Resource Gathering":  {
+                                                 "modifier":  2,
+                                                 "operation":  "sum"
+                                             },
+                      "Work Speed":  {
+                                         "modifier":  "default",
+                                         "operation":  "default"
+                                     },
+                      "Agression":  {
+                                        "modifier":  -2,
+                                        "operation":  "sum"
+                                    },
+                      "Sweetness":  {
+                                        "modifier":  -1.5,
+                                        "operation":  "sum"
+                                    },
+                      "Larva Speed":  {
+                                          "modifier":  "default",
+                                          "operation":  "default"
+                                      },
+                      "Luck":  {
+                                   "modifier":  2,
+                                   "operation":  "sum"
+                               },
+                      "AmountToEat":  25
+                  }
+              ]
 }

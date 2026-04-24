@@ -7,6 +7,8 @@ using System.IO;
 
 public class Bee : MonoBehaviour
 {
+    private const int TicksPerDay = 6;
+
     private float lifeSpan;
     private float hunger;
     private float movementSpeed;
@@ -17,12 +19,13 @@ public class Bee : MonoBehaviour
     private float agression;
     private float sweetness;
     private float luck;
+    private int amountToEat;
 
     private BeeSpecies[] species;
 
+    private int tickLife;
     private int lastMealTick;
     private int ticksBetweenMeals;
-    private bool needsFood;
 
 
     public void Initialize(BeeSpecies head, BeeSpecies body, BeeSpecies stinger)
@@ -33,11 +36,12 @@ public class Bee : MonoBehaviour
         GenerateRandomStats();
         Debug.Log(ToString());
         ApplySpeciesModifiers();
+
+        tickLife = CalculateLifeTicks();
         Debug.Log(ToString());
 
         ticksBetweenMeals = CalculateTicksBetweenMeals();
         lastMealTick = TimeManager.Instance != null ? TimeManager.Instance.TotalTicks : 0;
-        needsFood = false;
 
     }
 
@@ -74,12 +78,12 @@ public class Bee : MonoBehaviour
         JArray races = (JArray)root["races"];
 
         HashSet<string> lockedStats = new HashSet<string>();
+        HashSet<BeeSpecies> uniqueSpecies = new HashSet<BeeSpecies>(species);
+        float totalAmountToEat = 0f;
+        int validSpeciesCount = 0;
 
-        foreach (BeeSpecies currentSpecies in species)
+        foreach (BeeSpecies currentSpecies in uniqueSpecies)
         {
-            if (currentSpecies == BeeSpecies.HoneyBee)
-                continue;
-
             string raceName = currentSpecies.ToString();
             JObject raceData = FindRaceData(races, raceName);
 
@@ -88,6 +92,20 @@ public class Bee : MonoBehaviour
                 Debug.LogWarning("Razza non trovata nel JSON: " + raceName);
                 continue;
             }
+
+            JToken amountToken = raceData["AmountToEat"];
+            if (amountToken != null)
+            {
+                totalAmountToEat += amountToken.Value<float>();
+                validSpeciesCount++;
+            }
+            else
+            {
+                Debug.LogWarning("AmountToEat non trovato nel JSON per: " + raceName);
+            }
+
+            if (currentSpecies == BeeSpecies.HoneyBee)
+                continue;
 
             ApplyStatModifier(raceData, "Life Span", ref lifeSpan, lockedStats);
             ApplyStatModifier(raceData, "Hunger", ref hunger, lockedStats);
@@ -100,6 +118,10 @@ public class Bee : MonoBehaviour
             ApplyStatModifier(raceData, "Sweetness", ref sweetness, lockedStats);
             ApplyStatModifier(raceData, "Luck", ref luck, lockedStats);
         }
+
+        amountToEat = validSpeciesCount > 0
+            ? Mathf.RoundToInt(totalAmountToEat / validSpeciesCount)
+            : 0;
     }
 
     private JObject FindRaceData(JArray races, string raceName)
@@ -112,7 +134,6 @@ public class Bee : MonoBehaviour
 
         return null;
     }
-
 
     private void ApplyStatModifier(JObject raceData, string statName, ref float statValue, HashSet<string> lockedStats)
     {
@@ -173,6 +194,8 @@ public class Bee : MonoBehaviour
             $"  Agression: {agression:F2}\n" +
             $"  Sweetness: {sweetness:F2}\n" +
             $"  Luck: {luck:F2}\n" +
+            $"  AmountToEat: {amountToEat}\n" +
+            $"  TickLife: {tickLife}\n" +
             "}";
     }
 
@@ -239,14 +262,30 @@ public class Bee : MonoBehaviour
 
     private void HandleTickPassed(int currentTick)
     {
-        bool wasHungry = needsFood;
+        tickLife--;
 
-        if (currentTick - lastMealTick >= ticksBetweenMeals)
+        if (tickLife <= 0)
+            Die();
+        else
         {
-            needsFood = true;
-        }
+            if (currentTick - lastMealTick >= ticksBetweenMeals)
+                Eat();
 
-        if (wasHungry && needsFood)
+
+        }
+    }
+
+
+    private void Eat()
+    {
+        if (ResourcesManager.Pay(GameResource.Food, amountToEat))
+        {
+            if (TimeManager.Instance != null)
+                lastMealTick = TimeManager.Instance.TotalTicks;
+            else
+                Debug.Log("TimeManager is NULL !!!");
+        }
+        else
         {
             hunger = Mathf.Max(3f, hunger - 0.1f);
             ticksBetweenMeals = CalculateTicksBetweenMeals();
@@ -254,24 +293,7 @@ public class Bee : MonoBehaviour
     }
 
 
-    public void Eat()
-    {
-        if (TimeManager.Instance != null)
-        {
-            lastMealTick = TimeManager.Instance.TotalTicks;
-        }
-        else
-        {
-            lastMealTick = 0;
-        }
 
-        needsFood = false;
-    }
-
-    public bool NeedsFood()
-    {
-        return needsFood;
-    }
 
     private int CalculateTicksBetweenMeals()
     {
@@ -283,6 +305,18 @@ public class Bee : MonoBehaviour
 
         float lowT = Mathf.InverseLerp(3f, 5f, hunger);
         return Mathf.RoundToInt(Mathf.Lerp(3f, 6f, lowT));
+    }
+
+    private int CalculateLifeTicks()
+    {
+        float t = Mathf.InverseLerp(2.5f, 8.5f, lifeSpan);
+        float daysToLive = Mathf.Lerp(15f, 35f, t);
+        return Mathf.RoundToInt(daysToLive * TicksPerDay);
+    }
+
+    private void Die()
+    {
+        Destroy(gameObject);
     }
 
 
