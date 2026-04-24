@@ -20,6 +20,9 @@ public class Bee : MonoBehaviour
 
     private BeeSpecies[] species;
 
+    private int lastMealTick;
+    private int ticksBetweenMeals;
+    private bool needsFood;
 
 
     public void Initialize(BeeSpecies head, BeeSpecies body, BeeSpecies stinger)
@@ -31,6 +34,11 @@ public class Bee : MonoBehaviour
         Debug.Log(ToString());
         ApplySpeciesModifiers();
         Debug.Log(ToString());
+
+        ticksBetweenMeals = CalculateTicksBetweenMeals();
+        lastMealTick = TimeManager.Instance != null ? TimeManager.Instance.TotalTicks : 0;
+        needsFood = false;
+
     }
 
 
@@ -209,6 +217,74 @@ public class Bee : MonoBehaviour
                 return 0f;
         }
     }
+
+
+
+
+    private void OnEnable()
+    {
+        if (TimeManager.Instance != null)
+        {
+            TimeManager.Instance.OnTickPassed += HandleTickPassed;
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (TimeManager.Instance != null)
+        {
+            TimeManager.Instance.OnTickPassed -= HandleTickPassed;
+        }
+    }
+
+    private void HandleTickPassed(int currentTick)
+    {
+        bool wasHungry = needsFood;
+
+        if (currentTick - lastMealTick >= ticksBetweenMeals)
+        {
+            needsFood = true;
+        }
+
+        if (wasHungry && needsFood)
+        {
+            hunger = Mathf.Max(3f, hunger - 0.1f);
+            ticksBetweenMeals = CalculateTicksBetweenMeals();
+        }
+    }
+
+
+    public void Eat()
+    {
+        if (TimeManager.Instance != null)
+        {
+            lastMealTick = TimeManager.Instance.TotalTicks;
+        }
+        else
+        {
+            lastMealTick = 0;
+        }
+
+        needsFood = false;
+    }
+
+    public bool NeedsFood()
+    {
+        return needsFood;
+    }
+
+    private int CalculateTicksBetweenMeals()
+    {
+        if (hunger >= 5f)
+        {
+            float t = Mathf.InverseLerp(5f, 7.5f, hunger);
+            return Mathf.RoundToInt(Mathf.Lerp(6f, 12f, t));
+        }
+
+        float lowT = Mathf.InverseLerp(3f, 5f, hunger);
+        return Mathf.RoundToInt(Mathf.Lerp(3f, 6f, lowT));
+    }
+
 
 }
 
