@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using EditSystem;
 using SaveAndLoad;
 using UnityEngine;
 
@@ -43,7 +44,7 @@ public static class HiveMerger
             foreach (var room in hiveData.rooms)
             {
                 var offsetCells = room.cellPositions
-                    .Select(cell => AxialToOddQ(OddQToAxial(cell) + axialOffset))
+                    .Select(cell => HexGrid.AxialToOddQ(HexGrid.OddQToAxial(cell) + axialOffset))
                     .ToList();
 
                 mergedRooms.Add(new HiveRoomData
@@ -142,21 +143,7 @@ public static class HiveMerger
         var cells = new HashSet<Vector2Int>();
         foreach (var room in hive.rooms)
             foreach (var cell in room.cellPositions)
-                cells.Add(OddQToAxial(cell));
+                cells.Add(HexGrid.OddQToAxial(cell));
         return cells;
-    }
-    
-    public static Vector2Int OddQToAxial(Vector2Int oddQ)
-    {
-        int q = oddQ.y;
-        int r = oddQ.x - (oddQ.y - (oddQ.y & 1)) / 2;
-        return new Vector2Int(q, r);
-    }
-
-    public static Vector2Int AxialToOddQ(Vector2Int axial)
-    {
-        int col = axial.x;
-        int row = axial.y + (axial.x - (axial.x & 1)) / 2;
-        return new Vector2Int(row, col);
     }
 }

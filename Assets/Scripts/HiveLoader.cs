@@ -143,6 +143,9 @@ public class HiveLoader : MonoBehaviour, ILoadable
                 {
                     PlaceWorkbench(workbench, playerData.axialOffset);
                 }
+                
+                // TODO: Evaluate buffs for the room and apply them
+                
             }
         }
 
@@ -155,15 +158,15 @@ public class HiveLoader : MonoBehaviour, ILoadable
 
     private void BuildCell(Vector2Int position, Tilemap targetTilemap, Vector2Int axialOffset)
     {
-        Vector2Int cellPosition = HiveMerger.AxialToOddQ(HiveMerger.OddQToAxial(position) + axialOffset);
+        Vector2Int cellPosition = HexGrid.AxialToOddQ(HexGrid.OddQToAxial(position) + axialOffset);
         
         targetTilemap.SetTile(new Vector3Int(cellPosition.x, cellPosition.y, 0), cellTile);
     }
 
     private void PlaceFurniture(FurnitureData furniture, Vector2Int axialOffset)
     {
-        Vector2Int cellPosition = HiveMerger.AxialToOddQ(
-            HiveMerger.OddQToAxial(furniture.pivotCellPosition) + axialOffset);
+        Vector2Int cellPosition = HexGrid.AxialToOddQ(
+            HexGrid.OddQToAxial(furniture.pivotCellPosition) + axialOffset * 4);
         Vector3Int finalTargetCell = new Vector3Int(cellPosition.x, cellPosition.y, 0);
 
         Vector3 finalPos = subGrid.GetCellCenterWorld(finalTargetCell);
@@ -180,8 +183,8 @@ public class HiveLoader : MonoBehaviour, ILoadable
 
     private void PlaceWorkbench(WorkbenchData workbench, Vector2Int axialOffset)
     {
-        Vector2Int cellPosition = HiveMerger.AxialToOddQ(
-            HiveMerger.OddQToAxial(workbench.pivotCellPosition) + axialOffset);
+        Vector2Int cellPosition = HexGrid.AxialToOddQ(
+            HexGrid.OddQToAxial(workbench.pivotCellPosition) + axialOffset);
         Vector3Int finalTargetCell = new Vector3Int(cellPosition.x, cellPosition.y, 0);
 
         Vector3 finalPos = subGrid.GetCellCenterWorld(finalTargetCell);

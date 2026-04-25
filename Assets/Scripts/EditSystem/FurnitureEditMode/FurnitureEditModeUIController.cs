@@ -11,11 +11,6 @@ namespace EditSystem.FurnitureEditMode
 
         private void Awake()
         {
-            Init();
-        }
-
-        private void Init()
-        {
             _pool = new ObjectPooler<FurnitureUISlotPrefab>(furnitureSlotPrefab, furniturePanelParent, 5);
         }
 

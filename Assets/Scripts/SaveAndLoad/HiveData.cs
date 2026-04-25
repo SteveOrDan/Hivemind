@@ -23,7 +23,11 @@ namespace SaveAndLoad
             rooms.Add(new HiveRoomData
                 {
                     id = Guid.NewGuid().ToString(),
-                    cellPositions = new List<Vector2Int>(cells.Select(c => new Vector2Int(c.x, c.y)))
+                    cellPositions = new List<Vector2Int>(cells.Select(c => new Vector2Int(c.x, c.y))),
+                    furniture = new List<FurnitureData>(),
+                    workbenches = new List<WorkbenchData>(),
+                    isLocked = false,
+                    isPermaLocked = false
                 }
             );
         }
@@ -44,6 +48,32 @@ namespace SaveAndLoad
                     return;
                 }
             }
+        }
+
+        public void AddFurniture(FurnitureData furnitureData, Vector2Int parentRoomCell)
+        {
+            foreach (var room in rooms)
+            {
+                if (room.cellPositions.Contains(parentRoomCell))
+                {
+                    room.furniture.Add(furnitureData);
+                    return;
+                }
+            }
+            Debug.LogWarning($"Failed to add furniture! No room contained base grid coordinate {parentRoomCell}");
+        }
+
+        public void AddWorkbench(WorkbenchData workbenchData, Vector2Int parentRoomCell)
+        {
+            foreach (var room in rooms)
+            {
+                if (room.cellPositions.Contains(parentRoomCell))
+                {
+                    room.workbenches.Add(workbenchData);
+                    return;
+                }
+            }
+            Debug.LogWarning($"Failed to add workbench! No room contained base grid coordinate {parentRoomCell}");
         }
     }
 
