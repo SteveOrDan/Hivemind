@@ -9,6 +9,14 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager Instance;
 
+    // ─── SANDBOX SUPPORT ───────────────────────────────────────────────
+    // When true, GameManager skips the additive load of the game scene
+    // (because we're already in a self-contained sandbox/test scene).
+    // Set this to true from a bootstrapper that runs BEFORE GameManager.Awake()
+    // (use [DefaultExecutionOrder(-200)] on the bootstrapper).
+    public static bool IsSandboxMode { get; set; }
+    // ───────────────────────────────────────────────────────────────────
+
     [HideInInspector] public GameData currentGameData;
 
     [SerializeField] private string gameSceneName = "TestGame";
@@ -40,7 +48,12 @@ public class GameManager : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
 
-        SceneManager.LoadSceneAsync(gameSceneName, LoadSceneMode.Additive);
+        // In sandbox mode the game scene is already the active scene -
+        // skip the additive load that the main menu flow normally needs.
+        if (!IsSandboxMode)
+        {
+            SceneManager.LoadSceneAsync(gameSceneName, LoadSceneMode.Additive);
+        }
     }
 
     private void Start()
@@ -155,13 +168,13 @@ public class GameManager : MonoBehaviour
 
     private void SwitchToGame()
     {
-        mainMenuRoot.SetActive(false);
-        gameRoot.SetActive(true);
+        if (mainMenuRoot != null) mainMenuRoot.SetActive(false);
+        if (gameRoot != null) gameRoot.SetActive(true);
     }
 
     private void SwitchToMainMenu()
     {
-        gameRoot.SetActive(false);
-        mainMenuRoot.SetActive(true);
+        if (gameRoot != null) gameRoot.SetActive(false);
+        if (mainMenuRoot != null) mainMenuRoot.SetActive(true);
     }
 }

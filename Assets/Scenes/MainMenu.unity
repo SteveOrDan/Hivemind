@@ -8319,6 +8319,7 @@ MonoBehaviour:
     hiveData:
       rooms: []
     availableFurnitureData: []
+    availableWorkbenchData: []
   gameSceneName: TestGame
   mainMenuRoot: {fileID: 1512141122}
   gameRoot: {fileID: 0}
