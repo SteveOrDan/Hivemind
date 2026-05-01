@@ -11,6 +11,8 @@ GameObject:
   - component: {fileID: 1917723432330328565}
   - component: {fileID: 7836434668000717855}
   - component: {fileID: 4731077941166657987}
+  - component: {fileID: 1807536396805147430}
+  - component: {fileID: 3921408765223341101}
   m_Layer: 0
   m_Name: Bee PlaceHolder1
   m_TagString: Untagged
@@ -104,3 +106,54 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f0f5a040b70b3b3479192e1aafa07c12, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Bee
+  speciesRegistry: {fileID: 11400000, guid: 6417984d6d274db9af30a48727342d79, type: 2}
+--- !u!58 &1807536396805147430
+CircleCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6882988680988891216}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 0
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: 0, y: 0}
+  m_Radius: 1.5
+--- !u!114 &3921408765223341101
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6882988680988891216}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d3c1b6f8d54c42bb9f4a6f1ee2dd4a10, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BeeClickHandler
+  bee: {fileID: 4731077941166657987}
+  beeActionMenuPrefab: {fileID: 7097083874525461038, guid: 86c9f32a6a3bb714895fd5242ba33053, type: 3}

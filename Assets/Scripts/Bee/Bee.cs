@@ -1,13 +1,14 @@
 using UnityEngine;
-using Newtonsoft.Json.Linq;
 using System.Collections.Generic;
-using System.IO;
 
 // Gestisce stats, bisogni e ciclo di vita di una singola ape.
 public class Bee : MonoBehaviour
 {
     // Numero di tick che compongono una giornata completa in-game.
     private const int TicksPerDay = 24;
+
+    // Registry contenente tutte le definizioni ScriptableObject delle specie di ape.
+    [SerializeField] private BeeSpeciesRegistryScrObj speciesRegistry;
 
     // Stat base/genetiche dell'ape.
     private float lifeSpan;
@@ -89,63 +90,50 @@ public class Bee : MonoBehaviour
         luck = Random.Range(0f, 10f);
     }
 
-    // Legge il JSON una sola volta e applica:
+    // Legge i dati delle specie dai rispettivi ScriptableObject e applica:
     // 1) i modificatori di stats delle specie
     // 2) il calcolo della quantita di cibo da mangiare
     private void ApplySpeciesModifiers()
     {
-        string path = Path.Combine(Application.streamingAssetsPath, "BeeModifiers.json");
-
-        if (!File.Exists(path))
+        if (speciesRegistry == null)
         {
-            Debug.LogError("BeeModifiers.json non trovato in: " + path);
+            Debug.LogError("BeeSpeciesRegistryScrObj non assegnato alla Bee.");
             return;
         }
-
-        string json = File.ReadAllText(path);
-        JObject root = JObject.Parse(json);
-        JArray races = (JArray)root["races"];
 
         HashSet<string> lockedStats = new HashSet<string>();
         HashSet<BeeSpecies> uniqueSpecies = new HashSet<BeeSpecies>(species);
         float totalAmountToEat = 0f;
         int validSpeciesCount = 0;
 
+        speciesRegistry.Init();
+
         foreach (BeeSpecies currentSpecies in uniqueSpecies)
         {
-            string raceName = currentSpecies.ToString();
-            JObject raceData = FindRaceData(races, raceName);
+            BeeSpeciesDefinitionScrObj speciesDefinition = speciesRegistry.Get(currentSpecies);
 
-            if (raceData == null)
+            if (speciesDefinition == null)
             {
-                Debug.LogWarning("Razza non trovata nel JSON: " + raceName);
+                Debug.LogWarning("Definizione specie non trovata nel registry: " + currentSpecies);
                 continue;
             }
 
-            JToken amountToken = raceData["AmountToEat"];
-            if (amountToken != null)
-            {
-                totalAmountToEat += amountToken.Value<float>();
-                validSpeciesCount++;
-            }
-            else
-            {
-                Debug.LogWarning("AmountToEat non trovato nel JSON per: " + raceName);
-            }
+            totalAmountToEat += speciesDefinition.amountToEat;
+            validSpeciesCount++;
 
             if (currentSpecies == BeeSpecies.HoneyBee)
                 continue;
 
-            ApplyStatModifier(raceData, "Life Span", ref lifeSpan, lockedStats);
-            ApplyStatModifier(raceData, "Hunger", ref hunger, lockedStats);
-            ApplyStatModifier(raceData, "Speed", ref movementSpeed, lockedStats);
-            ApplyStatModifier(raceData, "Size", ref size, lockedStats);
-            ApplyStatModifier(raceData, "Energy", ref energy, lockedStats);
-            ApplyStatModifier(raceData, "Resource Gathering", ref resourceGathering, lockedStats);
-            ApplyStatModifier(raceData, "Work Speed", ref workSpeed, lockedStats);
-            ApplyStatModifier(raceData, "Agression", ref agression, lockedStats);
-            ApplyStatModifier(raceData, "Sweetness", ref sweetness, lockedStats);
-            ApplyStatModifier(raceData, "Luck", ref luck, lockedStats);
+            ApplyStatModifier(speciesDefinition.lifeSpan, "LifeSpan", ref lifeSpan, lockedStats);
+            ApplyStatModifier(speciesDefinition.hunger, "Hunger", ref hunger, lockedStats);
+            ApplyStatModifier(speciesDefinition.speed, "Speed", ref movementSpeed, lockedStats);
+            ApplyStatModifier(speciesDefinition.size, "Size", ref size, lockedStats);
+            ApplyStatModifier(speciesDefinition.energy, "Energy", ref energy, lockedStats);
+            ApplyStatModifier(speciesDefinition.resourceGathering, "ResourceGathering", ref resourceGathering, lockedStats);
+            ApplyStatModifier(speciesDefinition.workSpeed, "WorkSpeed", ref workSpeed, lockedStats);
+            ApplyStatModifier(speciesDefinition.agression, "Agression", ref agression, lockedStats);
+            ApplyStatModifier(speciesDefinition.sweetness, "Sweetness", ref sweetness, lockedStats);
+            ApplyStatModifier(speciesDefinition.luck, "Luck", ref luck, lockedStats);
         }
 
         amountToEat = validSpeciesCount > 0
@@ -153,52 +141,28 @@ public class Bee : MonoBehaviour
             : 0;
     }
 
-    // Cerca e restituisce il blocco JSON relativo a una specifica specie.
-    private JObject FindRaceData(JArray races, string raceName)
-    {
-        foreach (JObject race in races)
-        {
-            if ((string)race["name"] == raceName)
-                return race;
-        }
-
-        return null;
-    }
-
-    // Applica un singolo modificatore di stat preso dal JSON.
-    // Alcune stats possono essere "bloccate" se una specie usa l'operazione set.
-    private void ApplyStatModifier(JObject raceData, string statName, ref float statValue, HashSet<string> lockedStats)
+    // Applica un singolo modificatore di stat preso da uno ScriptableObject specie.
+    // Alcune stats possono essere "bloccate" se una specie usa l'operazione Set.
+    private void ApplyStatModifier(BeeSpeciesStatModifier statModifier, string statName, ref float statValue, HashSet<string> lockedStats)
     {
         if (lockedStats.Contains(statName))
             return;
 
-        JObject statData = raceData[statName] as JObject;
-        if (statData == null)
+        if (statModifier.operation == BeeSpeciesModifierOperation.Default)
             return;
 
-        string operation = (string)statData["operation"];
-        JToken modifierToken = statData["modifier"];
-
-        if (operation == "default" || modifierToken == null)
-            return;
-
-        if (modifierToken.Type == JTokenType.String && modifierToken.ToString() == "default")
-            return;
-
-        float modifier = modifierToken.Value<float>();
-
-        switch (operation)
+        switch (statModifier.operation)
         {
-            case "sum":
-                statValue += modifier;
+            case BeeSpeciesModifierOperation.Sum:
+                statValue += statModifier.modifier;
                 break;
 
-            case "multiplay":
-                statValue *= modifier;
+            case BeeSpeciesModifierOperation.Multiply:
+                statValue *= statModifier.modifier;
                 break;
 
-            case "set":
-                statValue = modifier;
+            case BeeSpeciesModifierOperation.Set:
+                statValue = statModifier.modifier;
                 lockedStats.Add(statName);
                 break;
         }
