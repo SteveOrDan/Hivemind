@@ -3062,6 +3062,57 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2044547538}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1568754977
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1568754979}
+  - component: {fileID: 1568754978}
+  m_Layer: 0
+  m_Name: NetworkUI
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1568754978
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1568754977}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bab29f43dd804266a173b0a95658f00a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Network.HostUI
+  roomCodeLabel: {fileID: 6947653667096257180}
+  requestPanel: {fileID: 3459680243302313075}
+  requesterNameLabel: {fileID: 4612308225138966302}
+  acceptButton: {fileID: 3255966262091940097}
+  rejectButton: {fileID: 7024595051085585069}
+  requestButton: {fileID: 6660056775555732178}
+  roomCodeInput: {fileID: 1552347931379741901}
+--- !u!4 &1568754979
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1568754977}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1571733347
 GameObject:
   m_ObjectHideFlags: 0
@@ -3409,14 +3460,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EditSystem.WorkbenchEditMode.WorkbenchEditModeManager
   ShowTopMostFoldoutHeaderGroup: 1
-  subGrid: {fileID: 0}
-  roomGrid: {fileID: 0}
-  previewTile: {fileID: 0}
-  validTilemap: {fileID: 0}
-  invalidTilemap: {fileID: 0}
-  workbenchPrefab: {fileID: 0}
-  workbenchParent: {fileID: 0}
-  workbenchPreview: {fileID: 0}
+  subGrid: {fileID: 1141161634}
+  roomGrid: {fileID: 9022583106333178321}
+  previewTile: {fileID: 11400000, guid: c73438cacd1005042a94ab756672bca9, type: 2}
+  validTilemap: {fileID: 1571733350}
+  invalidTilemap: {fileID: 535904269}
+  workbenchPrefab: {fileID: -2093184189644781195, guid: 6670f32f97e469e44a9f98b66bd3567c, type: 3}
+  workbenchParent: {fileID: 1542771878}
+  workbenchPreview: {fileID: 805472936}
   validColor: {r: 0, g: 1, b: 0, a: 0.5}
   invalidColor: {r: 1, g: 0, b: 0, a: 0.5}
   selectedWorkbench: {fileID: 0}
@@ -6711,7 +6762,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8217726006284086983}
-  - component: {fileID: 6842333717227548311}
   m_Layer: 5
   m_Name: NetworkUI
   m_TagString: Untagged
@@ -9015,25 +9065,6 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &6842333717227548311
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4362311434543125996}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bab29f43dd804266a173b0a95658f00a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Network.HostUI
-  roomCodeLabel: {fileID: 6947653667096257180}
-  requestPanel: {fileID: 3459680243302313075}
-  requesterNameLabel: {fileID: 4612308225138966302}
-  acceptButton: {fileID: 3255966262091940097}
-  rejectButton: {fileID: 7024595051085585069}
-  requestButton: {fileID: 6660056775555732178}
-  roomCodeInput: {fileID: 1552347931379741901}
 --- !u!224 &6873744115444209814
 RectTransform:
   m_ObjectHideFlags: 0
@@ -11074,6 +11105,7 @@ SceneRoots:
   - {fileID: 6687194080400255753}
   - {fileID: 8638132282469383680}
   - {fileID: 1992412176}
+  - {fileID: 1568754979}
   - {fileID: 235864424}
   - {fileID: 1141701378}
   - {fileID: 477200850}

@@ -1174,11 +1174,17 @@ namespace EditSystem.CellEditMode
 
         public void OnModeActivated()
         {
+            ComputeAllPlayersAvailableCells();
+            ShowPaintableCells();
+            
             InputManager.Instance.SwitchContext(InputContext.CellEditMode);
         }
 
         public void OnModeDeactivated()
         {
+            if (!HiveRegistry.TryGet(NetworkManager.Singleton.LocalClientId, out var entry)) return;
+            entry.PlayerHive.availableTilemap.ClearAllTiles();
+            
             Debug.Log("Switched out from Cell edit mode");
         }
         

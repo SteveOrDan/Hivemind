@@ -1,7 +1,6 @@
 ﻿using System.Collections.Generic;
 using Building;
 using EditSystem.CellEditMode;
-using EditSystem.FurnitureEditMode;
 using Input;
 using SaveAndLoad;
 using Unity.Netcode;
@@ -30,7 +29,7 @@ namespace EditSystem.WorkbenchEditMode
         [SerializeField] private WorkbenchPrefab workbenchPrefab;
         [SerializeField] private Transform workbenchParent;
         [Space]
-        [SerializeField] private FurniturePrefab workbenchPreview;
+        [SerializeField] private WorkbenchPrefab workbenchPreview;
         
         [Header("Colors")]
         [SerializeField] private Color validColor = new(0f, 1f, 0f, 0.5f);
