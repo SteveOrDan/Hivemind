@@ -28,11 +28,11 @@ namespace Input
 
         private PlayerInputActions _actions;
 
-        public PlayerInputActions.GameActions Game => _actions.Game;
-        public PlayerInputActions.ChatActions Chat => _actions.Chat;
-        public PlayerInputActions.MainMenuActions MainMenu => _actions.MainMenu;
-        public PlayerInputActions.EditModeActions EditMode => _actions.EditMode;
-        public PlayerInputActions.CellEditModeActions CellEditMode => _actions.CellEditMode;
+        public PlayerInputActions.GameActions           Game           => _actions.Game;
+        public PlayerInputActions.ChatActions           Chat           => _actions.Chat;
+        public PlayerInputActions.MainMenuActions       MainMenu       => _actions.MainMenu;
+        public PlayerInputActions.EditModeActions       EditMode       => _actions.EditMode;
+        public PlayerInputActions.CellEditModeActions   CellEditMode   => _actions.CellEditMode;
         public PlayerInputActions.FurnitureEditModeActions FurnitureEditMode => _actions.FurnitureEditMode;
         public PlayerInputActions.WorkbenchEditModeActions WorkbenchEditMode => _actions.WorkbenchEditMode;
 
@@ -58,8 +58,7 @@ namespace Input
 
         public void SwitchContext(InputContext newContext)
         {
-            // TODO: Keep updated with new input action maps
-            
+            // Disable every map first
             _actions.Game.Disable();
             _actions.Chat.Disable();
             _actions.MainMenu.Disable();
@@ -81,20 +80,26 @@ namespace Input
                 case InputContext.MainMenu:
                     _actions.MainMenu.Enable();
                     break;
-                
+
                 case InputContext.EditMode:
                     _actions.EditMode.Enable();
                     break;
 
+                // FIX: For every edit sub-mode, also enable the shared EditMode map.
+                // This ensures the E → ExitEditMode binding is always live while
+                // the player is inside any part of the building system.
                 case InputContext.CellEditMode:
+                    _actions.EditMode.Enable();
                     _actions.CellEditMode.Enable();
                     break;
 
                 case InputContext.FurnitureEditMode:
+                    _actions.EditMode.Enable();
                     _actions.FurnitureEditMode.Enable();
                     break;
-                
+
                 case InputContext.WorkbenchEditMode:
+                    _actions.EditMode.Enable();
                     _actions.WorkbenchEditMode.Enable();
                     break;
 

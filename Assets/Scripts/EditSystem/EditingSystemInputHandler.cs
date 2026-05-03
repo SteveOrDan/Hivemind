@@ -24,20 +24,20 @@ namespace EditSystem
 
         public static EditingSystemInputHandler Instance { get; private set; }
         
-        // Main check if false all other modes are false
+        // Main check — if false all sub-mode flags are also false
         public bool InEditMode { get; private set; }
         
-        // Sub-modes available only when InEditMode is true
-        public bool InCellEditMode { get; private set; }
+        // Sub-modes, only meaningful when InEditMode is true
+        public bool InCellEditMode      { get; private set; }
         public bool InFurnitureEditMode { get; private set; }
         public bool InWorkBenchEditMode { get; private set; }
         
         // --- Private variables ---------------------------------------------------------------------------------------
         
-        private EditMode _lastOpenedEditMode =  EditMode.Cell;
+        private EditMode _lastOpenedEditMode = EditMode.Cell;
         private IEditModeManager _activeEditModeManager;
         
-        private PlayerInputActions.GameActions _gameActions;
+        private PlayerInputActions.GameActions     _gameActions;
         private PlayerInputActions.EditModeActions _editModeActions;
 
         private void Awake()
@@ -53,39 +53,33 @@ namespace EditSystem
         
         private void OnEnable()
         {
-            _gameActions = InputManager.Instance.Game;
+            _gameActions     = InputManager.Instance.Game;
             _editModeActions = InputManager.Instance.EditMode;
 
-            _gameActions.EnterEditMode.performed += OnEnterEditMode;
-            _editModeActions.ExitEditMode.performed += OnExitEditMode;
+            _gameActions.EnterEditMode.performed     += OnEnterEditModeInput;
+            _editModeActions.ExitEditMode.performed  += OnExitEditModeInput;
         }
         
         private void OnDisable()
         {
-            _gameActions.EnterEditMode.performed -= OnEnterEditMode;
-            _editModeActions.ExitEditMode.performed -= OnExitEditMode;
+            _gameActions.EnterEditMode.performed     -= OnEnterEditModeInput;
+            _editModeActions.ExitEditMode.performed  -= OnExitEditModeInput;
         }
 
-        #region Input Actions Callbacks
+        // --- Input callbacks -----------------------------------------------------------------------------------------
 
-        private void OnEnterEditMode(InputAction.CallbackContext ctx)
-        {
-            EnterEditMode();
-        }
+        private void OnEnterEditModeInput(InputAction.CallbackContext ctx) => EnterEditMode();
+        private void OnExitEditModeInput (InputAction.CallbackContext ctx) => ExitEditMode();
 
-        private void OnExitEditMode(InputAction.CallbackContext ctx)
-        {
-            ExitEditMode();
-        }
-
-        #endregion
+        // --- Public methods ------------------------------------------------------------------------------------------
         
         public void EnterEditMode()
         {
+            if (InEditMode) return;
             InEditMode = true;
-            
-            GameUIController.Instance.OpenEditModeUI();
-            
+
+            // REMOVE: GameUIController.Instance.OpenEditModeUI();
+
             NotifyAllManagersEditModeEntered();
             ActivateMode(_lastOpenedEditMode);
             uiController.OnEnterEditMode(_lastOpenedEditMode);
@@ -93,11 +87,23 @@ namespace EditSystem
 
         public void ExitEditMode()
         {
+            if (!InEditMode) return;
             InEditMode = false;
-            
+
+            // REMOVE: GameUIController.Instance.OpenGameUI();
+
+            _activeEditModeManager?.OnModeDeactivated();
+            _activeEditModeManager = null;
             NotifyAllManagersEditModeExited();
             DisableAllModes();
             uiController.OnExitEditMode();
+            InputManager.Instance.SwitchContext(InputContext.Game); // keep this
+        }
+        
+        public void ToggleEditMode()
+        {
+            if (InEditMode) ExitEditMode();
+            else EnterEditMode();
         }
 
         public void ActivateMode(EditMode mode)
@@ -109,22 +115,22 @@ namespace EditSystem
             
             switch (mode)
             {
-                case EditMode.Cell: 
+                case EditMode.Cell:
                     InCellEditMode = true;
                     _activeEditModeManager = CellEditModeManager.Instance;
                     break;
                     
-                case EditMode.Furniture: 
+                case EditMode.Furniture:
                     InFurnitureEditMode = true;
                     _activeEditModeManager = FurnitureEditModeManager.Instance;
                     break;
                 
-                case EditMode.Workbench: 
+                case EditMode.Workbench:
                     InWorkBenchEditMode = true;
                     _activeEditModeManager = WorkbenchEditModeManager.Instance;
                     break;
                 
-                default: 
+                default:
                     _activeEditModeManager = null;
                     Debug.LogWarning($"Unexpected EditMode: {mode}");
                     break;
@@ -132,6 +138,8 @@ namespace EditSystem
             
             _activeEditModeManager?.OnModeActivated();
         }
+
+        // --- Private helpers -----------------------------------------------------------------------------------------
 
         private void NotifyAllManagersEditModeEntered()
         {
@@ -149,7 +157,7 @@ namespace EditSystem
 
         private void DisableAllModes()
         {
-            InCellEditMode = false;
+            InCellEditMode      = false;
             InFurnitureEditMode = false;
             InWorkBenchEditMode = false;
         }
