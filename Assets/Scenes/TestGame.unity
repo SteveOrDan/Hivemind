@@ -414,7 +414,7 @@ MonoBehaviour:
   previewTile: {fileID: 11400000, guid: c73438cacd1005042a94ab756672bca9, type: 2}
   validTilemap: {fileID: 6031059136351647198}
   invalidTilemap: {fileID: 1342404551}
-  furniturePrefab: {fileID: -7039728756445706726, guid: c920e7c651bbcfe48ad4bb75f32a2523, type: 3}
+  furniturePrefab: {fileID: -2784533801290295360, guid: c920e7c651bbcfe48ad4bb75f32a2523, type: 3}
   furnitureParent: {fileID: 1791248616}
   furniturePreview: {fileID: 1449069746}
   validColor: {r: 0, g: 1, b: 0, a: 0.5}
@@ -3465,7 +3465,7 @@ MonoBehaviour:
   previewTile: {fileID: 11400000, guid: c73438cacd1005042a94ab756672bca9, type: 2}
   validTilemap: {fileID: 1571733350}
   invalidTilemap: {fileID: 535904269}
-  workbenchPrefab: {fileID: -2093184189644781195, guid: 6670f32f97e469e44a9f98b66bd3567c, type: 3}
+  workbenchPrefab: {fileID: 3413073886790516683, guid: 6670f32f97e469e44a9f98b66bd3567c, type: 3}
   workbenchParent: {fileID: 1542771878}
   workbenchPreview: {fileID: 805472936}
   validColor: {r: 0, g: 1, b: 0, a: 0.5}
@@ -7134,9 +7134,9 @@ MonoBehaviour:
   playerHivePrefab: {fileID: 5035597748322723732, guid: 1b5a53fd82164af46b48ba3e5eaea0bc, type: 3}
   tilemapPrefab: {fileID: 4059389058184475916, guid: 89ec3e8bb4b7a8d4fa38a08dc31078a2, type: 3}
   subGrid: {fileID: 1141161634}
-  furniturePrefab: {fileID: -7039728756445706726, guid: c920e7c651bbcfe48ad4bb75f32a2523, type: 3}
+  furniturePrefab: {fileID: -2784533801290295360, guid: c920e7c651bbcfe48ad4bb75f32a2523, type: 3}
   furnitureParent: {fileID: 1791248616}
-  workbenchesPrefab: {fileID: -2093184189644781195, guid: 6670f32f97e469e44a9f98b66bd3567c, type: 3}
+  workbenchesPrefab: {fileID: 3413073886790516683, guid: 6670f32f97e469e44a9f98b66bd3567c, type: 3}
   workbenchesParent: {fileID: 1542771878}
   onHivesLoaded:
     m_PersistentCalls:

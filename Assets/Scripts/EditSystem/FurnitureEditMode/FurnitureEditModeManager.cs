@@ -25,10 +25,10 @@ namespace EditSystem.FurnitureEditMode
         [SerializeField] private Tilemap validTilemap;
         [SerializeField] private Tilemap invalidTilemap;
         [Space]
-        [SerializeField] private FurniturePrefab furniturePrefab;
+        [SerializeField] private Furniture furniturePrefab;
         [SerializeField] private Transform furnitureParent;
         [Space]
-        [SerializeField] private FurniturePrefab furniturePreview;
+        [SerializeField] private FurniturePreview furniturePreview;
         
         [Header("Colors")]
         [SerializeField] private Color validColor = new(0f, 1f, 0f, 0.5f);
@@ -113,7 +113,12 @@ namespace EditSystem.FurnitureEditMode
             Vector3 worldPos = subGrid.GetCellCenterWorld(subGridHoveredCell);
             var newFurniture = Instantiate(furniturePrefab, furnitureParent);
             
-            newFurniture.UpdateRendering(worldPos, rotation, isMirrored, furnitureDef.sprite);
+            newFurniture.Init(
+                furnitureDef,
+                worldPos, 
+                rotation, 
+                isMirrored, 
+                furnitureDef.sprite);
 
             if (HiveRegistry.TryGet(ownerId, out var entry))
             {
@@ -173,10 +178,14 @@ namespace EditSystem.FurnitureEditMode
             {
                 furniturePreview.gameObject.SetActive(true);
                 
-                furniturePreview.UpdateRendering(subGrid.GetCellCenterWorld(hoveredCell), _rotation, _mirrored, selectedFurniture.sprite);
-                furniturePreview.UpdateColor(valid
-                    ? new Color(validColor.r, validColor.g, validColor.b, 0.75f)
-                    : new Color(invalidColor.r, invalidColor.g, invalidColor.b, 0.75f));
+                furniturePreview.UpdateRendering(
+                    subGrid.GetCellCenterWorld(hoveredCell),
+                    _rotation,
+                    _mirrored,
+                    selectedFurniture.sprite,
+                    valid
+                        ? new Color(validColor.r, validColor.g, validColor.b, 0.75f)
+                        : new Color(invalidColor.r, invalidColor.g, invalidColor.b, 0.75f));
             }
             else
             {

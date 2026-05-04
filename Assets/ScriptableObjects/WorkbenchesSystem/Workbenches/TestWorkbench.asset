@@ -22,4 +22,4 @@ MonoBehaviour:
   canMirror: 0
   resourceProduced: 1
   productionPerSecond: 10
-  requiredWorkerAmount: 0
+  requiredWorkerAmount: 1

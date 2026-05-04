@@ -26,10 +26,10 @@ namespace EditSystem.WorkbenchEditMode
         [SerializeField] private Tilemap validTilemap;
         [SerializeField] private Tilemap invalidTilemap;
         [Space]
-        [SerializeField] private WorkbenchPrefab workbenchPrefab;
+        [SerializeField] private Workbench workbenchPrefab;
         [SerializeField] private Transform workbenchParent;
         [Space]
-        [SerializeField] private WorkbenchPrefab workbenchPreview;
+        [SerializeField] private WorkbenchPreview workbenchPreview;
         
         [Header("Colors")]
         [SerializeField] private Color validColor = new(0f, 1f, 0f, 0.5f);
@@ -114,7 +114,12 @@ namespace EditSystem.WorkbenchEditMode
             Vector3 worldPos = subGrid.GetCellCenterWorld(subGridHoveredCell);
             var newWorkbench = Instantiate(workbenchPrefab, workbenchParent);
             
-            newWorkbench.UpdateRendering(worldPos, rotation, isMirrored, workbenchDef.sprite);
+            newWorkbench.Init(
+                workbenchDef,
+                worldPos, 
+                rotation, 
+                isMirrored, 
+                workbenchDef.sprite);
 
             if (HiveRegistry.TryGet(ownerId, out var entry))
             {
@@ -174,10 +179,14 @@ namespace EditSystem.WorkbenchEditMode
             {
                 workbenchPreview.gameObject.SetActive(true);
                 
-                workbenchPreview.UpdateRendering(subGrid.GetCellCenterWorld(hoveredCell), _rotation, _mirrored, selectedWorkbench.sprite);
-                workbenchPreview.UpdateColor(valid
-                    ? new Color(validColor.r, validColor.g, validColor.b, 0.75f)
-                    : new Color(invalidColor.r, invalidColor.g, invalidColor.b, 0.75f));
+                workbenchPreview.UpdateRendering(
+                    subGrid.GetCellCenterWorld(hoveredCell), 
+                    _rotation, 
+                    _mirrored, 
+                    selectedWorkbench.sprite,
+                    valid
+                        ? new Color(validColor.r, validColor.g, validColor.b, 0.75f)
+                        : new Color(invalidColor.r, invalidColor.g, invalidColor.b, 0.75f));
             }
             else
             {

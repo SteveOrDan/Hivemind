@@ -25,11 +25,11 @@ public class HiveLoader : MonoBehaviour, ILoadable
 
     [Header("Furniture")] 
     [SerializeField] private Grid subGrid;
-    [SerializeField] private FurniturePrefab furniturePrefab;
+    [SerializeField] private Furniture furniturePrefab;
     [SerializeField] private Transform furnitureParent;
     
     [Header("Workbenches")]
-    [SerializeField] private WorkbenchPrefab workbenchesPrefab;
+    [SerializeField] private Workbench workbenchesPrefab;
     [SerializeField] private Transform workbenchesParent;
     
     private const int CellsBuiltPerFrame = 25;
@@ -173,7 +173,8 @@ public class HiveLoader : MonoBehaviour, ILoadable
         
         var placedFurniture = Instantiate(furniturePrefab, furnitureParent);
         
-        placedFurniture.UpdateRendering(
+        placedFurniture.Init(
+            FurnitureRegistry.Instance.Get(furniture.id),
             finalPos,
             furniture.rotationAngle,
             furniture.isMirrored,
@@ -191,7 +192,8 @@ public class HiveLoader : MonoBehaviour, ILoadable
         
         var placedWorkbench = Instantiate(workbenchesPrefab, workbenchesParent);
         
-        placedWorkbench.UpdateRendering(
+        placedWorkbench.Init(
+            WorkbenchesRegistry.Instance.Get(workbench.id),
             finalPos,
             workbench.rotationAngle,
             workbench.isMirrored,
