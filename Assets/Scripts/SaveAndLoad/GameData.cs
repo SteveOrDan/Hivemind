@@ -11,6 +11,7 @@ namespace SaveAndLoad
         public HiveData hiveData;
         public List<AvailableFurnitureData> availableFurnitureData;
         public List<AvailableWorkbenchData> availableWorkbenchData;
+        public List<BeeData> bees;
         
         // TODO: Add any variable to be saved
 

@@ -13,6 +13,9 @@ GameObject:
   - component: {fileID: 4731077941166657987}
   - component: {fileID: 1807536396805147430}
   - component: {fileID: 3921408765223341101}
+  - component: {fileID: -5186940528324737923}
+  - component: {fileID: -7416336916427948947}
+  - component: {fileID: -6577214346987112657}
   m_Layer: 0
   m_Name: Bee PlaceHolder1
   m_TagString: Untagged
@@ -85,7 +88,7 @@ SpriteRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
-  m_Color: {r: 0.88140154, g: 0.8237292, b: 0, a: 1}
+  m_Color: {r: 1, g: 0.055136576, b: 0, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -157,3 +160,52 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BeeClickHandler
   bee: {fileID: 4731077941166657987}
   beeActionMenuPrefab: {fileID: 7097083874525461038, guid: 86c9f32a6a3bb714895fd5242ba33053, type: 3}
+--- !u!195 &-5186940528324737923
+NavMeshAgent:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6882988680988891216}
+  m_Enabled: 1
+  m_AgentTypeID: -1372625422
+  m_Radius: 0.125
+  m_Speed: 1.5
+  m_Acceleration: 8
+  avoidancePriority: 50
+  m_AngularSpeed: 120
+  m_StoppingDistance: 0
+  m_AutoTraverseOffMeshLink: 1
+  m_AutoBraking: 1
+  m_AutoRepath: 1
+  m_Height: 0.25
+  m_BaseOffset: 0.125
+  m_WalkableMask: 4294967295
+  m_ObstacleAvoidanceType: 4
+--- !u!114 &-7416336916427948947
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6882988680988891216}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b8dd0467efd04440846e8f765eb9fe4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Bees.BeeMovement
+  speed: 2
+  stoppingDistance: 0.15
+--- !u!114 &-6577214346987112657
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6882988680988891216}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d94dd43e9a7d1fd4e9dfd3f7d7a1e45a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Bees.BeeAgent
+  hiveNavMesh: {fileID: 0}

@@ -61,6 +61,7 @@ namespace EditSystem.CellEditMode
         
         /// The whole hive (visible)
         private readonly HashSet<Vector3Int> _occupiedCells = new();
+        public IReadOnlyCollection<Vector3Int> OccupiedCells => _occupiedCells;
         /// Non deletable cells
         private readonly HashSet<Vector3Int> _lockedCells = new();
         /// The available cells when player has pending additions (Updated on new cell painted)
