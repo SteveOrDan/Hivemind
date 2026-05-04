@@ -60,7 +60,7 @@ namespace Input
         }
 
         // Gestisce il click nel contesto Game facendo un raycast 2D sul punto del mouse.
-        // Se il collider colpito appartiene a un handler di click, inoltra il click alla logica corretta.
+        // Se il collider colpito appartiene a un'azione ape o a un'ape, inoltra il click alla logica corretta.
         private void Update()
         {
             // Il click sulle api e attivo solo durante il gameplay normale.
@@ -87,12 +87,13 @@ namespace Input
 
             // Se il collider appartiene a un bottone azione dell'ape, quel click ha priorita
             // rispetto all'ape sottostante.
-            BeeActionClickHandler clickedAction = hitCollider != null
-                ? hitCollider.GetComponentInParent<BeeActionClickHandler>()
+            BeeAction clickedAction = hitCollider != null
+                ? hitCollider.GetComponentInParent<BeeAction>()
                 : null;
             if (clickedAction != null)
             {
-                clickedAction.OnClicked();
+                clickedAction.BeeActionClick();
+                BeeClickHandler.CloseOpenMenu();
                 return;
             }
 

@@ -612,6 +612,9 @@ GameObject:
   m_Component:
   - component: {fileID: 148167687}
   - component: {fileID: 148167686}
+  - component: {fileID: 148167690}
+  - component: {fileID: 148167689}
+  - component: {fileID: 148167688}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -668,6 +671,58 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &148167688
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 148167685}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d25b2b8f3e24ca48a35bf1a7aa67db2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TimeManager
+  realSecondsPerTick: 2
+--- !u!114 &148167689
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 148167685}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2a5fdc9756aacf46bac4bbb06319cd5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ResourcesManager
+  honey: 1000
+  resin: 1000
+  water: 1000
+  glue: 1000
+  pollen: 1000
+  nectar: 1000
+  food: 1000
+  honeyText: {fileID: 1980833806}
+  resinText: {fileID: 110443281}
+  waterText: {fileID: 1034651656}
+  glueText: {fileID: 1949538744}
+  pollenText: {fileID: 865222386}
+  nectarText: {fileID: 5908803}
+  foodText: {fileID: 634649265}
+--- !u!114 &148167690
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 148167685}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e4f8d2e82736db49a22600aca52ff63, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DeBug
+  beePrefab: {fileID: 4731077941166657987, guid: 2d3ae6b325cef7f448e0ae077c56ff1a, type: 3}
 --- !u!1 &161091677
 GameObject:
   m_ObjectHideFlags: 0
@@ -5599,7 +5654,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1920499032
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5632,13 +5687,13 @@ MonoBehaviour:
   pollen: 1000
   nectar: 1000
   food: 1000
-  honeyText: {fileID: 0}
-  resinText: {fileID: 0}
-  waterText: {fileID: 0}
-  glueText: {fileID: 0}
-  pollenText: {fileID: 0}
-  nectarText: {fileID: 0}
-  foodText: {fileID: 0}
+  honeyText: {fileID: 1980833806}
+  resinText: {fileID: 110443281}
+  waterText: {fileID: 1034651656}
+  glueText: {fileID: 1949538744}
+  pollenText: {fileID: 865222386}
+  nectarText: {fileID: 5908803}
+  foodText: {fileID: 634649265}
 --- !u!114 &1920499034
 MonoBehaviour:
   m_ObjectHideFlags: 0
