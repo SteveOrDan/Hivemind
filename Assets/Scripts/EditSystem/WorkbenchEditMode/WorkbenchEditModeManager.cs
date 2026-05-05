@@ -42,7 +42,7 @@ namespace EditSystem.WorkbenchEditMode
         private int _rotation; // 0–5, each step = 60 degrees CW
         private bool _mirrored;
         
-        private readonly HashSet<Vector3Int> _occupiedSubCells = new();
+        // private readonly HashSet<Vector3Int> _occupiedSubCells = new();
 
         private void Awake()
         {
@@ -109,7 +109,7 @@ namespace EditSystem.WorkbenchEditMode
             var cells = GetFootprintSubCells(workbenchId, subGridHoveredCell, rotation, isMirrored);
             
             foreach (Vector3Int cell in cells)
-                _occupiedSubCells.Add(cell);
+                SubGridManager.OccupiedSubCells.Add(cell);
 
             Vector3 worldPos = subGrid.GetCellCenterWorld(subGridHoveredCell);
             var newWorkbench = Instantiate(workbenchPrefab, workbenchParent);
@@ -198,7 +198,7 @@ namespace EditSystem.WorkbenchEditMode
 
         #region Helpers
 
-        private List<Vector3Int> GetFootprintSubCells(string workbenchId, Vector3Int pivot, int rotation, bool isMirrored)
+        public List<Vector3Int> GetFootprintSubCells(string workbenchId, Vector3Int pivot, int rotation, bool isMirrored)
         {
             var result = new List<Vector3Int>();
             WorkbenchDefinitionScrObj workbenchDef = WorkbenchesRegistry.Instance.Get(workbenchId);
@@ -222,7 +222,7 @@ namespace EditSystem.WorkbenchEditMode
 
             foreach (Vector3Int cell in cells)
             {
-                if (_occupiedSubCells.Contains(cell)) return false;
+                if (SubGridManager.OccupiedSubCells.Contains(cell)) return false;
 
                 Tilemap room = GetRoomForSubCell(cell);
                 if (room == null) return false;

@@ -18,12 +18,23 @@ namespace EditSystem.FurnitureEditMode
             gameObject.transform.localScale = new Vector3(mirrored ? -1f : 1f, 1f, 1f);
             spriteRenderer.sprite = sprite;
             
+            FurnitureRegistry.Instance.PlacedFurniture.Add(this);
+            
             Collider2D[] workbenchesInRange = Physics2D.OverlapCircleAll(position, definition.buffRange, LayerMask.GetMask("Workbench"));
-
+            
+            Debug.Log($"Furniture Init. Found {workbenchesInRange.Length} workbenches");
             foreach (Collider2D w in workbenchesInRange)
             {
-                w.gameObject.GetComponent<Workbench>()?.ProductionSpeed.AddModifier(definition.productionSpeedPercentageBuff, ModifierType.Percentage);
+                w.gameObject.GetComponent<Workbench>().AddModifier(definition.productionSpeedPercentageBuff, ModifierType.Percentage);
             }
+        }
+
+        private void OnDrawGizmos()
+        {
+            if (Definition == null) return;
+            
+            Gizmos.color = Color.red;
+            Gizmos.DrawWireSphere(transform.position, Definition.buffRange);
         }
     }
 }

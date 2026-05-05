@@ -10,7 +10,6 @@ using UnityEngine.Tilemaps;
 
 namespace EditSystem.FurnitureEditMode
 {
-    // TODO: Placing furniture should affect workbenches in the same room
     public class FurnitureEditModeManager : NetworkBehaviour, IEditModeManager
     {
         public static FurnitureEditModeManager Instance { get; private set; }
@@ -41,7 +40,7 @@ namespace EditSystem.FurnitureEditMode
         private int _rotation; // 0–5, each step = 60 degrees CW
         private bool _mirrored;
         
-        private readonly HashSet<Vector3Int> _occupiedSubCells = new();
+        // private readonly HashSet<Vector3Int> _occupiedSubCells = new();
 
         private void Awake()
         {
@@ -108,7 +107,7 @@ namespace EditSystem.FurnitureEditMode
             var cells = GetFootprintSubCells(furnitureId, subGridHoveredCell, rotation, isMirrored);
             
             foreach (Vector3Int cell in cells)
-                _occupiedSubCells.Add(cell);
+                SubGridManager.OccupiedSubCells.Add(cell);
 
             Vector3 worldPos = subGrid.GetCellCenterWorld(subGridHoveredCell);
             var newFurniture = Instantiate(furniturePrefab, furnitureParent);
@@ -183,6 +182,7 @@ namespace EditSystem.FurnitureEditMode
                     _rotation,
                     _mirrored,
                     selectedFurniture.sprite,
+                    selectedFurniture.buffRange,
                     valid
                         ? new Color(validColor.r, validColor.g, validColor.b, 0.75f)
                         : new Color(invalidColor.r, invalidColor.g, invalidColor.b, 0.75f));
@@ -197,7 +197,7 @@ namespace EditSystem.FurnitureEditMode
 
         #region Helpers
 
-        private List<Vector3Int> GetFootprintSubCells(string furnitureId, Vector3Int pivot, int rotation, bool isMirrored)
+        public List<Vector3Int> GetFootprintSubCells(string furnitureId, Vector3Int pivot, int rotation, bool isMirrored)
         {
             var result = new List<Vector3Int>();
             FurnitureDefinitionScrObj furnitureDef = FurnitureRegistry.Instance.Get(furnitureId);
@@ -221,7 +221,7 @@ namespace EditSystem.FurnitureEditMode
 
             foreach (Vector3Int cell in cells)
             {
-                if (_occupiedSubCells.Contains(cell)) return false;
+                if (SubGridManager.OccupiedSubCells.Contains(cell)) return false;
 
                 Tilemap room = GetRoomForSubCell(cell);
                 if (room == null) return false;

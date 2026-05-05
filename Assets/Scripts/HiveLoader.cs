@@ -165,6 +165,15 @@ public class HiveLoader : MonoBehaviour, ILoadable
 
     private void PlaceFurniture(FurnitureData furniture, Vector2Int axialOffset)
     {
+        var cells = FurnitureEditModeManager.Instance.GetFootprintSubCells(
+            furniture.id, 
+            new Vector3Int(furniture.pivotCellPosition.x, furniture.pivotCellPosition.y), 
+            furniture.rotationAngle, 
+            furniture.isMirrored);
+            
+        foreach (Vector3Int cell in cells)
+            SubGridManager.OccupiedSubCells.Add(cell);
+        
         Vector2Int cellPosition = HexGrid.AxialToOddQ(
             HexGrid.OddQToAxial(furniture.pivotCellPosition) + axialOffset * 4);
         Vector3Int finalTargetCell = new Vector3Int(cellPosition.x, cellPosition.y, 0);
@@ -184,6 +193,15 @@ public class HiveLoader : MonoBehaviour, ILoadable
 
     private void PlaceWorkbench(WorkbenchData workbench, Vector2Int axialOffset)
     {
+        var cells = WorkbenchEditModeManager.Instance.GetFootprintSubCells(
+            workbench.id, 
+            new Vector3Int(workbench.pivotCellPosition.x, workbench.pivotCellPosition.y), 
+            workbench.rotationAngle, 
+            workbench.isMirrored);
+            
+        foreach (Vector3Int cell in cells)
+            SubGridManager.OccupiedSubCells.Add(cell);
+        
         Vector2Int cellPosition = HexGrid.AxialToOddQ(
             HexGrid.OddQToAxial(workbench.pivotCellPosition) + axialOffset);
         Vector3Int finalTargetCell = new Vector3Int(cellPosition.x, cellPosition.y, 0);

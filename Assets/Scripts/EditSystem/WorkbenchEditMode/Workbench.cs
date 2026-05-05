@@ -6,14 +6,17 @@ namespace EditSystem.WorkbenchEditMode
     public class Workbench : MonoBehaviour
     {
         [SerializeField] private SpriteRenderer spriteRenderer;
-        public WorkbenchDefinitionScrObj Definition { get; private set; }
+        [SerializeField] private Transform buffsParent;
+        [SerializeField] private BuffIconUI buffPrefab;
         
-        public Stat ProductionSpeed { get; private set; }
+        public WorkbenchDefinitionScrObj Definition { get; private set; }
+
+        private Stat _productionSpeed;
 
         public void Init(WorkbenchDefinitionScrObj definition, Vector3 position, int rotation, bool mirrored, Sprite sprite)
         {
             Definition = definition;
-            ProductionSpeed = new Stat(definition.productionPerSecond);
+            _productionSpeed = new Stat(definition.productionPerSecond);
             
             gameObject.SetActive(true);
             transform.position = position;
@@ -23,11 +26,20 @@ namespace EditSystem.WorkbenchEditMode
 
             foreach (var furniture in FurnitureRegistry.Instance.PlacedFurniture)
             {
-                if (Vector3.Distance(furniture.gameObject.transform.position, position) <= furniture.Definition.buffRange)
+                if (Vector3.Distance(furniture.gameObject.transform.position, gameObject.transform.position) <= furniture.Definition.buffRange)
                 {
-                    ProductionSpeed.AddModifier(furniture.Definition.productionSpeedPercentageBuff, ModifierType.Percentage);
+                    AddModifier(furniture.Definition.productionSpeedPercentageBuff, ModifierType.Percentage);
                 }
             }
+        }
+
+        public void AddModifier(float value, ModifierType type)
+        {
+            _productionSpeed.AddModifier(value, type);
+            
+            // Add icon?
+            BuffIconUI buff = Instantiate(buffPrefab, buffsParent);
+            // buff.Init();
         }
     }
 }

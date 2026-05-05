@@ -24,4 +24,5 @@ MonoBehaviour:
   - {x: 1, y: -1}
   canRotate: 1
   canMirror: 1
-  workbenchProductionSpeedPercentageBuff: 0.75
+  productionSpeedPercentageBuff: 0.2
+  buffRange: 8
