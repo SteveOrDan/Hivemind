@@ -87,8 +87,8 @@ namespace Input
 
             // Se il collider appartiene a un bottone azione dell'ape, quel click ha priorita
             // rispetto all'ape sottostante.
-            BeeAction clickedAction = hitCollider != null
-                ? hitCollider.GetComponentInParent<BeeAction>()
+            ActionOption clickedAction = hitCollider != null
+                ? hitCollider.GetComponentInParent<ActionOption>()
                 : null;
             if (clickedAction != null)
             {
@@ -100,15 +100,23 @@ namespace Input
             // Qualunque click che non finisca su un esagono chiude il menu azioni aperto.
             BeeClickHandler.CloseOpenMenu();
 
+            // Se il click non colpisce nulla, il focus sull'ape precedente viene rimosso.
             if (hitCollider == null)
+            {
+                BeeClickHandler.ClearSelection();
                 return;
+            }
 
             // Se il collider appartiene a un'ape, richiama il suo handler di click.
             BeeClickHandler clickedBee = hitCollider.GetComponentInParent<BeeClickHandler>();
             if (clickedBee != null)
             {
                 clickedBee.OnClicked();
+                return;
             }
+
+            // Se il click ha colpito altro ma non un'ape, la selezione corrente viene annullata.
+            BeeClickHandler.ClearSelection();
         }
 
         public void SwitchContext(InputContext newContext)

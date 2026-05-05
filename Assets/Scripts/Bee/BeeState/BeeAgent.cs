@@ -29,6 +29,8 @@ namespace Bees
         private BeeStateMachine _stateMachine;
         private BeeWander       _wander;
         private BeeMovement     _movement;
+        private bool            _isSleeping;
+        private bool            _isInitialised;
 
         // ─── Unity lifecycle ───────────────────────────────────────────────
 
@@ -55,10 +57,14 @@ namespace Bees
             // Initialise wander after Start so the NavMesh is guaranteed baked.
             _wander.Initialise(hiveNavMesh);
             _movement.SetDestination(_wander.RoamTarget);
+            _isInitialised = true;
         }
 
         private void Update()
         {
+            // Durante il sonno il wandering viene sospeso del tutto.
+            if (_isSleeping) return;
+
             switch (_stateMachine.Current)
             {
                 case BeeState.Wander:         UpdateWander();         break;
@@ -86,6 +92,28 @@ namespace Bees
             // Pick a fresh roam target so the bee doesn't stand still after a task.
             _wander.PickNewRoamTarget(hiveNavMesh);
             _movement.SetDestination(_wander.RoamTarget);
+        }
+
+        /// <summary>
+        /// Sospende o riattiva il comportamento autonomo dell'ape.
+        /// Quando dorme l'agente si ferma immediatamente; al risveglio torna a vagare.
+        /// </summary>
+        public void SetSleeping(bool isSleeping)
+        {
+            if (_isSleeping == isSleeping) return;
+
+            _isSleeping = isSleeping;
+
+            if (_isSleeping)
+            {
+                _movement.Stop();
+                return;
+            }
+
+            if (!_isInitialised || hiveNavMesh == null)
+                return;
+
+            ClearDestination();
         }
 
         // ─── State handlers ────────────────────────────────────────────────

@@ -4,12 +4,12 @@ using UnityEngine;
 public class BeeActionClickHandler : MonoBehaviour
 {
     // Azione da eseguire quando questo bottone viene cliccato.
-    [SerializeField] private BeeAction beeAction;
+    [SerializeField] private ActionOption beeAction;
 
     // Metodo richiamato dall'InputManager quando il raycast 2D colpisce questo bottone.
     public void OnClicked()
     {
-        BeeAction targetAction = beeAction != null ? beeAction : GetComponentInParent<BeeAction>();
+        ActionOption targetAction = beeAction != null ? beeAction : GetComponentInParent<ActionOption>();
 
         if (targetAction == null)
         {

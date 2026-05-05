@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using Bees;
 
 // Gestisce stats, bisogni e ciclo di vita di una singola ape.
 public class Bee : MonoBehaviour
@@ -7,8 +8,18 @@ public class Bee : MonoBehaviour
     // Numero di tick che compongono una giornata completa in-game.
     private const int TicksPerDay = 24;
 
+    // Distanza massima entro cui consideriamo l'ape arrivata alla destinazione di un'azione.
+    private const float ActionDestinationTolerance = 0.1f;
+
     // Registry contenente tutte le definizioni ScriptableObject delle specie di ape.
     [SerializeField] private BeeSpeciesRegistryScrObj speciesRegistry;
+
+    // Riferimento opzionale allo SpriteRenderer del placeholder dell'ape.
+    // Se non assegnato viene cercato automaticamente sullo stesso GameObject.
+    [SerializeField] private SpriteRenderer beeSpriteRenderer;
+
+    // Colore usato per indicare che l'ape sta dormendo e non e disponibile.
+    [SerializeField] private Color sleepingColor = Color.black;
 
     // Stat base/genetiche dell'ape.
     private float lifeSpan;
@@ -27,6 +38,14 @@ public class Bee : MonoBehaviour
 
     // Specie che compongono testa, corpo e pungiglione dell'ape.
     private BeeSpecies[] species;
+
+    // Lista delle azioni ancora da eseguire, in coda.
+    private List<BeeAction> pendingActions = new List<BeeAction>();
+
+    private int actionProgress;
+
+    // Azione che l'ape sta eseguendo in questo momento.
+    private BeeAction currentAction;
 
     // Tick di vita rimanenti prima della morte.
     private int tickLife;
@@ -52,6 +71,27 @@ public class Bee : MonoBehaviour
     // True se l'ape si trova attualmente nello stato di sonno.
     private bool isSleeping;
 
+    // True se questa ape e attualmente la selezione attiva del giocatore.
+    private bool selected;
+
+    // Colore originale del placeholder, ripristinato quando l'ape si sveglia.
+    private Color awakeColor;
+
+    // Riferimento al controller di movimento/navmesh dell'ape.
+    private BeeAgent beeAgent;
+
+    // Cacha i componenti locali usati per pilotare movimento e feedback visivo del sonno.
+    private void Awake()
+    {
+        beeAgent = GetComponent<BeeAgent>();
+
+        if (beeSpriteRenderer == null)
+            beeSpriteRenderer = GetComponent<SpriteRenderer>();
+
+        if (beeSpriteRenderer != null)
+            awakeColor = beeSpriteRenderer.color;
+    }
+
     // Inizializza l'ape con le tre specie che la compongono e calcola tutti i valori runtime derivati.
     public void Initialize(BeeSpecies head, BeeSpecies body, BeeSpecies stinger)
     {
@@ -71,6 +111,10 @@ public class Bee : MonoBehaviour
         lastWakeTick = currentTick;
         sleepTicksRemaining = 0;
         isSleeping = false;
+        selected = false;
+        actionProgress = 0;
+        currentAction = null;
+        pendingActions.Clear();
 
         Debug.Log(ToString());
     }
@@ -193,7 +237,26 @@ public class Bee : MonoBehaviour
             $"  TickLife: {tickLife}\n" +
             $"  SleepDurationTicks: {sleepDurationTicks}\n" +
             $"  IsSleeping: {isSleeping}\n" +
+            $"  Selected: {selected}\n" +
+            $"  SleepStatus: {GetSleepStatusText()}\n" +
+            $"  CurrentAction: {(currentAction != null ? currentAction.ToString() : "None")}\n" +
+            $"  PendingActionsCount: {pendingActions.Count}\n" +
             "}";
+    }
+
+    // Restituisce se l'ape e selezionata in questo momento.
+    public bool IsSelected()
+    {
+        return selected;
+    }
+
+    // Imposta lo stato di selezione dell'ape.
+    public void SetSelected(bool isSelected)
+    {
+        selected = isSelected;
+
+        if (selected)
+            RefreshSelectedBeeInfoPanel();
     }
 
     // Restituisce una stat in base al nome testuale richiesto.
@@ -253,6 +316,9 @@ public class Bee : MonoBehaviour
         {
             TimeManager.Instance.OnTickPassed -= HandleTickPassed;
         }
+
+        if (selected)
+            BeeClickHandler.ClearSelection();
     }
 
     // Gestisce tutto il ciclo per tick dell'ape.
@@ -280,6 +346,7 @@ public class Bee : MonoBehaviour
             {
                 isSleeping = false;
                 lastWakeTick = currentTick;
+                UpdateSleepStateVisuals(false);
                 Debug.Log("Mi sono svegliata !!!");
             }
             else
@@ -313,6 +380,11 @@ public class Bee : MonoBehaviour
             StartSleeping();
             Debug.Log("Ho iniziato a dormire");
         }
+
+        UpdateCurrentAction();
+
+        if (selected)
+            RefreshSelectedBeeInfoPanel();
     }
 
     // Prova a far mangiare l'ape consumando Food dal ResourcesManager.
@@ -368,6 +440,7 @@ public class Bee : MonoBehaviour
     {
         isSleeping = true;
         sleepTicksRemaining = sleepDurationTicks;
+        UpdateSleepStateVisuals(true);
     }
 
     // Penalita applicata quando l'ape resta sveglia oltre il dovuto.
@@ -383,5 +456,76 @@ public class Bee : MonoBehaviour
     private void Die()
     {
         Destroy(gameObject);
+    }
+
+    // Aggiorna sia il wandering su NavMesh sia il colore dello sprite in base allo stato di sonno.
+    private void UpdateSleepStateVisuals(bool sleeping)
+    {
+        if (beeAgent != null)
+            beeAgent.SetSleeping(sleeping);
+
+        if (beeSpriteRenderer != null)
+            beeSpriteRenderer.color = sleeping ? sleepingColor : awakeColor;
+    }
+
+    // Gestisce l'azione corrente dell'ape:
+    // - se l'azione e in corso e l'ape puo progredire, incrementa il progresso
+    // - se l'azione e finita o non esiste, prova a prendere la prossima dalla coda
+    private void UpdateCurrentAction()
+    {
+        if (currentAction != null && !isSleeping && CanProgressCurrentAction())
+            actionProgress++;
+
+        if (currentAction != null && actionProgress >= currentAction.GetDuration())
+        {
+            currentAction = null;
+            actionProgress = 0;
+        }
+
+        if (currentAction == null && pendingActions.Count > 0)
+        {
+            currentAction = pendingActions[0];
+            pendingActions.RemoveAt(0);
+            actionProgress = 0;
+        }
+    }
+
+    // Restituisce true se l'ape puo avanzare il progresso dell'azione corrente in questo tick.
+    // Le azioni senza destinazione progrediscono automaticamente; quelle con destinazione
+    // richiedono che l'ape sia arrivata abbastanza vicino al target.
+    private bool CanProgressCurrentAction()
+    {
+        if (currentAction == null)
+            return false;
+
+        if (!currentAction.HasDestination())
+            return true;
+
+        return Vector3.Distance(transform.position, currentAction.GetDestination()) <= ActionDestinationTolerance;
+    }
+
+    // Restituisce una descrizione leggibile dello stato attuale del sonno.
+    private string GetSleepStatusText()
+    {
+        if (isSleeping)
+            return $"Sto dormendo ancora per {sleepTicksRemaining} tick";
+
+        int ticksUntilSleep = Mathf.Max(0, awakeDurationTicks - (TimeManager.Instance != null ? TimeManager.Instance.TotalTicks - lastWakeTick : 0));
+        return $"Mi addormentero tra {ticksUntilSleep} tick";
+    }
+
+    // Aggiorna il pannello info dell'ape selezionata con testo e icone delle azioni.
+    private void RefreshSelectedBeeInfoPanel()
+    {
+        if (!selected || BeeInfoPanelManager.Instance == null)
+            return;
+
+        BeeInfoPanelManager.Instance.ShowBeeInfo(this);
+        BeeInfoPanelManager.Instance.UpdateActionVisuals(
+            currentAction,
+            pendingActions,
+            currentAction != null ? currentAction.GetDuration() : 0,
+            actionProgress
+        );
     }
 }

@@ -1,14 +1,64 @@
 using UnityEngine;
 
-// Gestisce il click di un singolo bottone/azione del menu radiale dell'ape.
-public class BeeAction : MonoBehaviour
+// Tipi di azione che un'ape puo avere nel proprio flusso decisionale.
+public enum ActionType
 {
-    // Identificatore numerico del bottone, utile per debug e per distinguere le azioni.
-    [SerializeField] private int buttonIndex;
+    Wandering,
+    WorkingAtBench,
+    OnExpedition,
+    Fertilizing
+}
 
-    // Metodo richiamabile al click del bottone.
-    public void BeeActionClick()
+// Rappresenta una singola azione assegnabile a un'ape.
+// La destinazione e opzionale: alcune azioni avvengono verso un punto preciso,
+// altre invece sono concettuali (ad esempio una spedizione fuori scena).
+public class BeeAction
+{
+    private ActionType actionType;
+    private Vector3 destination;
+    private int tickDuration;
+    
+
+    // Costruisce un'azione con una destinazione precisa nel mondo.
+    public BeeAction(ActionType actionType, Vector3 destination, int duration)
     {
-        Debug.Log($"Bottone #{buttonIndex} cliccato !!!");
+        this.actionType = actionType;
+        this.destination = destination;
+        this.tickDuration = duration;
+    }
+
+    // Restituisce il tipo di azione.
+    public ActionType GetActionType()
+    {
+        return actionType;
+    }
+
+    // Restituisce la destinazione dell'azione.
+    // Va letta solo se HasDestination() ritorna true.
+    public Vector3 GetDestination()
+    {
+        return destination;
+    }
+
+    public int GetDuration()
+    {
+        return tickDuration; 
+    }
+
+    // Indica se questa azione possiede una destinazione concreta.
+    public bool HasDestination()
+    {
+        if(destination==Vector3.zero)
+            return false;
+
+        return true;
+    }
+
+    // Rappresentazione testuale dell'azione utile per debug e log.
+    public override string ToString()
+    {
+        return HasDestination()
+            ? $"Action(Type: {actionType}, Destination: {destination}, Duration: {tickDuration} ticks)"
+            : $"Action(Type: {actionType}, Destination: None, Duration: {tickDuration} ticks)";
     }
 }
