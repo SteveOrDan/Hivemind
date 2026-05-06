@@ -269,6 +269,7 @@ namespace Bees
 
             if (queen.GetComponent<BeeMovement>() == null) queen.AddComponent<BeeMovement>();
             if (queen.GetComponent<QueenBeeAgent>() == null) queen.AddComponent<QueenBeeAgent>();
+            if (queen.GetComponent<QueenBeeClickHandler>() == null) queen.AddComponent<QueenBeeClickHandler>();
         }
 
 

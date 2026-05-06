@@ -104,6 +104,15 @@ namespace Input
             if (hitCollider == null)
             {
                 BeeClickHandler.ClearSelection();
+                QueenBeeClickHandler.ClearSelection();
+                return;
+            }
+
+            // Se il collider appartiene alla regina, richiama il suo handler dedicato.
+            QueenBeeClickHandler clickedQueenBee = hitCollider.GetComponentInParent<QueenBeeClickHandler>();
+            if (clickedQueenBee != null)
+            {
+                clickedQueenBee.OnClicked();
                 return;
             }
 
@@ -117,6 +126,7 @@ namespace Input
 
             // Se il click ha colpito altro ma non un'ape, la selezione corrente viene annullata.
             BeeClickHandler.ClearSelection();
+            QueenBeeClickHandler.ClearSelection();
         }
 
         public void SwitchContext(InputContext newContext)
