@@ -23,7 +23,11 @@ namespace SaveAndLoad
             rooms.Add(new HiveRoomData
                 {
                     id = Guid.NewGuid().ToString(),
-                    cellPositions = new List<Vector2Int>(cells.Select(c => new Vector2Int(c.x, c.y)))
+                    cellPositions = new List<Vector2Int>(cells.Select(c => new Vector2Int(c.x, c.y))),
+                    furniture = new List<FurnitureData>(),
+                    workbenches = new List<WorkbenchData>(),
+                    isLocked = false,
+                    isPermaLocked = false
                 }
             );
         }
@@ -44,6 +48,32 @@ namespace SaveAndLoad
                     return;
                 }
             }
+        }
+
+        public void AddFurniture(FurnitureData furnitureData, Vector2Int parentRoomCell)
+        {
+            foreach (var room in rooms)
+            {
+                if (room.cellPositions.Contains(parentRoomCell))
+                {
+                    room.furniture.Add(furnitureData);
+                    return;
+                }
+            }
+            Debug.LogWarning($"Failed to add furniture! No room contained base grid coordinate {parentRoomCell}");
+        }
+
+        public void AddWorkbench(WorkbenchData workbenchData, Vector2Int parentRoomCell)
+        {
+            foreach (var room in rooms)
+            {
+                if (room.cellPositions.Contains(parentRoomCell))
+                {
+                    room.workbenches.Add(workbenchData);
+                    return;
+                }
+            }
+            Debug.LogWarning($"Failed to add workbench! No room contained base grid coordinate {parentRoomCell}");
         }
     }
 
@@ -77,7 +107,7 @@ namespace SaveAndLoad
                 .Select(f => new FurnitureData
                 {
                     id = f.definitionScrObj.id,
-                    position = f.position,
+                    pivotCellPosition = f.pivotCellPosition,
                     rotationAngle = f.rotationAngle,
                     isMirrored = f.isMirrored
                 })
@@ -87,7 +117,7 @@ namespace SaveAndLoad
                 .Select(w => new WorkbenchData
                 {
                     id = w.definition.id,
-                    position = w.position,
+                    pivotCellPosition = w.pivotCellPosition,
                     rotationAngle = w.rotationAngle,
                     isMirrored = w.isMirrored
                 })
@@ -118,7 +148,7 @@ namespace SaveAndLoad
         public struct FurnitureDataTemplate
         {
             public FurnitureDefinitionScrObj definitionScrObj;
-            public Vector2Int position;
+            public Vector2Int pivotCellPosition;
             public int rotationAngle;
             public bool isMirrored;
         }
@@ -127,7 +157,7 @@ namespace SaveAndLoad
         public struct WorkbenchDataTemplate
         {
             public WorkbenchDefinitionScrObj definition;
-            public Vector2Int position;
+            public Vector2Int pivotCellPosition;
             public int rotationAngle;
             public bool isMirrored;
         }
@@ -137,7 +167,7 @@ namespace SaveAndLoad
     public struct FurnitureData
     {
         public string id;
-        public Vector2Int position;
+        public Vector2Int pivotCellPosition;
         public int rotationAngle;
         public bool isMirrored;
     }
@@ -146,7 +176,7 @@ namespace SaveAndLoad
     public struct WorkbenchData
     {
         public string id;
-        public Vector2Int position;
+        public Vector2Int pivotCellPosition;
         public int rotationAngle;
         public bool isMirrored;
     }

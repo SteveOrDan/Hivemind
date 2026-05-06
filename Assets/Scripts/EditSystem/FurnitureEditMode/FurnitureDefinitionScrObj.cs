@@ -33,7 +33,10 @@ namespace EditSystem.FurnitureEditMode
         
         [Tooltip("Production speed buff applied to workbenches in the same room.\n" +
                  "For example, a value of 0.1 means a 10% increase in production speed.")]
-        public float workbenchProductionSpeedPercentageBuff;
+        public float productionSpeedPercentageBuff;
+
+        [Tooltip("Maximum distance to buff workbenches in range")]
+        public float buffRange;
         
 #if UNITY_EDITOR
         private void OnValidate()

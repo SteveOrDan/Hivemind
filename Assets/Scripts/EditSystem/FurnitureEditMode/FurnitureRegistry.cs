@@ -9,6 +9,8 @@ namespace EditSystem.FurnitureEditMode
 
         [SerializeField] private FurnitureRegistryScrObj registry;
 
+        public List<Furniture> PlacedFurniture { get; } = new();
+
         private void Awake()
         {
             if (Instance != null && Instance != this)

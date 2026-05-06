@@ -8,6 +8,8 @@ namespace EditSystem.WorkbenchEditMode
         public static WorkbenchesRegistry Instance { get; private set; }
 
         [SerializeField] private WorkbenchesRegistryScrObj registry;
+        
+        public List<Workbench> PlacedWorkbenches { get; } = new();
 
         private void Awake()
         {

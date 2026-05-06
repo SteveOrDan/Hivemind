@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace EditSystem.FurnitureEditMode
 {
-    public class FurnitureUIPrefab : MonoBehaviour
+    public class FurnitureUISlotPrefab : MonoBehaviour
     {
         [SerializeField] private Button selectButton;
         [SerializeField] private Image icon;

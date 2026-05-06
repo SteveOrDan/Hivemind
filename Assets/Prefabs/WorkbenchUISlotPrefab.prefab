@@ -162,7 +162,7 @@ GameObject:
   - component: {fileID: 3316460980086732092}
   - component: {fileID: 7625403559304795062}
   m_Layer: 5
-  m_Name: WorkbenchUIPrefab
+  m_Name: WorkbenchUISlotPrefab
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

@@ -6,6 +6,7 @@ using SaveAndLoad;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
 
 namespace EditSystem.CellEditMode
@@ -52,8 +53,6 @@ namespace EditSystem.CellEditMode
         [Header("References")]
         [SerializeField] private Grid grid;
         [SerializeField] private RuleTile hexRuleTile;
-        [Tooltip("Tilemaps whose cells can never be deleted. Assign in the Inspector.")]
-        [SerializeField] private List<Tilemap> lockedTilemaps = new();
         
         // --- Hive state ----------------------------------------------------------------------------------------------
 
@@ -95,6 +94,17 @@ namespace EditSystem.CellEditMode
             
             Instance = this;
             DontDestroyOnLoad(gameObject);
+        }
+
+        private void Update()
+        {
+            if (Keyboard.current.digit1Key.wasPressedThisFrame)
+            {
+                foreach (var pair in _cellToPlayerId)
+                {
+                    Debug.Log($"Cell {pair.Key} owned by player {pair.Value}");
+                }
+            }
         }
 
         private void Start()
@@ -188,17 +198,11 @@ namespace EditSystem.CellEditMode
                 foreach (Vector3Int cell in tm.cellBounds.allPositionsWithin)
                 {
                     if (!tm.HasTile(cell)) continue;
+                    
                     _occupiedCells.Add(cell);
                     _cellToPlayerId[cell] = playerId;
                     _cellToTilemap[cell] = tm;
                 }
-            }
-
-            foreach (Tilemap tm in lockedTilemaps)
-            {
-                if (!HiveRegistry.TryGetOwner(tm, out ulong owner) || owner != playerId) continue;
-                foreach (Vector3Int cell in tm.cellBounds.allPositionsWithin)
-                    if (tm.HasTile(cell)) _lockedCells.Add(cell);
             }
 
             // TODO: Synchronize PlayerNumTag with server
@@ -468,7 +472,6 @@ namespace EditSystem.CellEditMode
 
                 if (canPaint)
                 {
-                    Debug.Log("Can Paint");
                     TryPaintCell(hoveredCell);
                 }
             }
@@ -902,7 +905,7 @@ namespace EditSystem.CellEditMode
                 if (tm != null) tm.RefreshAllTiles();
             
             // Update HiveData for everyone
-            UpdateHiveData(state.PendingAdditions, state.PendingDeletions, state.TargetPlayerId);
+            UpdateGameData(state.PendingAdditions, state.PendingDeletions, state.TargetPlayerId);
             
             // Clear Tilemaps
             if (HiveRegistry.TryGet(builderId, out var builderEntry))
@@ -1015,7 +1018,7 @@ namespace EditSystem.CellEditMode
             return visited;
         }
 
-        private void UpdateHiveData(HashSet<Vector3Int> additions, HashSet<Vector3Int> deletions, ulong targetId)
+        private void UpdateGameData(HashSet<Vector3Int> additions, HashSet<Vector3Int> deletions, ulong targetId)
         {
             foreach (var kv in HiveRegistry.GetRegistry())
             {
@@ -1027,7 +1030,7 @@ namespace EditSystem.CellEditMode
                     
                     foreach (var addition in additions)
                     {
-                        newRoom.Add((Vector3Int)HiveMerger.AxialToOddQ(HiveMerger.OddQToAxial((Vector2Int)addition) - kv.Value.AxialOffset));
+                        newRoom.Add((Vector3Int)HexGrid.AxialToOddQ(HexGrid.OddQToAxial((Vector2Int)addition) - kv.Value.AxialOffset));
                     }
                     
                     hiveData.AddRoom(newRoom);
@@ -1041,14 +1044,16 @@ namespace EditSystem.CellEditMode
                         
                         if (ownerId == kv.Key)
                         {
-                            hiveData.RemoveCell((Vector3Int)HiveMerger.AxialToOddQ(HiveMerger.OddQToAxial((Vector2Int)deletion) - offset));
+                            hiveData.RemoveCell((Vector3Int)HexGrid.AxialToOddQ(HexGrid.OddQToAxial((Vector2Int)deletion) - offset));
                         }
                     }
                 }
 
-                if (kv.Key == NetworkManager.Singleton.LocalClientId)
+                if (kv.Key == NetworkManager.LocalClientId)
                 {
                     GameManager.Instance.currentGameData.hiveData = hiveData;
+                    
+                    SaveAndLoadSystem.Service.SaveGameData(GameManager.Instance.currentGameData);
                 }
             }
         }
@@ -1169,11 +1174,17 @@ namespace EditSystem.CellEditMode
 
         public void OnModeActivated()
         {
+            ComputeAllPlayersAvailableCells();
+            ShowPaintableCells();
+            
             InputManager.Instance.SwitchContext(InputContext.CellEditMode);
         }
 
         public void OnModeDeactivated()
         {
+            if (!HiveRegistry.TryGet(NetworkManager.Singleton.LocalClientId, out var entry)) return;
+            entry.PlayerHive.availableTilemap.ClearAllTiles();
+            
             Debug.Log("Switched out from Cell edit mode");
         }
         

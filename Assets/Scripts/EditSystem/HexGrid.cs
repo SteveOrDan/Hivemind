@@ -52,24 +52,19 @@ namespace EditSystem
         }
 
         // ─── Axial conversions ─────────────────────────────────────────────
-        //
-        // With YXZ swizzle: cell.y = visual column (q), cell.x = visual row.
-        // Flat-top odd-q to axial:
-        //   axial q = cell.y
-        //   axial r = cell.x - (cell.y - (cell.y & 1)) / 2
-
-        public static (int q, int r) ToAxial(Vector3Int cell)
+        
+        public static Vector2Int OddQToAxial(Vector2Int oddQ)
         {
-            int q = cell.y;
-            int r = cell.x - (cell.y - (cell.y & 1)) / 2;
-            return (q, r);
+            int q = oddQ.y;
+            int r = oddQ.x - (oddQ.y - (oddQ.y & 1)) / 2;
+            return new Vector2Int(q, r);
         }
 
-        public static Vector3Int FromAxial(int q, int r)
+        public static Vector2Int AxialToOddQ(Vector2Int axial)
         {
-            int col = q;
-            int row = r + (q - (q & 1)) / 2;
-            return new Vector3Int(row, col, 0);
+            int col = axial.x;
+            int row = axial.y + (axial.x - (axial.x & 1)) / 2;
+            return new Vector2Int(row, col);
         }
 
         // ─── Footprint transforms ──────────────────────────────────────────

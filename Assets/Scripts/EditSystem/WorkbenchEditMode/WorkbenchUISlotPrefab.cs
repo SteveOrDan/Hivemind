@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace EditSystem.WorkbenchEditMode
 {
-    public class WorkbenchUIPrefab : MonoBehaviour
+    public class WorkbenchUISlotPrefab : MonoBehaviour
     {
         [SerializeField] private Button selectButton;
         [SerializeField] private Image icon;
