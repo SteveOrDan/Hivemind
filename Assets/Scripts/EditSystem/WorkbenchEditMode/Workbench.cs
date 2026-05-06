@@ -18,6 +18,8 @@ namespace EditSystem.WorkbenchEditMode
             Definition = definition;
             _productionSpeed = new Stat(definition.productionPerSecond);
             
+            WorkbenchesRegistry.Instance.PlacedWorkbenches.Add(this);
+            
             gameObject.SetActive(true);
             transform.position = position;
             gameObject.transform.rotation = Quaternion.Euler(0f, 0f, -rotation * 60f);
