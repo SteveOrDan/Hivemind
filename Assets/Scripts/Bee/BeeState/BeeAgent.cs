@@ -32,6 +32,13 @@ namespace Bees
         private bool            _isSleeping;
         private bool            _isInitialised;
 
+        // True quando l'agente ha trovato la NavMesh di scena ed e pronto a ricevere ordini di movimento.
+        public bool IsReady => _isInitialised && hiveNavMesh != null;
+
+        // Stato comportamentale corrente dell'agente, utile per verificare dall'esterno
+        // se il movimento reale e allineato all'azione logica dell'ape.
+        public BeeState CurrentState => _stateMachine.Current;
+
         // ─── Unity lifecycle ───────────────────────────────────────────────
 
         private void Awake()
@@ -56,7 +63,6 @@ namespace Bees
 
             // Initialise wander after Start so the NavMesh is guaranteed baked.
             _wander.Initialise(hiveNavMesh);
-            _movement.SetDestination(_wander.RoamTarget);
             _isInitialised = true;
         }
 
@@ -67,6 +73,7 @@ namespace Bees
 
             switch (_stateMachine.Current)
             {
+                case BeeState.Idle:           break;
                 case BeeState.Wander:         UpdateWander();         break;
                 case BeeState.MovingToTarget: UpdateMovingToTarget(); break;
             }
@@ -95,6 +102,27 @@ namespace Bees
         }
 
         /// <summary>
+        /// Entra nello stato di idle fermando il movimento e sospendendo il wandering automatico.
+        /// Utile per azioni "burocratiche" che non devono far muovere fisicamente l'ape.
+        /// </summary>
+        public void SetIdle()
+        {
+            _movement.Stop();
+            _stateMachine.TransitionTo(BeeState.Idle);
+        }
+
+        /// <summary>
+        /// Riattiva esplicitamente il wandering automatico dell'ape.
+        /// </summary>
+        public void StartWandering()
+        {
+            if (!_isInitialised || hiveNavMesh == null)
+                return;
+
+            ClearDestination();
+        }
+
+        /// <summary>
         /// Sospende o riattiva il comportamento autonomo dell'ape.
         /// Quando dorme l'agente si ferma immediatamente; al risveglio torna a vagare.
         /// </summary>
@@ -113,7 +141,7 @@ namespace Bees
             if (!_isInitialised || hiveNavMesh == null)
                 return;
 
-            ClearDestination();
+            StartWandering();
         }
 
         // ─── State handlers ────────────────────────────────────────────────

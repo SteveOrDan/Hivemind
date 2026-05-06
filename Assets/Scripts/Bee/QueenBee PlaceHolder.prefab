@@ -10,9 +10,10 @@ GameObject:
   m_Component:
   - component: {fileID: 1917723432330328565}
   - component: {fileID: 7836434668000717855}
-  - component: {fileID: 4731077941166657987}
   - component: {fileID: 1807536396805147430}
   - component: {fileID: 3921408765223341101}
+  - component: {fileID: -4923458227393484536}
+  - component: {fileID: 1655101643549642354}
   m_Layer: 0
   m_Name: QueenBee PlaceHolder
   m_TagString: Untagged
@@ -94,19 +95,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
---- !u!114 &4731077941166657987
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6882988680988891216}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f0f5a040b70b3b3479192e1aafa07c12, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Bee
-  speciesRegistry: {fileID: 11400000, guid: 6417984d6d274db9af30a48727342d79, type: 2}
 --- !u!58 &1807536396805147430
 CircleCollider2D:
   m_ObjectHideFlags: 0
@@ -155,5 +143,41 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d3c1b6f8d54c42bb9f4a6f1ee2dd4a10, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BeeClickHandler
-  bee: {fileID: 4731077941166657987}
+  bee: {fileID: 0}
   beeActionMenuPrefab: {fileID: 7097083874525461038, guid: 86c9f32a6a3bb714895fd5242ba33053, type: 3}
+--- !u!114 &-4923458227393484536
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6882988680988891216}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 227e48e86c290714fa6b3669d1e81241, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::QueenBee
+  queenSpriteRenderer: {fileID: 0}
+  sleepingColor: {r: 0, g: 0, b: 0, a: 1}
+--- !u!195 &1655101643549642354
+NavMeshAgent:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6882988680988891216}
+  m_Enabled: 1
+  m_AgentTypeID: -1372625422
+  m_Radius: 0.125
+  m_Speed: 0.6
+  m_Acceleration: 6
+  avoidancePriority: 50
+  m_AngularSpeed: 120
+  m_StoppingDistance: 0
+  m_AutoTraverseOffMeshLink: 1
+  m_AutoBraking: 1
+  m_AutoRepath: 1
+  m_Height: 0.25
+  m_BaseOffset: 0.125
+  m_WalkableMask: 4294967295
+  m_ObstacleAvoidanceType: 4

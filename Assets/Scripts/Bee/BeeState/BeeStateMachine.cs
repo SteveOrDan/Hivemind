@@ -6,23 +6,23 @@ namespace Bees
     /// Tracks and transitions between bee behavioural states.
     ///
     /// Designed to grow: adding a new state means adding an enum value and a
-    /// case in BeeAgent.Update — nothing else needs to change.
+    /// case in BeeAgent.Update, nothing else needs to change.
     ///
     /// States:
-    ///   Wander         — no explicit goal; bee roams the hive autonomously
-    ///   MovingToTarget — bee navigates to an externally assigned destination
-    ///
-    /// Future states to consider: Resting, Working, Feeding, Fleeing, etc.
+    ///   Idle           - bee remains ferma in attesa di un'azione che richieda movimento
+    ///   Wander         - no explicit goal; bee roams the hive autonomously
+    ///   MovingToTarget - bee navigates to an externally assigned destination
     /// </summary>
     public enum BeeState
     {
+        Idle,
         Wander,
         MovingToTarget,
     }
 
     public class BeeStateMachine
     {
-        public BeeState Current { get; private set; } = BeeState.Wander;
+        public BeeState Current { get; private set; } = BeeState.Idle;
 
         /// <summary>Fired when a transition occurs. Args: (previousState, newState).</summary>
         public event Action<BeeState, BeeState> OnTransition;

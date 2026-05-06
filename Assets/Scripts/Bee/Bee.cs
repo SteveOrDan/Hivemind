@@ -80,6 +80,16 @@ public class Bee : MonoBehaviour
     // Riferimento al controller di movimento/navmesh dell'ape.
     private BeeAgent beeAgent;
 
+    // Cache dell'ultimo "intento di movimento" applicato al BeeAgent,
+    // utile per evitare di reinviare gli stessi comandi a ogni tick.
+    private bool hasAppliedMovementAction;
+    private ActionType lastAppliedMovementActionType;
+    private Vector3 lastAppliedMovementDestination;
+    private bool lastAppliedMovementHadDestination;
+
+    // True se esiste un cambio azione/movimento ancora da applicare appena BeeAgent e pronto.
+    private bool movementSyncPending;
+
     // Cacha i componenti locali usati per pilotare movimento e feedback visivo del sonno.
     private void Awake()
     {
@@ -115,6 +125,10 @@ public class Bee : MonoBehaviour
         actionProgress = 0;
         currentAction = null;
         pendingActions.Clear();
+        EnsureFallbackWanderingAction();
+        hasAppliedMovementAction = false;
+        movementSyncPending = true;
+        SyncMovementWithCurrentAction();
 
         Debug.Log(ToString());
     }
@@ -220,8 +234,6 @@ public class Bee : MonoBehaviour
             : string.Join(", ", species);
 
         return
-            "Bee\n" +
-            "{\n" +
             $"  Species: {speciesText}\n" +
             $"  LifeSpan: {lifeSpan:F2}\n" +
             $"  Hunger: {hunger:F2}\n" +
@@ -240,8 +252,7 @@ public class Bee : MonoBehaviour
             $"  Selected: {selected}\n" +
             $"  SleepStatus: {GetSleepStatusText()}\n" +
             $"  CurrentAction: {(currentAction != null ? currentAction.ToString() : "None")}\n" +
-            $"  PendingActionsCount: {pendingActions.Count}\n" +
-            "}";
+            $"  PendingActionsCount: {pendingActions.Count}";
     }
 
     // Restituisce se l'ape e selezionata in questo momento.
@@ -250,13 +261,37 @@ public class Bee : MonoBehaviour
         return selected;
     }
 
+    // Quantita di cibo consumata a ogni pasto dall'ape.
+    public int GetAmountToEat()
+    {
+        return amountToEat;
+    }
+
+    // Intervallo in tick tra un pasto e il successivo.
+    public int GetTicksBetweenMeals()
+    {
+        return ticksBetweenMeals;
+    }
+
+    // Restituisce quante unita di cibo questa ape consuma mediamente in un giorno.
+    public float GetDailyFoodConsumption()
+    {
+        if (ticksBetweenMeals <= 0)
+            return 0f;
+
+        return amountToEat * ((float)TicksPerDay / ticksBetweenMeals);
+    }
+
     // Imposta lo stato di selezione dell'ape.
     public void SetSelected(bool isSelected)
     {
         selected = isSelected;
 
         if (selected)
+        {
+            EnsureFallbackWanderingAction();
             RefreshSelectedBeeInfoPanel();
+        }
     }
 
     // Restituisce una stat in base al nome testuale richiesto.
@@ -321,6 +356,16 @@ public class Bee : MonoBehaviour
             BeeClickHandler.ClearSelection();
     }
 
+    // Tenta di applicare appena possibile il comando di movimento corrente.
+    // Serve a evitare il ritardo fra Initialize() e il momento in cui BeeAgent diventa pronto.
+    private void Update()
+    {
+        if (!movementSyncPending)
+            return;
+
+        SyncMovementWithCurrentAction();
+    }
+
     // Gestisce tutto il ciclo per tick dell'ape.
     // Priorita: morte > fame > sonno.
     private void HandleTickPassed(int currentTick)
@@ -334,6 +379,10 @@ public class Bee : MonoBehaviour
             Die();
             return;
         }
+
+        // Garantisce che l'ape abbia sempre almeno uno stato logico coerente
+        // anche quando non ci sono task espliciti in coda.
+        EnsureFallbackWanderingAction();
 
         // Se l'ape sta dormendo continua il sonno, ma puo comunque morire per vecchiaia
         // perche il controllo della vita avviene all'inizio della funzione.
@@ -382,6 +431,7 @@ public class Bee : MonoBehaviour
         }
 
         UpdateCurrentAction();
+        SyncMovementWithCurrentAction();
 
         if (selected)
             RefreshSelectedBeeInfoPanel();
@@ -482,12 +532,93 @@ public class Bee : MonoBehaviour
             actionProgress = 0;
         }
 
-        if (currentAction == null && pendingActions.Count > 0)
+        if (currentAction == null)
         {
-            currentAction = pendingActions[0];
-            pendingActions.RemoveAt(0);
+            if (pendingActions.Count > 0)
+            {
+                currentAction = pendingActions[0];
+                pendingActions.RemoveAt(0);
+            }
+            else
+            {
+                // Se l'ape non ha alcuna azione assegnata, ricade automaticamente
+                // in un singolo tick di wandering, cosi il suo stato base resta
+                // coerente sia nel gameplay sia nella UI.
+                currentAction = new BeeAction(ActionType.Wandering, Vector3.zero, 1);
+            }
+
             actionProgress = 0;
+            movementSyncPending = true;
         }
+    }
+
+    // Se non esistono ne azione corrente ne azioni in coda, assegna subito
+    // un singolo tick di wandering come fallback logico e visivo.
+    private void EnsureFallbackWanderingAction()
+    {
+        if (currentAction != null || pendingActions.Count > 0)
+            return;
+
+        currentAction = new BeeAction(ActionType.Wandering, Vector3.zero, 1);
+        actionProgress = 0;
+    }
+
+    // Allinea il comportamento pratico del BeeAgent con l'azione "burocratica" corrente.
+    // In questo modo il movimento reale non va piu per conto suo rispetto a currentAction.
+    private void SyncMovementWithCurrentAction()
+    {
+        if (beeAgent == null || currentAction == null)
+            return;
+
+        // Bee.Initialize puo partire prima che BeeAgent abbia finito Start().
+        // In quel caso non dobbiamo "consumare" il comando di wandering/destinazione,
+        // altrimenti l'ape resta ferma pur avendo un'azione valida.
+        if (!beeAgent.IsReady)
+        {
+            movementSyncPending = true;
+            return;
+        }
+
+        ActionType actionType = currentAction.GetActionType();
+        bool hasDestination = currentAction.HasDestination();
+        Vector3 destination = currentAction.GetDestination();
+        bool shouldWander = actionType == ActionType.Wandering;
+        bool shouldMoveToTarget = !shouldWander && hasDestination;
+        bool shouldStayIdle = !shouldWander && !hasDestination;
+
+        bool agentAlreadyAligned =
+            (shouldWander && beeAgent.CurrentState == BeeState.Wander) ||
+            (shouldMoveToTarget && beeAgent.CurrentState == BeeState.MovingToTarget) ||
+            (shouldStayIdle && beeAgent.CurrentState == BeeState.Idle);
+
+        if (hasAppliedMovementAction &&
+            lastAppliedMovementActionType == actionType &&
+            lastAppliedMovementHadDestination == hasDestination &&
+            agentAlreadyAligned &&
+            (!hasDestination || Vector3.Distance(lastAppliedMovementDestination, destination) <= ActionDestinationTolerance))
+        {
+            movementSyncPending = false;
+            return;
+        }
+
+        if (shouldWander)
+        {
+            beeAgent.StartWandering();
+        }
+        else if (shouldMoveToTarget)
+        {
+            beeAgent.SetDestination(destination);
+        }
+        else
+        {
+            beeAgent.SetIdle();
+        }
+
+        hasAppliedMovementAction = true;
+        lastAppliedMovementActionType = actionType;
+        lastAppliedMovementHadDestination = hasDestination;
+        lastAppliedMovementDestination = destination;
+        movementSyncPending = false;
     }
 
     // Restituisce true se l'ape puo avanzare il progresso dell'azione corrente in questo tick.

@@ -35,6 +35,9 @@ namespace Bees
         [Tooltip("The bee prefab to instantiate. Use Bee PlaceHolder1.prefab.")]
         [SerializeField] private GameObject beePrefab;
 
+        [Tooltip("Prefab della regina da istanziare all'inizio della partita.")]
+        [SerializeField] private GameObject queenBeePrefab;
+
         [Tooltip("Auto-found at runtime if left empty.")]
         [SerializeField] private HiveNavMesh hiveNavMesh;
 
@@ -127,8 +130,10 @@ namespace Bees
             for (int i = 0; i < initialBeeCount; i++)
                 SpawnAtRandom();
 
+            SpawnQueenAtRandom();
+
             _initialWaveSpawned = true;
-            Log($"Spawned initial wave of {initialBeeCount} bees.");
+            Log($"Spawned initial wave of {initialBeeCount} bees and one queen.");
         }
 
         /// <summary>
@@ -178,11 +183,40 @@ namespace Bees
             bee.name = $"Bee_{_spawnedBees.Count + 1}";
 
             EnsureNavComponents(bee);
+            SnapSpawnedAgentToNavMesh(bee, worldPos);
             InitializeBeeStatsIfPresent(bee);
 
             _spawnedBees.Add(bee);
             Log($"Spawned '{bee.name}' at {worldPos}. Total bees: {_spawnedBees.Count}.");
             return bee;
+        }
+
+        /// <summary>
+        /// Spawna la regina in un punto casuale valido della NavMesh.
+        /// Ritorna il GameObject istanziato, oppure null se manca il prefab o non esiste un punto valido.
+        /// </summary>
+        public GameObject SpawnQueenAtRandom()
+        {
+            if (queenBeePrefab == null)
+            {
+                Debug.LogWarning("[BeePlaceholderSpawner] queenBeePrefab is not assigned. Queen will not spawn.");
+                return null;
+            }
+
+            Vector3 pos = hiveNavMesh.SampleRandomPosition();
+            if (pos == Vector3.zero)
+            {
+                Debug.LogWarning("[BeePlaceholderSpawner] Could not find a valid NavMesh point for the queen.");
+                return null;
+            }
+
+            GameObject queen = Instantiate(queenBeePrefab, pos, Quaternion.identity);
+            queen.name = "QueenBee";
+
+            EnsureQueenNavComponents(queen);
+            SnapSpawnedAgentToNavMesh(queen, pos);
+            Log($"Spawned '{queen.name}' at {pos}.");
+            return queen;
         }
 
         // ─── Component wiring ──────────────────────────────────────────────
@@ -213,6 +247,61 @@ namespace Bees
 
             if (bee.GetComponent<BeeMovement>() == null) bee.AddComponent<BeeMovement>();
             if (bee.GetComponent<BeeAgent>()    == null) bee.AddComponent<BeeAgent>();
+        }
+
+        /// <summary>
+        /// Aggiunge i componenti di navigazione necessari alla regina.
+        /// Usa QueenBeeAgent invece di BeeAgent, cosi il movimento della regina
+        /// resta separato da quello delle api comuni.
+        /// </summary>
+        private void EnsureQueenNavComponents(GameObject queen)
+        {
+            if (queen.GetComponent<NavMeshAgent>() == null)
+            {
+                NavMeshAgent agent = queen.AddComponent<NavMeshAgent>();
+                agent.updateRotation = false;
+                agent.updateUpAxis   = false;
+                agent.baseOffset     = 0f;
+                agent.radius         = 0.1f;
+                agent.height         = 0.2f;
+                Log($"Added NavMeshAgent to '{queen.name}' at runtime.");
+            }
+
+            if (queen.GetComponent<BeeMovement>() == null) queen.AddComponent<BeeMovement>();
+            if (queen.GetComponent<QueenBeeAgent>() == null) queen.AddComponent<QueenBeeAgent>();
+        }
+
+
+        /// <summary>
+        /// Forza il GameObject spawnato sul punto NavMesh piu vicino e, se presente,
+        /// usa NavMeshAgent.Warp per inizializzare correttamente l'agente.
+        /// Questo evita errori del tipo "failed to create agent because it is not close enough to the navmesh".
+        /// </summary>
+        private void SnapSpawnedAgentToNavMesh(GameObject spawnedObject, Vector3 desiredWorldPosition)
+        {
+            if (!NavMesh.SamplePosition(desiredWorldPosition, out NavMeshHit hit, cursorSnapDistance, NavMesh.AllAreas))
+            {
+                Log($"Could not snap '{spawnedObject.name}' to NavMesh. Keeping original spawn position.");
+                return;
+            }
+
+            NavMeshAgent agent = spawnedObject.GetComponent<NavMeshAgent>();
+            if (agent != null)
+            {
+                // Disabilita temporaneamente l'agente durante il posizionamento iniziale,
+                // cosi Unity non prova a crearlo in una posizione non ancora valida.
+                bool wasEnabled = agent.enabled;
+                agent.enabled = false;
+                spawnedObject.transform.position = hit.position;
+                agent.enabled = wasEnabled;
+
+                if (agent.enabled)
+                    agent.Warp(hit.position);
+            }
+            else
+            {
+                spawnedObject.transform.position = hit.position;
+            }
         }
 
         /// <summary>
