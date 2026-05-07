@@ -441,7 +441,7 @@ public class Bee : MonoBehaviour
     // Se il cibo manca, la stat hunger peggiora.
     private void Eat()
     {
-        if (ResourcesManager.Instance.Pay(GameResource.Food, amountToEat))
+        if (ResourcesManager.Instance.Consume(GameResource.Food, amountToEat))
         {
             if (TimeManager.Instance != null)
                 lastMealTick = TimeManager.Instance.TotalTicks;
