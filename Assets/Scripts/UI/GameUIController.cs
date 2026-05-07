@@ -7,7 +7,6 @@ namespace UI
         public static GameUIController Instance { get; private set; }
         
         [SerializeField] private GameObject gameUI;
-        [SerializeField] private GameObject editModeUI;
         [SerializeField] private GameObject chatUI;
         [SerializeField] private GameObject networkUI;
 
@@ -20,7 +19,6 @@ namespace UI
             }
             
             Instance = this;
-            
             DisableAll();
         }
 
@@ -37,7 +35,6 @@ namespace UI
         private void DisableAll()
         {
             gameUI.SetActive(false);
-            editModeUI.SetActive(false);
             chatUI.SetActive(false);
             networkUI.SetActive(false);
         }
@@ -46,12 +43,6 @@ namespace UI
         {
             DisableAll();
             gameUI.SetActive(true);
-        }
-        
-        public void OpenEditModeUI()
-        {
-            DisableAll();
-            editModeUI.SetActive(true);
         }
 
         public void OpenChatUI()

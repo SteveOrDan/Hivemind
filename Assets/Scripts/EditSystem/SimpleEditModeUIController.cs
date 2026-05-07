@@ -6,75 +6,54 @@ using UnityEngine.UI;
 namespace EditSystem
 {
     /// <summary>
-    /// Controls the always-on building UI:
-    ///   HammerButton (top, always visible) — toggles edit mode on/off
-    ///   SubButtonsMask (below, height-animated 0 ↔ subButtonsFullHeight) — clips the 3 mode buttons
-    ///     ├─ CellModeButton       — switches to Cell mode (or exits if already in Cell)
-    ///     ├─ FurnitureModeButton  — switches to Furniture mode + slides Furniture side panel in
-    ///     └─ WorkbenchModeButton  — switches to Workbench mode + slides Workbench side panel in
-    ///
-    /// Exit paths: hammer button (toggle), E key, clicking Cell while already in Cell mode.
+    /// Always-on building UI:
+    ///   HammerButton — the SOLE toggle for edit mode
+    ///   SubButtonsMask — height-animated, clips the 3 mode buttons
+    ///     ├─ CellModeButton       — switches to Cell mode
+    ///     ├─ FurnitureModeButton  — switches to Furniture mode + slides panel in
+    ///     └─ WorkbenchModeButton  — switches to Workbench mode + slides panel in
     /// </summary>
     public class SimpleEditModeUIController : MonoBehaviour
     {
-        // ── Hammer button ────────────────────────────────────────────────────
-        [Header("Hammer Button (always visible, toggles edit mode)")]
+        [Header("Hammer Button (the only toggle)")]
         [SerializeField] private Button hammerButton;
+        
+        [Header("Hammer expansion")]
+        [SerializeField] private RectTransform hammerRect;
+        [SerializeField] private float hammerClosedHeight = 160f;
+        [SerializeField] private float hammerOpenHeight = 640f;
 
-        // ── Sliding sub-buttons ──────────────────────────────────────────────
         [Header("Sub-buttons (slide down on enter)")]
-        [Tooltip("Empty GameObject with RectMask2D. Its height animates from 0 → subButtonsFullHeight.")]
         [SerializeField] private RectTransform subButtonsMask;
-
-        [Tooltip("Total pixel height of the three mode buttons combined (e.g. 3 × 75 = 225).")]
         [SerializeField] private float subButtonsFullHeight = 225f;
 
         [SerializeField] private Button cellEditModeButton;
         [SerializeField] private Button furnitureEditModeButton;
         [SerializeField] private Button workbenchEditModeButton;
 
-        // ── Side panels ───────────────────────────────────────────────────────
         [Header("Side Panels")]
         [SerializeField] private RectTransform furnitureSidePanel;
         [SerializeField] private RectTransform workbenchSidePanel;
-
-        [Tooltip("Negative X (px) where each side panel parks when hidden. Use −panelWidth.")]
         [SerializeField] private float sidePanelOffscreenX = -250f;
 
-        // ── Animation ────────────────────────────────────────────────────────
         [Header("Animation")]
         [SerializeField] private float subButtonsDuration = 0.25f;
         [SerializeField] private float sidePanelDuration  = 0.20f;
 
-        // ── Runtime state ────────────────────────────────────────────────────
-        private EditMode      _activeMode;
-        private bool          _isInEditMode;
+        // Runtime state
         private RectTransform _activeSidePanel;
         private Coroutine     _subCoroutine;
         private Coroutine     _sideCoroutine;
 
-        // Cached delegates so OnDestroy can remove the exact same instances
-        private Action _hammerHandler;
-        private Action _cellHandler;
-        private Action _furnitureHandler;
-        private Action _workbenchHandler;
-
-        // ─────────────────────────────────────────────────────────────────────
         #region Unity lifecycle
 
         private void Awake()
         {
-            _hammerHandler    = () => EditingSystemInputHandler.Instance.ToggleEditMode();
-            _cellHandler      = OnCellButtonClicked;
-            _furnitureHandler = () => OnSwitchMode(EditMode.Furniture);
-            _workbenchHandler = () => OnSwitchMode(EditMode.Workbench);
+            hammerButton           .onClick.AddListener(ToggleEditMode);
+            cellEditModeButton     .onClick.AddListener(() => SwitchMode(EditMode.Cell));
+            furnitureEditModeButton.onClick.AddListener(() => SwitchMode(EditMode.Furniture));
+            workbenchEditModeButton.onClick.AddListener(() => SwitchMode(EditMode.Workbench));
 
-            hammerButton           .onClick.AddListener(() => _hammerHandler());
-            cellEditModeButton     .onClick.AddListener(() => _cellHandler());
-            furnitureEditModeButton.onClick.AddListener(() => _furnitureHandler());
-            workbenchEditModeButton.onClick.AddListener(() => _workbenchHandler());
-
-            // Start collapsed
             subButtonsMask.sizeDelta = new Vector2(subButtonsMask.sizeDelta.x, 0f);
             InitSidePanel(furnitureSidePanel);
             InitSidePanel(workbenchSidePanel);
@@ -90,47 +69,43 @@ namespace EditSystem
 
         #endregion
 
-        // ─────────────────────────────────────────────────────────────────────
-        #region Public API called by EditingSystemInputHandler
+        #region Button handlers
 
-        public void OnEnterEditMode(EditMode mode)
+        private void ToggleEditMode()
         {
-            _isInEditMode = true;
-            _activeMode   = mode;
-            AnimateSubButtons(open: true);
-            ShowSidePanelForMode(mode);
+            EditingSystemInputHandler.Instance.ToggleEditMode();
         }
 
-        public void OnExitEditMode()
+        private void SwitchMode(EditMode mode)
         {
-            _isInEditMode = false;
-            HideActiveSidePanel(onComplete: () => AnimateSubButtons(open: false));
-        }
+            if (!EditingSystemInputHandler.Instance.InEditMode)
+            {
+                // Click on a sub-mode button while not in edit mode → enter edit mode in that mode.
+                EditingSystemInputHandler.Instance.EnterEditMode(mode);
+                return;
+            }
 
-        #endregion
-
-        // ─────────────────────────────────────────────────────────────────────
-        #region Button callbacks
-
-        private void OnCellButtonClicked()
-        {
-            // Clicking Cell while already in Cell mode exits edit mode entirely.
-            if (_isInEditMode && _activeMode == EditMode.Cell)
-                EditingSystemInputHandler.Instance.ExitEditMode();
-            else
-                OnSwitchMode(EditMode.Cell);
-        }
-
-        private void OnSwitchMode(EditMode mode)
-        {
-            _activeMode = mode;
             EditingSystemInputHandler.Instance.ActivateMode(mode);
             ShowSidePanelForMode(mode);
         }
 
         #endregion
 
-        // ─────────────────────────────────────────────────────────────────────
+        #region Public API called by EditingSystemInputHandler
+
+        public void OnEnterEditMode(EditMode mode)
+        {
+            AnimateSubButtons(open: true);
+            ShowSidePanelForMode(mode);
+        }
+
+        public void OnExitEditMode()
+        {
+            HideActiveSidePanel(onComplete: () => AnimateSubButtons(open: false));
+        }
+
+        #endregion
+
         #region Side panel logic
 
         private void ShowSidePanelForMode(EditMode mode)
@@ -178,15 +153,40 @@ namespace EditSystem
 
         #endregion
 
-        // ─────────────────────────────────────────────────────────────────────
         #region Animations
 
         private void AnimateSubButtons(bool open, Action onComplete = null)
         {
-            float target = open ? subButtonsFullHeight : 0f;
+            float maskTarget   = open ? subButtonsFullHeight : 0f;
+            float hammerTarget = open ? hammerOpenHeight   : hammerClosedHeight;
+    
             if (_subCoroutine != null) StopCoroutine(_subCoroutine);
             _subCoroutine = StartCoroutine(
-                AnimateHeight(subButtonsMask, target, subButtonsDuration, onComplete));
+                AnimateBoth(subButtonsMask, maskTarget, hammerRect, hammerTarget,
+                    subButtonsDuration, onComplete));
+        }
+
+        private static IEnumerator AnimateBoth(
+            RectTransform mask, float maskTargetH,
+            RectTransform hammer, float hammerTargetH,
+            float duration, Action onDone)
+        {
+            float maskStartH   = mask.sizeDelta.y;
+            float hammerStartH = hammer.sizeDelta.y;
+            float elapsed = 0f;
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
+                mask.sizeDelta   = new Vector2(mask.sizeDelta.x,   Mathf.Lerp(maskStartH,   maskTargetH,   t));
+                hammer.sizeDelta = new Vector2(hammer.sizeDelta.x, Mathf.Lerp(hammerStartH, hammerTargetH, t));
+                yield return null;
+            }
+
+            mask.sizeDelta   = new Vector2(mask.sizeDelta.x,   maskTargetH);
+            hammer.sizeDelta = new Vector2(hammer.sizeDelta.x, hammerTargetH);
+            onDone?.Invoke();
         }
 
         private void AnimatePanelX(RectTransform rect, float targetX, float duration,
@@ -237,7 +237,6 @@ namespace EditSystem
 
         #endregion
 
-        // ─────────────────────────────────────────────────────────────────────
         #region Helpers
 
         private static void InitSidePanel(RectTransform panel) =>
