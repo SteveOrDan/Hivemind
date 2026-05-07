@@ -22,6 +22,11 @@ namespace EditSystem
         [SerializeField] private RectTransform hammerRect;
         [SerializeField] private float hammerClosedHeight = 160f;
         [SerializeField] private float hammerOpenHeight = 640f;
+        
+        [Header("Mode Button Visuals")]
+        [SerializeField] private ModeButton cellModeButtonVisual;
+        [SerializeField] private ModeButton furnitureModeButtonVisual;
+        [SerializeField] private ModeButton workbenchModeButtonVisual;
 
         [Header("Sub-buttons (slide down on enter)")]
         [SerializeField] private RectTransform subButtonsMask;
@@ -80,13 +85,13 @@ namespace EditSystem
         {
             if (!EditingSystemInputHandler.Instance.InEditMode)
             {
-                // Click on a sub-mode button while not in edit mode → enter edit mode in that mode.
                 EditingSystemInputHandler.Instance.EnterEditMode(mode);
                 return;
             }
-
+ 
             EditingSystemInputHandler.Instance.ActivateMode(mode);
             ShowSidePanelForMode(mode);
+            UpdateSelectedVisuals(mode);
         }
 
         #endregion
@@ -97,11 +102,14 @@ namespace EditSystem
         {
             AnimateSubButtons(open: true);
             ShowSidePanelForMode(mode);
+            UpdateSelectedVisuals(mode);
         }
-
+ 
         public void OnExitEditMode()
         {
             HideActiveSidePanel(onComplete: () => AnimateSubButtons(open: false));
+            // Reset all buttons to off state on exit
+            UpdateSelectedVisuals(null);
         }
 
         #endregion
@@ -244,6 +252,13 @@ namespace EditSystem
 
         private static void SetPanelX(RectTransform panel, float x) =>
             panel.anchoredPosition = new Vector2(x, panel.anchoredPosition.y);
+        
+        private void UpdateSelectedVisuals(EditMode? activeMode)
+        {
+            cellModeButtonVisual     ?.SetSelected(activeMode == EditMode.Cell);
+            furnitureModeButtonVisual?.SetSelected(activeMode == EditMode.Furniture);
+            workbenchModeButtonVisual?.SetSelected(activeMode == EditMode.Workbench);
+        }
 
         #endregion
     }
