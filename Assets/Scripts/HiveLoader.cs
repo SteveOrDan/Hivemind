@@ -119,6 +119,9 @@ public class HiveLoader : MonoBehaviour, ILoadable
                         yield return null;
                 }
             }
+            
+            // Set resources
+            ResourcesManager.Instance.RegisterPlayer(playerData.playerId, playerData.playerResources);
         }
 
         IsInitialized = true;

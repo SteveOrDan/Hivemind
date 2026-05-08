@@ -766,6 +766,14 @@ MonoBehaviour:
     availableFurnitureData: []
     availableWorkbenchData: []
     bees: []
+    playerResources:
+      honey: 0
+      resin: 0
+      water: 0
+      glue: 0
+      pollen: 0
+      nectar: 0
+      food: 0
   gameSceneName: TestGame
   mainMenuRoot: {fileID: 0}
   gameRoot: {fileID: 0}
@@ -822,20 +830,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e2a5fdc9756aacf46bac4bbb06319cd5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResourcesManager
-  honey: 1000
-  resin: 1000
-  water: 1000
-  glue: 1000
-  pollen: 1000
-  nectar: 1000
-  food: 1000
-  honeyText: {fileID: 1980833806}
-  resinText: {fileID: 110443281}
-  waterText: {fileID: 1034651656}
-  glueText: {fileID: 1949538744}
-  pollenText: {fileID: 865222386}
-  nectarText: {fileID: 5908803}
-  foodText: {fileID: 634649265}
+  ShowTopMostFoldoutHeaderGroup: 1
+  resourcesManagerUI: {fileID: 0}
 --- !u!114 &148167690
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1811,6 +1807,78 @@ RectTransform:
   m_AnchoredPosition: {x: -500, y: 500}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &351267012
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 351267015}
+  - component: {fileID: 351267013}
+  - component: {fileID: 351267014}
+  m_Layer: 0
+  m_Name: ResourceManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &351267013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 351267012}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 54173399
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
+--- !u!114 &351267014
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 351267012}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2a5fdc9756aacf46bac4bbb06319cd5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ResourcesManager
+  ShowTopMostFoldoutHeaderGroup: 1
+  resourcesManagerUI: {fileID: 696583907}
+--- !u!4 &351267015
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 351267012}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &396066160
 GameObject:
   m_ObjectHideFlags: 0
@@ -2014,6 +2082,14 @@ MonoBehaviour:
     isLocked: 0
     furniture: []
     workbenches: []
+  startingResources:
+    honey: 1000
+    resin: 1000
+    water: 1000
+    glue: 1000
+    pollen: 1000
+    nectar: 1000
+    food: 1000
   autosaveEnabled: 0
   autosaveIntervalSeconds: 120
   continueAutosaving: 1
@@ -3333,6 +3409,57 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 690269196}
   m_CullTransparentMesh: 1
+--- !u!1 &696583906
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 696583908}
+  - component: {fileID: 696583907}
+  m_Layer: 0
+  m_Name: ResourceManagerUI
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &696583907
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 696583906}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 407f513613f647fd8776143290a7fe32, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ResourcesManagerUI
+  honeyText: {fileID: 1980833806}
+  resinText: {fileID: 110443281}
+  waterText: {fileID: 1034651656}
+  glueText: {fileID: 1949538744}
+  pollenText: {fileID: 865222386}
+  nectarText: {fileID: 5908803}
+  foodText: {fileID: 634649265}
+--- !u!4 &696583908
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 696583906}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &705344825
 GameObject:
   m_ObjectHideFlags: 0
@@ -7043,7 +7170,6 @@ GameObject:
   - component: {fileID: 1920499036}
   - component: {fileID: 1920499035}
   - component: {fileID: 1920499034}
-  - component: {fileID: 1920499033}
   - component: {fileID: 1920499032}
   m_Layer: 0
   m_Name: Triangle
@@ -7066,32 +7192,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TimeManager
   baseRealSecondsPerTick: 60
   timeScale: 1
---- !u!114 &1920499033
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1920499031}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e2a5fdc9756aacf46bac4bbb06319cd5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ResourcesManager
-  honey: 1000
-  resin: 1000
-  water: 1000
-  glue: 1000
-  pollen: 1000
-  nectar: 1000
-  food: 1000
-  honeyText: {fileID: 1980833806}
-  resinText: {fileID: 110443281}
-  waterText: {fileID: 1034651656}
-  glueText: {fileID: 1949538744}
-  pollenText: {fileID: 865222386}
-  nectarText: {fileID: 5908803}
-  foodText: {fileID: 634649265}
 --- !u!114 &1920499034
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15466,3 +15566,5 @@ SceneRoots:
   - {fileID: 148167687}
   - {fileID: 1920499036}
   - {fileID: 2131136089}
+  - {fileID: 351267015}
+  - {fileID: 696583908}

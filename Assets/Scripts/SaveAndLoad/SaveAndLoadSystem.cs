@@ -11,6 +11,7 @@ namespace SaveAndLoad
         public static IHiveService Service { get; private set; }
         
         [SerializeField] private List<RoomTemplate> startingRooms;
+        [SerializeField] private PlayerResources startingResources;
 
         [Header("Autosave")]
         [SerializeField] private bool autosaveEnabled;
@@ -76,7 +77,7 @@ namespace SaveAndLoad
             // Write an empty HiveData file for this hive
             var newHiveData = new HiveData(hiveRoomsData);
 
-            var newGameData = GameData.Create(summary.id, hiveName, newHiveData);
+            var newGameData = GameData.Create(summary.id, hiveName, newHiveData, startingResources);
             
             WriteGameDataFile(newGameData);
 

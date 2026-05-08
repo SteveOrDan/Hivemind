@@ -26,18 +26,29 @@ public class ResourcesManagerUI : MonoBehaviour
             _ => null
         };
     }
+
+    public void UpdateAllResourcesUI(PlayerResources resources)
+    {
+        UpdateUI(GameResource.Honey, resources.honey);
+        UpdateUI(GameResource.Resin, resources.resin);
+        UpdateUI(GameResource.Water, resources.water);
+        UpdateUI(GameResource.Glue, resources.glue);
+        UpdateUI(GameResource.Pollen, resources.pollen);
+        UpdateUI(GameResource.Nectar, resources.nectar);
+        UpdateUI(GameResource.Food, resources.food);
+    }
     
-    public void UpdateUI(GameResource resource, int amount)
+    public void UpdateUI(GameResource resource, float amount)
     {
         // Update text
         UpdateResourceText(resource, amount);
         
-        // TODO: Update other UI?
+        // Update other UI components?
         
     }
     
-    private void UpdateResourceText(GameResource resource, int amount)
+    private void UpdateResourceText(GameResource resource, float amount)
     {
-        GetText(resource).text = amount.ToString();
+        GetText(resource).text = Mathf.FloorToInt(amount).ToString();
     }
 }

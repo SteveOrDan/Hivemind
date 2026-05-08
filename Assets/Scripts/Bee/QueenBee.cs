@@ -264,7 +264,7 @@ public class QueenBee : MonoBehaviour
             ? BeeManager.Instance.GetDailyFoodConsumptionRate()
             : 0f;
 
-        int actualFood = ResourcesManager.Instance != null
+        float actualFood = ResourcesManager.Instance != null
             ? ResourcesManager.Instance.GetTotalResource(GameResource.Food)
             : 0;
 
