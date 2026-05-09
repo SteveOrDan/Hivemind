@@ -181,9 +181,9 @@ TextureImporter:
       name: TimeBar_3
       rect:
         serializedVersion: 2
-        x: 106
+        x: 105
         y: 58
-        width: 144
+        width: 146
         height: 56
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
