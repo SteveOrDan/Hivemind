@@ -1,6 +1,9 @@
-﻿using TMPro;
+﻿using System.Collections.Generic;
+using TMPro;
+using UI.Loading;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace Network
@@ -82,6 +85,18 @@ namespace Network
         {
             _ = GameLobby.Instance.AcceptPlayer(_pendingPlayerId);
             HideRequestPanel();
+
+            var connectTask = new ManualNetworkTask();
+            var mergingTask = new LoadableTask(HiveLoader.Instance);
+
+            LoadingScreen.Instance.BeginLoadingProcess(new List<ILoadingTask> { connectTask, mergingTask });
+
+            UnityAction<ulong> onConn = null;
+            onConn = (_) => {
+                connectTask.Complete();
+                NetworkSessionMonitor.Instance.onPlayerConnected.RemoveListener(onConn);
+            };
+            NetworkSessionMonitor.Instance.onPlayerConnected.AddListener(onConn);
         }
 
         private void OnReject()

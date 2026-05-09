@@ -1,6 +1,7 @@
 ﻿using System.Threading.Tasks;
 using Network;
 using SaveAndLoad;
+using UI.Loading;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
@@ -131,6 +132,11 @@ public class GameManager : MonoBehaviour
     private void OnJoinAccepted()
     {
         Debug.Log("[GameManager] Accepted by host, hive sync in progress...");
+        
+        var syncTask = new EventTask(HiveSessionManager.Instance.onClientReadyToPlay);
+        var mergingTask = new LoadableTask(HiveLoader.Instance);
+        
+        LoadingScreen.Instance.BeginLoadingProcess(new System.Collections.Generic.List<ILoadingTask> { syncTask, mergingTask });
     }
 
     // CLIENT - fires when merged hive is built and ready to display

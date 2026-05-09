@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace UI.Loading
@@ -21,13 +20,13 @@ namespace UI.Loading
         [Header("Timing")]
         [SerializeField] private float minimumDisplayTime = 1.5f;
         [SerializeField] private float fadeDuration = 0.5f;
+        [SerializeField] private float progressSpeed = 2f;
 
         private CanvasGroup _canvasGroup;
         private bool _isShowing;
 
-        private List<ILoadable> _loadables = new();
-        private bool[] _eventsCompleted;
-        private int _totalSlots;
+        private List<ILoadingTask> _tasks = new();
+        private float _visualProgress;
 
         private void Awake()
         {
@@ -44,31 +43,21 @@ namespace UI.Loading
             _canvasGroup.blocksRaycasts = false;
         }
 
-        public void InitializeLoading(List<ILoadable> loadables, List<UnityEvent> loadEvents)
+        public void BeginLoadingProcess(List<ILoadingTask> initialTasks)
         {
-            _loadables = loadables ?? new List<ILoadable>();
-            foreach (var loadable in _loadables)
-            {
-                loadable.Reset();
-            }
-
-            _eventsCompleted = new bool[loadEvents?.Count ?? 0];
-            _totalSlots = _loadables.Count + _eventsCompleted.Length;
-
-            if (loadEvents != null)
-            {
-                for (int i = 0; i < loadEvents.Count; i++)
-                {
-                    int index = i;
-                    loadEvents[i].AddListener(() => _eventsCompleted[index] = true);
-                }
-            }
-
+            _tasks.Clear();
+            _visualProgress = 0f;
             progressBar.fillAmount = 0f;
 
-            if (_isShowing) return;
+            if (initialTasks != null)
+            {
+                _tasks.AddRange(initialTasks);
+            }
 
-            StartCoroutine(ShowCoroutine());
+            if (!_isShowing)
+            {
+                StartCoroutine(ShowCoroutine());
+            }
         }
 
         private IEnumerator ShowCoroutine()
@@ -82,13 +71,21 @@ namespace UI.Loading
 
             float startTime = Time.time;
 
-            while (!AllDone())
+            while (!AllDone() || _visualProgress < 1f)
             {
-                progressBar.fillAmount = CalculateProgress();
+                float realProgress = CalculateProgress();
+                
+                if (realProgress > _visualProgress)
+                {
+                    _visualProgress = Mathf.MoveTowards(_visualProgress, realProgress, Time.deltaTime * progressSpeed);
+                }
+                
+                progressBar.fillAmount = _visualProgress;
                 yield return null;
             }
 
             progressBar.fillAmount = 1f;
+            _visualProgress = 1f;
 
             float elapsed = Time.time - startTime;
             if (elapsed < minimumDisplayTime)
@@ -101,27 +98,25 @@ namespace UI.Loading
 
         private float CalculateProgress()
         {
-            if (_totalSlots == 0) return 1f;
+            if (_tasks.Count == 0) return 1f;
 
-            float slotSize = 1f / _totalSlots;
             float progress = 0f;
+            foreach (var task in _tasks)
+            {
+                progress += task.Progress;
+            }
 
-            foreach (var loadable in _loadables)
-                progress += loadable.InitProgress * slotSize;
-
-            foreach (bool completed in _eventsCompleted)
-                if (completed) progress += slotSize;
-
-            return progress;
+            return progress / _tasks.Count;
         }
 
         private bool AllDone()
         {
-            foreach (var loadable in _loadables)
-                if (!loadable.IsInitialized) return false;
+            if (_tasks.Count == 0) return true;
 
-            foreach (bool completed in _eventsCompleted)
-                if (!completed) return false;
+            foreach (var task in _tasks)
+            {
+                if (!task.IsDone) return false;
+            }
 
             return true;
         }
@@ -140,14 +135,6 @@ namespace UI.Loading
 
             _canvasGroup.alpha = to;
             _canvasGroup.blocksRaycasts = to > 0f;
-        }
-        
-        public void Cancel()
-        {
-            if (!_isShowing) return;
-            StopAllCoroutines();
-            _isShowing = false;
-            StartCoroutine(Fade(1f, 0f));
         }
     }
 }

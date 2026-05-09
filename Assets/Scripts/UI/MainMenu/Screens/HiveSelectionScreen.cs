@@ -4,7 +4,6 @@ using Network;
 using SaveAndLoad;
 using UI.Loading;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace UI.MainMenu.Screens
@@ -62,18 +61,15 @@ namespace UI.MainMenu.Screens
 
         private async void PlayGameWithHive(HiveSummary hive)
         {
-            List<ILoadable> loadables = new List<ILoadable>
+            List<ILoadingTask> tasks = new List<ILoadingTask>
             {
-                HiveLoader.Instance
-            };
-            List<UnityEvent> loadEvents = new List<UnityEvent>
-            {
-                GameLobby.Instance.onRelayCreated,
-                GameLobby.Instance.onLobbyCreated,
-                GameLobby.Instance.onHostStarted
+                new LoadableTask(HiveLoader.Instance),
+                new EventTask(GameLobby.Instance.onRelayCreated),
+                new EventTask(GameLobby.Instance.onLobbyCreated),
+                new EventTask(GameLobby.Instance.onHostStarted)
             };
             
-            LoadingScreen.Instance.InitializeLoading(loadables, loadEvents);
+            LoadingScreen.Instance.BeginLoadingProcess(tasks);
             
             GameData gameData = SaveAndLoadSystem.Service.LoadGameData(hive.id);
 
