@@ -7,6 +7,8 @@ namespace Input
 {
     public class CameraController : MonoBehaviour
     {
+        public static CameraController Instance;
+        
         private PlayerInputActions.CameraActions _cameraActions;
 
         [Header("Free Roam Camera Settings")]
@@ -31,6 +33,14 @@ namespace Input
 
         private void Awake()
         {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            
+            Instance = this;
+            
             SetCameraFreeRoaming();
         }
 
