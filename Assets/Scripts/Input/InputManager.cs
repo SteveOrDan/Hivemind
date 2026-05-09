@@ -59,6 +59,7 @@ namespace Input
 
         public void SwitchContext(InputContext newContext)
         {
+            // Disable every map first
             Game.Disable();
             Chat.Disable();
             MainMenu.Disable();
@@ -83,6 +84,9 @@ namespace Input
                     MainMenu.Enable();
                     break;
 
+                // FIX: For every edit sub-mode, also enable the shared EditMode map.
+                // This ensures the E → ExitEditMode binding is always live while
+                // the player is inside any part of the building system.
                 case InputContext.CellEditMode:
                     EditMode.Enable();
                     CellEditMode.Enable();
@@ -94,7 +98,7 @@ namespace Input
                     FurnitureEditMode.Enable();
                     Camera.Enable();
                     break;
-                
+
                 case InputContext.WorkbenchEditMode:
                     EditMode.Enable();
                     WorkbenchEditMode.Enable();

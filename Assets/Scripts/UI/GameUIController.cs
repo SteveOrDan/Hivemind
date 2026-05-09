@@ -25,7 +25,6 @@ namespace UI
             }
             
             Instance = this;
-            
             DisableAll();
         }
 
@@ -49,15 +48,33 @@ namespace UI
         private void DisableAll()
         {
             gameUI.SetActive(false);
-            editModeUI.SetActive(false);
             chatUI.SetActive(false);
             networkUI.SetActive(false);
+        }
+        
+        public void OpenGameUI()
+        {
+            DisableAll();
+            gameUI.SetActive(true);
+        }
+
+        public void OpenChatUI()
+        {
+            DisableAll();
+            chatUI.SetActive(true);
+        }
+
+        public void OpenNetworkUI()
+        {
+            DisableAll();
+            networkUI.SetActive(true);
         }
         
         public void OpenEditModeUI()
         {
             gameUI.SetActive(false);
             editModeUI.SetActive(true);
+
         }
     }
 }

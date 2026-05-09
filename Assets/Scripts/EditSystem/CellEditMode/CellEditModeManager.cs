@@ -1164,30 +1164,103 @@ namespace EditSystem.CellEditMode
         
         public void OnEditModeEntered()
         {
+            // Set up the server-side state, but don't show any tile overlays yet —
+            // overlays are managed by OnModeActivated / OnModeDeactivated below.
             if (IsSpawned) EnterEditModeServerRpc();
         }
-
+ 
         public void OnEditModeExited()
         {
+            // The user pressed the hammer / E to leave edit mode entirely.
+            // Discard pending changes. (CancelPlacementClientRpc clears the overlays
+            // and resets pending additions/deletions — matches your "changes are gone"
+            // requirement.)
             if (IsSpawned) ExitEditModeServerRpc();
         }
-
+ 
         public void OnModeActivated()
         {
             ComputeAllPlayersAvailableCells();
             ShowPaintableCells();
             
             InputManager.Instance.SwitchContext(InputContext.CellEditMode);
+ 
+            // Show the buildable cells preview ONLY when Cell mode is the active sub-mode.
+            // The pending additions/deletions live in _builderStates and are preserved
+            // across mode switches, so previewTilemap/deletionTilemap will repaint with
+            // any in-progress work the player did before switching away.
+            RepaintLocalCellOverlays();
         }
-
+ 
         public void OnModeDeactivated()
         {
+            // Player is switching to Furniture / Workbench mode.
+            // Hide the cell-mode overlays without clearing the underlying _builderStates,
+            // so when they come back to Cell mode the work is still there.
+            HideLocalCellOverlays();
             if (!HiveRegistry.TryGet(NetworkManager.Singleton.LocalClientId, out var entry)) return;
             entry.PlayerHive.availableTilemap.ClearAllTiles();
-            
             Debug.Log("Switched out from Cell edit mode");
         }
         
         #endregion
+        
+        /// <summary>
+        /// Repaints the available / preview / deletion tilemaps for the local player
+        /// from the current _builderStates. Used when entering Cell mode so the player
+        /// sees the same in-progress work they had before switching away.
+        /// </summary>
+        private void RepaintLocalCellOverlays()
+        {
+            ulong localId = NetworkManager.Singleton.LocalClientId;
+            if (!HiveRegistry.TryGet(localId, out var entry)) return;
+            if (!_builderStates.TryGetValue(localId, out var state)) return;
+ 
+            var hive = entry.PlayerHive;
+ 
+            // 1. Repaint pending additions on the preview tilemap
+            hive.previewTilemap.ClearAllTiles();
+            foreach (var cell in state.PendingAdditions)
+                hive.previewTilemap.SetTile(cell, hexRuleTile);
+ 
+            // 2. Repaint pending deletions on the deletion tilemap
+            hive.deletionTilemap.ClearAllTiles();
+            foreach (var cell in state.PendingDeletions)
+                hive.deletionTilemap.SetTile(cell, hexRuleTile);
+ 
+            // 3. Recompute the paint frontier from the pending additions so the
+            //    "where can I keep building from here" highlight is correct.
+            _paintFrontier.Clear();
+            foreach (var addition in state.PendingAdditions)
+            {
+                foreach (var n in HexGrid.GetNeighbours(addition))
+                {
+                    if (_occupiedCells.Contains(n)) continue;
+                    if (state.PendingAdditions.Contains(n)) continue;
+                    _paintFrontier.Add(n);
+                }
+            }
+ 
+            // 4. Recompute available cells (in case other players changed things while
+            //    we were in another mode) and paint them.
+            ComputeAllPlayersAvailableCells();
+            ShowPaintableCells();
+        }
+ 
+        /// <summary>
+        /// Hides the cell-mode overlays without touching _builderStates. Pending changes
+        /// remain stored on the server and will be re-shown by RepaintLocalCellOverlays
+        /// next time Cell mode is activated.
+        /// </summary>
+        private void HideLocalCellOverlays()
+        {
+            ulong localId = NetworkManager.Singleton.LocalClientId;
+            if (!HiveRegistry.TryGet(localId, out var entry)) return;
+ 
+            var hive = entry.PlayerHive;
+            hive.availableTilemap.ClearAllTiles();
+            hive.previewTilemap.ClearAllTiles();
+            hive.deletionTilemap.ClearAllTiles();
+        }
     }
 }

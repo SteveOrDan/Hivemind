@@ -278,6 +278,7 @@ namespace EditSystem.FurnitureEditMode
         public void OnEditModeExited()
         {
             // if (IsSpawned) ExitEditModeServerRpc();
+            ClearPreview();
         }
 
         public void OnModeActivated()
@@ -288,7 +289,17 @@ namespace EditSystem.FurnitureEditMode
         public void OnModeDeactivated()
         {
             Debug.Log("Switched out from Furniture edit mode");
+            ClearPreview();
         }
+        
+        private void ClearPreview()
+        {
+            selectedFurniture = null;
+
+            if (validTilemap   != null) validTilemap.ClearAllTiles();
+            if (invalidTilemap != null) invalidTilemap.ClearAllTiles();
+        }
+
         
         #endregion
     }

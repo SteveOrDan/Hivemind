@@ -279,6 +279,8 @@ namespace EditSystem.WorkbenchEditMode
 
         public void OnEditModeExited()
         {
+            // TODO: Implement
+            ClearPreview();
             // if (IsSpawned) ExitEditModeServerRpc();
         }
 
@@ -289,7 +291,16 @@ namespace EditSystem.WorkbenchEditMode
 
         public void OnModeDeactivated()
         {
+            // TODO: Implement
+            ClearPreview();
+        }
+        
+        private void ClearPreview()
+        {
+            selectedWorkbench = null;
+            // TODO: clear any tilemap highlights / preview sprites once those are added.
             Debug.Log("Switched out from workbench edit mode");
+
         }
         
         #endregion
