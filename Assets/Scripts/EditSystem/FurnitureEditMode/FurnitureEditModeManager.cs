@@ -298,7 +298,6 @@ namespace EditSystem.FurnitureEditMode
 
             if (validTilemap   != null) validTilemap.ClearAllTiles();
             if (invalidTilemap != null) invalidTilemap.ClearAllTiles();
-            if (spritePreviewGo != null) spritePreviewGo.SetActive(false);
         }
 
         
