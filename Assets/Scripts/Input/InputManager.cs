@@ -7,7 +7,6 @@ namespace Input
         Game,
         Chat,
         MainMenu,
-        EditMode,
         CellEditMode,
         FurnitureEditMode,
         WorkbenchEditMode
@@ -35,6 +34,8 @@ namespace Input
         public PlayerInputActions.CellEditModeActions CellEditMode => _actions.CellEditMode;
         public PlayerInputActions.FurnitureEditModeActions FurnitureEditMode => _actions.FurnitureEditMode;
         public PlayerInputActions.WorkbenchEditModeActions WorkbenchEditMode => _actions.WorkbenchEditMode;
+        public PlayerInputActions.CameraActions Camera => _actions.Camera;
+        
 
         private InputContext _currentContext;
         public InputContext CurrentContext => _currentContext;
@@ -58,44 +59,46 @@ namespace Input
 
         public void SwitchContext(InputContext newContext)
         {
-            // TODO: Keep updated with new input action maps
-            
-            _actions.Game.Disable();
-            _actions.Chat.Disable();
-            _actions.MainMenu.Disable();
-            _actions.EditMode.Disable();
-            _actions.CellEditMode.Disable();
-            _actions.FurnitureEditMode.Disable();
-            _actions.WorkbenchEditMode.Disable();
+            Game.Disable();
+            Chat.Disable();
+            MainMenu.Disable();
+            EditMode.Disable();
+            CellEditMode.Disable();
+            FurnitureEditMode.Disable();
+            WorkbenchEditMode.Disable();
+            Camera.Disable();
 
             switch (newContext)
             {
                 case InputContext.Game:
-                    _actions.Game.Enable();
+                    Game.Enable();
+                    Camera.Enable();
                     break;
 
                 case InputContext.Chat:
-                    _actions.Chat.Enable();
+                    Chat.Enable();
                     break;
 
                 case InputContext.MainMenu:
-                    _actions.MainMenu.Enable();
-                    break;
-                
-                case InputContext.EditMode:
-                    _actions.EditMode.Enable();
+                    MainMenu.Enable();
                     break;
 
                 case InputContext.CellEditMode:
-                    _actions.CellEditMode.Enable();
+                    EditMode.Enable();
+                    CellEditMode.Enable();
+                    Camera.Enable();
                     break;
 
                 case InputContext.FurnitureEditMode:
-                    _actions.FurnitureEditMode.Enable();
+                    EditMode.Enable();
+                    FurnitureEditMode.Enable();
+                    Camera.Enable();
                     break;
                 
                 case InputContext.WorkbenchEditMode:
-                    _actions.WorkbenchEditMode.Enable();
+                    EditMode.Enable();
+                    WorkbenchEditMode.Enable();
+                    Camera.Enable();
                     break;
 
                 default:
