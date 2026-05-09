@@ -9,6 +9,11 @@ namespace UI
         [SerializeField] private GameObject gameUI;
         [SerializeField] private GameObject chatUI;
         [SerializeField] private GameObject networkUI;
+        
+        public GameObject GameUI => gameUI;
+        public GameObject EditModeUI => editModeUI;
+        public GameObject ChatUI => chatUI;
+        public GameObject NetworkUI => networkUI;
 
         private void Awake()
         {
@@ -24,12 +29,19 @@ namespace UI
 
         private void Start()
         {
-            HiveLoader.Instance.onHivesLoaded.AddListener(_ => OpenGameUI());
+            HiveLoader.Instance.onHivesLoaded.AddListener(_ => OnHiveLoaded());
         }
 
         private void OnDisable()
         {
-            HiveLoader.Instance.onHivesLoaded.RemoveListener(_ => OpenGameUI());
+            HiveLoader.Instance.onHivesLoaded.RemoveListener(_ => OnHiveLoaded());
+        }
+
+        private void OnHiveLoaded()
+        {
+            DisableAll();
+            gameUI.SetActive(true);
+            networkUI.SetActive(true);
         }
 
         private void DisableAll()
@@ -55,6 +67,12 @@ namespace UI
         {
             DisableAll();
             networkUI.SetActive(true);
+
+        public void OpenEditModeUI()
+        {
+            gameUI.SetActive(false);
+            editModeUI.SetActive(true);
+
         }
     }
 }

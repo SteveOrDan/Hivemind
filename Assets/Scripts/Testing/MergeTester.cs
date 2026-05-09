@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using Building;
 using EditSystem;
 using SaveAndLoad;
 using UnityEngine;
@@ -105,7 +104,7 @@ namespace Testing
         
         private void BuildCell(Vector2Int position, Tilemap targetTilemap, Vector2Int axialOffset)
         {
-            Vector2Int cellPosition = HiveMerger.AxialToOddQ(HiveMerger.OddQToAxial(position) + axialOffset);
+            Vector2Int cellPosition = HexGrid.AxialToOddQ(HexGrid.OddQToAxial(position) + axialOffset);
             // Vector2Int cellPosition = HiveMerger.OddQToAxial(position) + axialOffset;
             
             targetTilemap.SetTile(new Vector3Int(cellPosition.x, cellPosition.y, 0), cellTile);
@@ -115,8 +114,8 @@ namespace Testing
         {
             Vector2Int c = (Vector2Int)cell;
             
-            Vector2Int axial = HiveMerger.OddQToAxial(c);
-            Vector2Int back  = HiveMerger.AxialToOddQ(axial);
+            Vector2Int axial = HexGrid.OddQToAxial(c);
+            Vector2Int back  = HexGrid.AxialToOddQ(axial);
 
             if (back != c)
                 Debug.LogError($"ROUNDTRIP FAIL: {c} -> {axial} -> {back}");
@@ -128,7 +127,7 @@ namespace Testing
 
             foreach (var room in hive.rooms)
             foreach (var c in room.cellPositions)
-                axialCells.Add(HiveMerger.OddQToAxial(c));
+                axialCells.Add(HexGrid.OddQToAxial(c));
 
             // compute pairwise distances before and after translation
             for (int i = 0; i < axialCells.Count; i++)

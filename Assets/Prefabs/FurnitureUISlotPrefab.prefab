@@ -87,7 +87,7 @@ GameObject:
   - component: {fileID: 216049123806415530}
   - component: {fileID: 4041621472625860302}
   m_Layer: 5
-  m_Name: FurnitureUIPrefab
+  m_Name: FurnitureUISlotPrefab
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -123,7 +123,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 8361890029389679119}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 27e5b95d81664f28ad5f47ae90fbc8bc, type: 3}
+  m_Script: {fileID: 11500000, guid: d3bae47e667d412e9a6d08885735e023, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EditSystem.FurnitureEditMode.FurnitureUIPrefab
   selectButton: {fileID: 4041621472625860302}

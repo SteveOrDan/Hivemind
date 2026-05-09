@@ -62,7 +62,7 @@ namespace EditSystem.WorkbenchEditMode
             if (_hoveredCell != _lastHoveredCell)
             {
                 _lastHoveredCell = _hoveredCell;
-                // WorkbenchEditModeManager.Instance.UpdatePreview(_hoveredCell);
+                WorkbenchEditModeManager.Instance.UpdatePreview(_hoveredCell);
             }
         }
 
@@ -70,17 +70,17 @@ namespace EditSystem.WorkbenchEditMode
 
         private void OnPlace(InputAction.CallbackContext ctx)
         {
-            // WorkbenchEditModeManager.Instance.TryPlace(_hoveredCell);
+            WorkbenchEditModeManager.Instance.TryPlace(_hoveredCell);
         }
 
         private void OnRotate(InputAction.CallbackContext ctx)
         {
-            // WorkbenchEditModeManager.Instance.OnRotate(_hoveredCell);
+            WorkbenchEditModeManager.Instance.OnRotate(_hoveredCell);
         }
 
         private void OnMirror(InputAction.CallbackContext ctx)
         {
-            // WorkbenchEditModeManager.Instance.OnMirror(_hoveredCell);
+            WorkbenchEditModeManager.Instance.OnMirror(_hoveredCell);
         }
 
         #endregion

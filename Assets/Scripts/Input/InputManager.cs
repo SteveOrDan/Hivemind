@@ -7,7 +7,6 @@ namespace Input
         Game,
         Chat,
         MainMenu,
-        EditMode,
         CellEditMode,
         FurnitureEditMode,
         WorkbenchEditMode
@@ -28,13 +27,15 @@ namespace Input
 
         private PlayerInputActions _actions;
 
-        public PlayerInputActions.GameActions           Game           => _actions.Game;
-        public PlayerInputActions.ChatActions           Chat           => _actions.Chat;
-        public PlayerInputActions.MainMenuActions       MainMenu       => _actions.MainMenu;
-        public PlayerInputActions.EditModeActions       EditMode       => _actions.EditMode;
-        public PlayerInputActions.CellEditModeActions   CellEditMode   => _actions.CellEditMode;
+        public PlayerInputActions.GameActions Game => _actions.Game;
+        public PlayerInputActions.ChatActions Chat => _actions.Chat;
+        public PlayerInputActions.MainMenuActions MainMenu => _actions.MainMenu;
+        public PlayerInputActions.EditModeActions EditMode => _actions.EditMode;
+        public PlayerInputActions.CellEditModeActions CellEditMode => _actions.CellEditMode;
         public PlayerInputActions.FurnitureEditModeActions FurnitureEditMode => _actions.FurnitureEditMode;
         public PlayerInputActions.WorkbenchEditModeActions WorkbenchEditMode => _actions.WorkbenchEditMode;
+        public PlayerInputActions.CameraActions Camera => _actions.Camera;
+        
 
         private InputContext _currentContext;
         public InputContext CurrentContext => _currentContext;
@@ -59,48 +60,49 @@ namespace Input
         public void SwitchContext(InputContext newContext)
         {
             // Disable every map first
-            _actions.Game.Disable();
-            _actions.Chat.Disable();
-            _actions.MainMenu.Disable();
-            _actions.EditMode.Disable();
-            _actions.CellEditMode.Disable();
-            _actions.FurnitureEditMode.Disable();
-            _actions.WorkbenchEditMode.Disable();
+            Game.Disable();
+            Chat.Disable();
+            MainMenu.Disable();
+            EditMode.Disable();
+            CellEditMode.Disable();
+            FurnitureEditMode.Disable();
+            WorkbenchEditMode.Disable();
+            Camera.Disable();
 
             switch (newContext)
             {
                 case InputContext.Game:
-                    _actions.Game.Enable();
+                    Game.Enable();
+                    Camera.Enable();
                     break;
 
                 case InputContext.Chat:
-                    _actions.Chat.Enable();
+                    Chat.Enable();
                     break;
 
                 case InputContext.MainMenu:
-                    _actions.MainMenu.Enable();
-                    break;
-
-                case InputContext.EditMode:
-                    _actions.EditMode.Enable();
+                    MainMenu.Enable();
                     break;
 
                 // FIX: For every edit sub-mode, also enable the shared EditMode map.
                 // This ensures the E → ExitEditMode binding is always live while
                 // the player is inside any part of the building system.
                 case InputContext.CellEditMode:
-                    _actions.EditMode.Enable();
-                    _actions.CellEditMode.Enable();
+                    EditMode.Enable();
+                    CellEditMode.Enable();
+                    Camera.Enable();
                     break;
 
                 case InputContext.FurnitureEditMode:
-                    _actions.EditMode.Enable();
-                    _actions.FurnitureEditMode.Enable();
+                    EditMode.Enable();
+                    FurnitureEditMode.Enable();
+                    Camera.Enable();
                     break;
 
                 case InputContext.WorkbenchEditMode:
-                    _actions.EditMode.Enable();
-                    _actions.WorkbenchEditMode.Enable();
+                    EditMode.Enable();
+                    WorkbenchEditMode.Enable();
+                    Camera.Enable();
                     break;
 
                 default:

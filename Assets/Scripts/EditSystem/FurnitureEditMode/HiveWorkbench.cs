@@ -5,16 +5,21 @@ namespace EditSystem.FurnitureEditMode
 {
     public class HiveWorkbench
     {
-        private WorkbenchDefinitionScrObj _workbenchDefinition;
+        private readonly WorkbenchDefinitionScrObj _workbenchDefinition;
         
         private readonly Queue<string> _workersQueue = new();
         private readonly List<string> _currentWorkers = new();
-        
-        private float _productionPerSecondPercentageBuff;
-        
-        private float _currentProductionPerSecond;
 
-        public void EvaluateProductionPerSecond()
+        public Stat ProductionPerSecond;
+
+        public HiveWorkbench(WorkbenchDefinitionScrObj workbenchDefinition)
+        {
+            _workbenchDefinition = workbenchDefinition;
+            
+            ProductionPerSecond = new Stat(workbenchDefinition.productionPerSecond);
+        }
+        
+        public float EvaluateProductionPerSecond()
         {
             bool hasWorkers = _currentWorkers.Count == _workbenchDefinition.requiredWorkerAmount;
             
@@ -28,19 +33,18 @@ namespace EditSystem.FurnitureEditMode
                 }
                 else
                 {
-                    _currentProductionPerSecond = 0f;
-                    return;
+                    return 0f;
                 }
             }
             
-            _currentProductionPerSecond = _workbenchDefinition.resourcePerSecond * (1 + _productionPerSecondPercentageBuff);
+            ProductionPerSecond.UpdateValue();
+
+            return ProductionPerSecond.FinalValue;
         }
         
         public void AssignWorkerToQueue(string worker)
         {
             _workersQueue.Enqueue(worker);
-            
-            EvaluateProductionPerSecond();
         }
     }
 }
