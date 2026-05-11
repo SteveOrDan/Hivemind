@@ -1200,7 +1200,6 @@ namespace EditSystem.CellEditMode
             HideLocalCellOverlays();
             if (!HiveRegistry.TryGet(NetworkManager.Singleton.LocalClientId, out var entry)) return;
             entry.PlayerHive.availableTilemap.ClearAllTiles();
-            Debug.Log("Switched out from Cell edit mode");
         }
         
         #endregion

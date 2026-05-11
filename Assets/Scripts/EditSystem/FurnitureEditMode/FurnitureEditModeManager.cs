@@ -39,8 +39,6 @@ namespace EditSystem.FurnitureEditMode
         
         private int _rotation; // 0–5, each step = 60 degrees CW
         private bool _mirrored;
-        
-        // private readonly HashSet<Vector3Int> _occupiedSubCells = new();
 
         private void Awake()
         {
@@ -277,7 +275,6 @@ namespace EditSystem.FurnitureEditMode
 
         public void OnEditModeExited()
         {
-            // if (IsSpawned) ExitEditModeServerRpc();
             ClearPreview();
         }
 
@@ -288,7 +285,6 @@ namespace EditSystem.FurnitureEditMode
 
         public void OnModeDeactivated()
         {
-            Debug.Log("Switched out from Furniture edit mode");
             ClearPreview();
         }
         
@@ -296,8 +292,10 @@ namespace EditSystem.FurnitureEditMode
         {
             selectedFurniture = null;
 
-            if (validTilemap   != null) validTilemap.ClearAllTiles();
+            if (validTilemap != null) validTilemap.ClearAllTiles();
             if (invalidTilemap != null) invalidTilemap.ClearAllTiles();
+            
+            furniturePreview.gameObject.SetActive(false);
         }
 
         

@@ -10,8 +10,6 @@ using UnityEngine.Tilemaps;
 
 namespace EditSystem.WorkbenchEditMode
 {
-    // TODO: Fix lists like occupied subcells (they are in both furniture and workbenches, they need to be unified)
-    // TODO: Placed workbenches should be affected by placed furniture
     public class WorkbenchEditModeManager : NetworkBehaviour, IEditModeManager
     {
         public static WorkbenchEditModeManager Instance { get; private set; }
@@ -41,8 +39,6 @@ namespace EditSystem.WorkbenchEditMode
         
         private int _rotation; // 0–5, each step = 60 degrees CW
         private bool _mirrored;
-        
-        // private readonly HashSet<Vector3Int> _occupiedSubCells = new();
 
         private void Awake()
         {
@@ -240,7 +236,6 @@ namespace EditSystem.WorkbenchEditMode
 
             float r = subGrid.cellSize.x * subGrid.transform.lossyScale.x * 0.45f;
 
-            // TODO: Fix magic numbers
             Vector3[] samplePoints =
             {
                 center,
@@ -279,9 +274,7 @@ namespace EditSystem.WorkbenchEditMode
 
         public void OnEditModeExited()
         {
-            // TODO: Implement
             ClearPreview();
-            // if (IsSpawned) ExitEditModeServerRpc();
         }
 
         public void OnModeActivated()
@@ -291,16 +284,17 @@ namespace EditSystem.WorkbenchEditMode
 
         public void OnModeDeactivated()
         {
-            // TODO: Implement
             ClearPreview();
         }
         
         private void ClearPreview()
         {
             selectedWorkbench = null;
-            // TODO: clear any tilemap highlights / preview sprites once those are added.
-            Debug.Log("Switched out from workbench edit mode");
-
+            
+            validTilemap.ClearAllTiles();
+            invalidTilemap.ClearAllTiles();
+            
+            workbenchPreview.gameObject.SetActive(false);
         }
         
         #endregion
