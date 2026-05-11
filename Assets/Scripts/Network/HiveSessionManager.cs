@@ -69,7 +69,8 @@ namespace Network
             {
                 playerId = NetworkManager.Singleton.LocalClientId,
                 hiveData = gameData.hiveData,
-                axialOffset = Vector2Int.zero
+                axialOffset = Vector2Int.zero,
+                playerResources = gameData.playerResources
             });
         }
 
@@ -104,7 +105,7 @@ namespace Network
             HiveRegistry.Clear();
 
             Debug.Log("[HiveSessionManager] Sending hive to host...");
-            SubmitHiveServerRpc(json);
+            SubmitHiveServerRpc(json, GameManager.Instance.currentGameData.playerResources);
         }
 
         // HOST - a client connected, show loading screen while waiting for hive data
@@ -127,7 +128,7 @@ namespace Network
         // HOST - receives client hive
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        private void SubmitHiveServerRpc(string clientHiveDataJson, RpcParams rpcParams = default)
+        private void SubmitHiveServerRpc(string clientHiveDataJson, PlayerResources playerResources, RpcParams rpcParams = default)
         {
             ulong clientSenderId = rpcParams.Receive.SenderClientId;
 
@@ -177,7 +178,8 @@ namespace Network
             {
                 hiveData = clientHive,
                 playerId = clientSenderId,
-                axialOffset = cellOffset
+                axialOffset = cellOffset,
+                playerResources = playerResources
             };
             string clientNetworkHiveDataJson = JsonUtility.ToJson(clientNetworkHiveData);
             NotifyExistingClientsClientRpc(clientNetworkHiveDataJson, clientSenderId);

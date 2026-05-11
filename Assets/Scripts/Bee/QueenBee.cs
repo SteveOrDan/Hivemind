@@ -299,8 +299,8 @@ public class QueenBee : MonoBehaviour
             ? BeeManager.Instance.GetDailyFoodConsumptionRate()
             : 0f;
 
-        int actualFood = ResourcesManager.Instance != null
-            ? ResourcesManager.Instance.GetAmount(GameResource.Food)
+        float actualFood = ResourcesManager.Instance != null
+            ? ResourcesManager.Instance.GetTotalResource(GameResource.Food)
             : 0;
 
         Debug.Log($"[QueenBee] {name} checking larva-laying conditions. ActualFood: {actualFood}, RequiredFood: {dailyConsumptionFood * 2f}, DailyConsumptionFood: {dailyConsumptionFood}");

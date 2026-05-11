@@ -3040,6 +3040,14 @@ MonoBehaviour:
     isLocked: 0
     furniture: []
     workbenches: []
+  startingResources:
+    honey: 1000
+    resin: 1000
+    water: 1000
+    glue: 1000
+    pollen: 1000
+    nectar: 1000
+    food: 1000
   autosaveEnabled: 0
   autosaveIntervalSeconds: 120
   continueAutosaving: 1
@@ -8320,6 +8328,15 @@ MonoBehaviour:
       rooms: []
     availableFurnitureData: []
     availableWorkbenchData: []
+    bees: []
+    playerResources:
+      honey: 0
+      resin: 0
+      water: 0
+      glue: 0
+      pollen: 0
+      nectar: 0
+      food: 0
   gameSceneName: TestGame
   mainMenuRoot: {fileID: 1512141122}
   gameRoot: {fileID: 0}

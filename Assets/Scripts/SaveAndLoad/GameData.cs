@@ -13,9 +13,11 @@ namespace SaveAndLoad
         public List<AvailableWorkbenchData> availableWorkbenchData;
         public List<BeeData> bees;
         
+        public PlayerResources playerResources;
+        
         // TODO: Add any variable to be saved
 
-        public static GameData Create(string id = "NO_ID", string name = "New Game", HiveData hiveData = null)
+        public static GameData Create(string id = "NO_ID", string name = "New Game", HiveData hiveData = null, PlayerResources resources = default)
         {
             return new GameData
             {
@@ -23,7 +25,9 @@ namespace SaveAndLoad
                 name = string.IsNullOrEmpty(name) ? "New Game" : name,
                 hiveData = hiveData ?? new HiveData(),
                 availableFurnitureData = new List<AvailableFurnitureData>(),
-                availableWorkbenchData = new List<AvailableWorkbenchData>()
+                availableWorkbenchData = new List<AvailableWorkbenchData>(),
+                
+                playerResources = resources
             };
         }
     }
