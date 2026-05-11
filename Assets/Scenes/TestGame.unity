@@ -1,4 +1,4 @@
-%YAML 1.1
+﻿%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!29 &1
 OcclusionCullingSettings:
@@ -4908,57 +4908,6 @@ RectTransform:
   m_AnchoredPosition: {x: 600, y: 500}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!1 &1686157892
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1686157894}
-  - component: {fileID: 1686157893}
-  m_Layer: 0
-  m_Name: ResourceManagerUI
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1686157893
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1686157892}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 407f513613f647fd8776143290a7fe32, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ResourcesManagerUI
-  honeyText: {fileID: 1636763547}
-  resinText: {fileID: 747660121}
-  waterText: {fileID: 220929515}
-  glueText: {fileID: 152711923}
-  pollenText: {fileID: 1456024409}
-  nectarText: {fileID: 1473017106}
-  foodText: {fileID: 715506476}
---- !u!4 &1686157894
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1686157892}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1731632280
 GameObject:
   m_ObjectHideFlags: 0
@@ -5015,7 +4964,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResourcesManager
   ShowTopMostFoldoutHeaderGroup: 1
-  resourcesManagerUI: {fileID: 1686157893}
+  honeyText: {fileID: 1636763547}
+  resinText: {fileID: 747660121}
+  waterText: {fileID: 220929515}
+  glueText: {fileID: 152711923}
+  pollenText: {fileID: 1456024409}
+  nectarText: {fileID: 1473017106}
+  foodText: {fileID: 715506476}
 --- !u!4 &1731632283
 Transform:
   m_ObjectHideFlags: 0

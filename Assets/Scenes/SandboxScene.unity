@@ -1,4 +1,4 @@
-%YAML 1.1
+﻿%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!29 &1
 OcclusionCullingSettings:
@@ -736,6 +736,7 @@ GameObject:
   - component: {fileID: 148167687}
   - component: {fileID: 148167686}
   - component: {fileID: 148167690}
+  - component: {fileID: 148167694}
   - component: {fileID: 148167689}
   - component: {fileID: 148167688}
   - component: {fileID: 148167691}
@@ -768,6 +769,14 @@ MonoBehaviour:
     availableFurnitureData: []
     availableWorkbenchData: []
     bees: []
+    playerResources:
+      honey: 0
+      resin: 0
+      water: 0
+      glue: 0
+      pollen: 0
+      nectar: 0
+      food: 0
   gameSceneName: TestGame
   mainMenuRoot: {fileID: 0}
   gameRoot: {fileID: 0}
@@ -823,13 +832,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e2a5fdc9756aacf46bac4bbb06319cd5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResourcesManager
-  honey: 1000
-  resin: 1000
-  water: 1000
-  glue: 1000
-  pollen: 1000
-  nectar: 1000
-  food: 1000
+  ShowTopMostFoldoutHeaderGroup: 1
   honeyText: {fileID: 1980833806}
   resinText: {fileID: 110443281}
   waterText: {fileID: 1034651656}
@@ -901,6 +904,31 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MinistryOfNatality
   nurceryPrefab: {fileID: 5515661725343101150, guid: 2e9d89d6f1216b44ea9c595ff1d2b72f, type: 3}
+--- !u!114 &148167694
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 148167685}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 3230760979
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &161091677
 GameObject:
   m_ObjectHideFlags: 0
@@ -2041,6 +2069,14 @@ MonoBehaviour:
     isLocked: 0
     furniture: []
     workbenches: []
+  startingResources:
+    honey: 0
+    resin: 0
+    water: 0
+    glue: 0
+    pollen: 0
+    nectar: 0
+    food: 0
   autosaveEnabled: 0
   autosaveIntervalSeconds: 120
   continueAutosaving: 1
@@ -7070,6 +7106,7 @@ GameObject:
   - component: {fileID: 1920499036}
   - component: {fileID: 1920499035}
   - component: {fileID: 1920499034}
+  - component: {fileID: 1920499037}
   - component: {fileID: 1920499033}
   - component: {fileID: 1920499032}
   m_Layer: 0
@@ -7104,20 +7141,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e2a5fdc9756aacf46bac4bbb06319cd5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResourcesManager
-  honey: 1000
-  resin: 1000
-  water: 1000
-  glue: 1000
-  pollen: 1000
-  nectar: 1000
-  food: 1000
-  honeyText: {fileID: 1980833806}
-  resinText: {fileID: 110443281}
-  waterText: {fileID: 1034651656}
-  glueText: {fileID: 1949538744}
-  pollenText: {fileID: 865222386}
-  nectarText: {fileID: 5908803}
-  foodText: {fileID: 634649265}
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!114 &1920499034
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7199,12 +7223,37 @@ Transform:
   m_GameObject: {fileID: 1920499031}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.55, y: -0.023, z: 0}
+  m_LocalPosition: {x: 0.52, y: -0.023, z: 0}
   m_LocalScale: {x: 0.39261076, y: 0.3436, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1920499037
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1920499031}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 4054607145
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1949538742
 GameObject:
   m_ObjectHideFlags: 0

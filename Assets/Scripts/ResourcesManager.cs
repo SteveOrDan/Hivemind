@@ -1,5 +1,6 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
+using TMPro;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -18,7 +19,6 @@ public enum GameResource
 [Serializable]
 public struct PlayerResources : INetworkSerializable, IEquatable<PlayerResources>
 {
-    // Resources are saved as floats but visualized as integer numbers in the UI
     public float honey;
     public float resin;
     public float water;
@@ -73,6 +73,15 @@ public struct PlayerResources : INetworkSerializable, IEquatable<PlayerResources
         Mathf.Approximately(nectar, other.nectar) &&
         Mathf.Approximately(food, other.food);
 
+    public bool IsEmpty() =>
+        Mathf.Approximately(honey, 0f) &&
+        Mathf.Approximately(resin, 0f) &&
+        Mathf.Approximately(water, 0f) &&
+        Mathf.Approximately(glue, 0f) &&
+        Mathf.Approximately(pollen, 0f) &&
+        Mathf.Approximately(nectar, 0f) &&
+        Mathf.Approximately(food, 0f);
+
     public override string ToString()
     {
         return $"Honey: {honey}, Resin: {resin}, Water: {water}, Glue: {glue}, Pollen: {pollen}, Nectar: {nectar}, Food: {food}";
@@ -83,12 +92,28 @@ public class ResourcesManager : NetworkBehaviour
 {
     public static ResourcesManager Instance { get; private set; }
 
-    [SerializeField] private ResourcesManagerUI resourcesManagerUI;
-    
-    private readonly NetworkVariable<PlayerResources> _res0 = new ();
-    private readonly NetworkVariable<PlayerResources> _res1 = new ();
-    private readonly NetworkVariable<PlayerResources> _res2 = new ();
-    private readonly NetworkVariable<PlayerResources> _res3 = new ();
+    [Header("Starting Resources")]
+    [SerializeField] private float honey = 1000f;
+    [SerializeField] private float resin = 1000f;
+    [SerializeField] private float water = 1000f;
+    [SerializeField] private float glue = 1000f;
+    [SerializeField] private float pollen = 1000f;
+    [SerializeField] private float nectar = 1000f;
+    [SerializeField] private float food = 1000f;
+
+    [Header("Resource Texts")]
+    [SerializeField] private TextMeshProUGUI honeyText;
+    [SerializeField] private TextMeshProUGUI resinText;
+    [SerializeField] private TextMeshProUGUI waterText;
+    [SerializeField] private TextMeshProUGUI glueText;
+    [SerializeField] private TextMeshProUGUI pollenText;
+    [SerializeField] private TextMeshProUGUI nectarText;
+    [SerializeField] private TextMeshProUGUI foodText;
+
+    private readonly NetworkVariable<PlayerResources> _res0 = new();
+    private readonly NetworkVariable<PlayerResources> _res1 = new();
+    private readonly NetworkVariable<PlayerResources> _res2 = new();
+    private readonly NetworkVariable<PlayerResources> _res3 = new();
 
     private NetworkVariable<PlayerResources>[] _networkedPlayerResources;
     private readonly Dictionary<ulong, int> _clientToSlot = new();
@@ -97,21 +122,23 @@ public class ResourcesManager : NetworkBehaviour
     {
         if (Instance != null && Instance != this)
         {
-            Destroy(gameObject); 
+            Destroy(gameObject);
             return;
         }
-        
-        Instance = this;
 
+        Instance = this;
         InitializeResources();
+    }
+
+    private void Start()
+    {
+        RefreshResourcesUI();
     }
 
     private void Update()
     {
-        if (Keyboard.current.rKey.wasPressedThisFrame)
-        {
+        if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
             Gain(GameResource.Honey, 10);
-        }
     }
 
     private void InitializeResources()
@@ -127,7 +154,7 @@ public class ResourcesManager : NetworkBehaviour
                 OnResourceValueChange(playerId, next);
             };
         }
-        
+
         Debug.Log("[Resources Manager] Initialized resources");
     }
 
@@ -143,20 +170,20 @@ public class ResourcesManager : NetworkBehaviour
 
     private void OnResourceValueChange(ulong playerId, PlayerResources resources)
     {
-        UpdateAllPlayersTexts();
-
+        RefreshResourcesUI();
         SaveResourcesData(playerId, resources);
     }
 
     private void SaveResourcesData(ulong playerId, PlayerResources resources)
     {
-        if (NetworkManager.LocalClientId != playerId)
+        if (NetworkManager == null || NetworkManager.LocalClientId != playerId)
             return;
-        
-        GameManager.Instance.currentGameData.playerResources = resources;
+
+        if (GameManager.Instance != null && GameManager.Instance.currentGameData != null)
+            GameManager.Instance.currentGameData.playerResources = resources;
     }
-    
-    private void UpdateAllPlayersTexts()
+
+    private PlayerResources BuildTotalResources()
     {
         PlayerResources totalResources = new PlayerResources();
 
@@ -170,21 +197,66 @@ public class ResourcesManager : NetworkBehaviour
             totalResources.nectar += resource.Value.nectar;
             totalResources.food += resource.Value.food;
         }
-        
-        resourcesManagerUI.UpdateAllResourcesUI(totalResources);
-        // UpdateAllTextsClientRpc(totalResources);
+
+        return totalResources;
     }
 
-    [Rpc(SendTo.ClientsAndHost)]
-    private void UpdateAllTextsClientRpc(PlayerResources resources)
+    private PlayerResources GetStartingResources()
     {
-        resourcesManagerUI.UpdateAllResourcesUI(resources);
+        return new PlayerResources
+        {
+            honey = honey,
+            resin = resin,
+            water = water,
+            glue = glue,
+            pollen = pollen,
+            nectar = nectar,
+            food = food
+        };
+    }
+
+    private void RefreshResourcesUI()
+    {
+        UpdateAllResourcesUI(BuildTotalResources());
+    }
+
+    private TextMeshProUGUI GetText(GameResource resource)
+    {
+        return resource switch
+        {
+            GameResource.Honey => honeyText,
+            GameResource.Resin => resinText,
+            GameResource.Water => waterText,
+            GameResource.Glue => glueText,
+            GameResource.Pollen => pollenText,
+            GameResource.Nectar => nectarText,
+            GameResource.Food => foodText,
+            _ => null
+        };
+    }
+
+    private void UpdateAllResourcesUI(PlayerResources resources)
+    {
+        UpdateResourceText(GameResource.Honey, resources.honey);
+        UpdateResourceText(GameResource.Resin, resources.resin);
+        UpdateResourceText(GameResource.Water, resources.water);
+        UpdateResourceText(GameResource.Glue, resources.glue);
+        UpdateResourceText(GameResource.Pollen, resources.pollen);
+        UpdateResourceText(GameResource.Nectar, resources.nectar);
+        UpdateResourceText(GameResource.Food, resources.food);
+    }
+
+    private void UpdateResourceText(GameResource resource, float amount)
+    {
+        TextMeshProUGUI targetText = GetText(resource);
+        if (targetText != null)
+            targetText.text = Mathf.FloorToInt(amount).ToString();
     }
 
     public void RegisterPlayer(ulong clientId, PlayerResources resources)
     {
         if (!IsServer) return;
-        
+
         _clientToSlot[clientId] = GetNextFreeSlot();
 
         if (!_clientToSlot.TryGetValue(clientId, out int slot))
@@ -193,19 +265,14 @@ public class ResourcesManager : NetworkBehaviour
             return;
         }
 
-        if (_networkedPlayerResources[_clientToSlot[clientId]] == null)
-        {
-            Debug.LogWarning($"[ResourcesManager] RegisterPlayer: network variable for slot {slot} is null");
-            return;
-        }
-        
-        Debug.Log($"[ResourcesManager] Registered player {clientId} in slot {slot} with resources: {resources}");
-        
-        _networkedPlayerResources[_clientToSlot[clientId]].Value = resources;
-        
-        // UpdateAllPlayersTexts();
+        PlayerResources resourcesToAssign = resources.IsEmpty() ? GetStartingResources() : resources;
+
+        Debug.Log($"[ResourcesManager] Registered player {clientId} in slot {slot} with resources: {resourcesToAssign}");
+
+        _networkedPlayerResources[slot].Value = resourcesToAssign;
+        RefreshResourcesUI();
     }
-    
+
     private int GetNextFreeSlot()
     {
         var usedSlots = new HashSet<int>(_clientToSlot.Values);
@@ -218,28 +285,22 @@ public class ResourcesManager : NetworkBehaviour
     public float GetResource(ulong clientId, GameResource resource)
     {
         if (!_clientToSlot.TryGetValue(clientId, out int slot)) return 0;
-        
         return _networkedPlayerResources[slot].Value.Get(resource);
     }
 
     public float GetTotalResource(GameResource resource)
     {
         float total = 0;
-        
         foreach (var resources in _networkedPlayerResources)
-        {
             total += resources.Value.Get(resource);
-        }
-
         return total;
     }
 
-    #region Gain resource
     public void Gain(GameResource resource, float amount)
     {
         GainServerRpc(resource, amount);
     }
-    
+
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     private void GainServerRpc(GameResource resource, float amount)
     {
@@ -249,6 +310,9 @@ public class ResourcesManager : NetworkBehaviour
             return;
         }
 
+        if (_clientToSlot.Count == 0)
+            return;
+
         foreach (var slot in _clientToSlot.Values)
         {
             PlayerResources current = _networkedPlayerResources[slot].Value;
@@ -256,9 +320,7 @@ public class ResourcesManager : NetworkBehaviour
             _networkedPlayerResources[slot].Value = current;
         }
     }
-    #endregion
-    
-    #region Consume resource
+
     public bool Consume(GameResource resource, float amount)
     {
         if (amount < 0)
@@ -266,7 +328,7 @@ public class ResourcesManager : NetworkBehaviour
             Debug.LogWarning($"[ResourcesManager] Consume: amount must be positive. Given: {amount}");
             return false;
         }
-        
+
         if (GetTotalResource(resource) < amount)
         {
             Debug.LogWarning($"[ResourcesManager] Consume: not enough {resource}. Required: {amount}, Available: {GetTotalResource(resource)}");
@@ -274,7 +336,6 @@ public class ResourcesManager : NetworkBehaviour
         }
 
         ConsumeServerRpc(resource, amount);
-        
         return true;
     }
 
@@ -286,18 +347,20 @@ public class ResourcesManager : NetworkBehaviour
 
     private void ConsumeRecursive(GameResource resource, float amount, List<int> availablePlayerSlots)
     {
+        if (availablePlayerSlots.Count == 0 || _clientToSlot.Count == 0)
+            return;
+
         float unpaidResAmount = 0;
-        List<int> newAvailablePlayerSlots = new List<int>();
+        List<int> newAvailablePlayerSlots = new();
 
         foreach (var slot in availablePlayerSlots)
         {
             PlayerResources current = _networkedPlayerResources[slot].Value;
             float newValue = current.Get(resource) - amount / _clientToSlot.Count;
-            
+
             if (newValue < 0)
             {
                 current.Set(resource, 0);
-                
                 unpaidResAmount += -newValue;
             }
             else
@@ -305,14 +368,11 @@ public class ResourcesManager : NetworkBehaviour
                 current.Set(resource, newValue);
                 newAvailablePlayerSlots.Add(slot);
             }
-            
+
             _networkedPlayerResources[slot].Value = current;
         }
-        
+
         if (unpaidResAmount > 0)
-        {
             ConsumeRecursive(resource, unpaidResAmount, newAvailablePlayerSlots);
-        }
     }
-    #endregion
 }
