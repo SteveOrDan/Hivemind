@@ -7,6 +7,23 @@ using UnityEngine.UI;
 // Il pannello resta nascosto finche non esiste una selezione attiva.
 public class BeeInfoPanelManager : MonoBehaviour
 {
+    // Colore ocra/oro usato per il bordo di avanzamento dell'azione corrente.
+    private static readonly Color DefaultCurrentActionProgressColor = new Color(0.82f, 0.65f, 0.16f, 1f);
+
+    // Spessore di default del bordo di avanzamento.
+    private const float DefaultCurrentActionProgressThickness = 12f;
+
+    // Colori usati per l'effetto glow animato del bordo di avanzamento.
+    private static readonly Color ProgressGlowLightYellow = new Color(1f, 0.95f, 0.55f, 1f);
+    private static readonly Color ProgressGlowGold = new Color(0.96f, 0.74f, 0.19f, 1f);
+    private static readonly Color ProgressGlowLightOrange = new Color(1f, 0.72f, 0.36f, 1f);
+
+    // Colore della traccia base sempre visibile lungo tutto il perimetro dell'esagono.
+    private static readonly Color DefaultCurrentActionTrackColor = new Color(0.32f, 0.32f, 0.32f, 0.95f);
+
+    // Minima percentuale visiva del bordo progresso, cosi il caricamento non parte da zero assoluto.
+    private const float MinimumVisibleProgress = 0.035f;
+
     // Singleton comodo per permettere agli altri script di mostrare/nascondere il pannello.
     public static BeeInfoPanelManager Instance { get; private set; }
 
@@ -31,8 +48,9 @@ public class BeeInfoPanelManager : MonoBehaviour
     [SerializeField] private GameObject fertilizingActionPrefab;
 
     // Colore e spessore della progress bar che percorre il bordo dell'esagono dell'azione corrente.
-    [SerializeField] private Color currentActionProgressColor = Color.green;
-    [SerializeField] private float currentActionProgressThickness = 6f;
+    [SerializeField] private Color currentActionProgressColor = new Color(0.82f, 0.65f, 0.16f, 1f);
+    [SerializeField] private float currentActionProgressThickness = 8f;
+    [SerializeField] private Color currentActionTrackColor = new Color(0.32f, 0.32f, 0.32f, 0.95f);
 
     // Riferimento all'ape che il pannello sta mostrando in questo momento.
     private Bee currentBee;
@@ -40,16 +58,31 @@ public class BeeInfoPanelManager : MonoBehaviour
     // Riferimento alla regina quando il pannello sta mostrando le info della QueenBee.
     private QueenBee currentQueenBee;
 
+    // Riferimento alla larva quando il pannello sta mostrando le info di una Larva.
+    private Larva currentLarva;
+
     // Istanze UI attualmente spawnate per rappresentare currentAction e coda.
     private readonly List<GameObject> spawnedActionVisuals = new List<GameObject>();
 
     // Segmenti UI che compongono il bordo-progress dell'azione corrente.
     private readonly List<GameObject> spawnedProgressSegments = new List<GameObject>();
 
+    // Segmenti UI che compongono la traccia base scura del perimetro.
+    private readonly List<GameObject> spawnedTrackSegments = new List<GameObject>();
+
+    // Sprite circolare generato a runtime per creare estremi arrotondati sui segmenti.
+    private static Sprite progressRoundCapSprite;
+
     // Registra il singleton e nasconde il pannello all'avvio.
     private void Awake()
     {
         Instance = this;
+
+        // Forza i valori visuali del bordo anche se il componente aveva ancora
+        // vecchi valori serializzati nella scena/prefab.
+        currentActionProgressColor = DefaultCurrentActionProgressColor;
+        currentActionTrackColor = DefaultCurrentActionTrackColor;
+        currentActionProgressThickness = DefaultCurrentActionProgressThickness;
 
         if (panelRoot == null)
             panelRoot = gameObject;
@@ -63,7 +96,7 @@ public class BeeInfoPanelManager : MonoBehaviour
     {
         if (currentBee == null)
         {
-            if (currentQueenBee == null)
+            if (currentQueenBee == null && currentLarva == null)
             {
                 HideBeeInfo();
                 return;
@@ -77,6 +110,10 @@ public class BeeInfoPanelManager : MonoBehaviour
             beeInfoText.text = currentBee.ToString();
         else if (currentQueenBee != null)
             beeInfoText.text = currentQueenBee.ToString();
+        else if (currentLarva != null)
+            beeInfoText.text = currentLarva.ToString();
+
+        UpdateCurrentActionProgressGlow();
     }
 
     // Mostra il pannello e lo collega all'ape selezionata.
@@ -84,6 +121,7 @@ public class BeeInfoPanelManager : MonoBehaviour
     {
         currentBee = bee;
         currentQueenBee = null;
+        currentLarva = null;
         panelRoot.SetActive(true);
         RefreshPanel();
     }
@@ -94,6 +132,20 @@ public class BeeInfoPanelManager : MonoBehaviour
     {
         currentQueenBee = queenBee;
         currentBee = null;
+        currentLarva = null;
+        ClearActionVisuals();
+        ClearCurrentActionProgressVisual();
+        panelRoot.SetActive(true);
+        RefreshPanel();
+    }
+
+    // Mostra il pannello e lo collega alla larva selezionata.
+    // Per la larva non viene mostrata la UI delle azioni a esagoni.
+    public void ShowLarvaInfo(Larva larva)
+    {
+        currentLarva = larva;
+        currentBee = null;
+        currentQueenBee = null;
         ClearActionVisuals();
         ClearCurrentActionProgressVisual();
         panelRoot.SetActive(true);
@@ -105,6 +157,7 @@ public class BeeInfoPanelManager : MonoBehaviour
     {
         currentBee = null;
         currentQueenBee = null;
+        currentLarva = null;
         ClearActionVisuals();
         ClearCurrentActionProgressVisual();
         panelRoot.SetActive(false);
@@ -147,6 +200,8 @@ public class BeeInfoPanelManager : MonoBehaviour
             beeInfoText.text = currentBee.ToString();
         else if (currentQueenBee != null)
             beeInfoText.text = currentQueenBee.ToString();
+        else if (currentLarva != null)
+            beeInfoText.text = currentLarva.ToString();
         else
             beeInfoText.text = string.Empty;
     }
@@ -237,11 +292,14 @@ public class BeeInfoPanelManager : MonoBehaviour
         if (slotRectTransform == null)
             return;
 
+        Vector2[] hexPoints = GetFlatTopHexPoints(slotRectTransform);
+        DrawCurrentActionTrack(slotRectTransform, hexPoints);
+
         float normalizedProgress = Mathf.Clamp01((float)currentActionProgress / currentActionDuration);
         if (normalizedProgress <= 0f)
-            return;
-
-        Vector2[] hexPoints = GetFlatTopHexPoints(slotRectTransform);
+            normalizedProgress = MinimumVisibleProgress;
+        else
+            normalizedProgress = Mathf.Max(normalizedProgress, MinimumVisibleProgress);
 
         float totalPerimeter = 0f;
         float[] edgeLengths = new float[hexPoints.Length];
@@ -271,6 +329,18 @@ public class BeeInfoPanelManager : MonoBehaviour
         }
     }
 
+    // Disegna la traccia base scura su tutto il perimetro dell'esagono, cosi il riempimento
+    // giallo/oro si legge come avanzamento sopra una guida sempre visibile.
+    private void DrawCurrentActionTrack(RectTransform slotRectTransform, Vector2[] hexPoints)
+    {
+        for (int i = 0; i < hexPoints.Length; i++)
+        {
+            Vector2 from = hexPoints[i];
+            Vector2 to = hexPoints[(i + 1) % hexPoints.Length];
+            CreateTrackSegment(slotRectTransform, from, to);
+        }
+    }
+
     // Restituisce i sei vertici di un esagono flat-top centrato nel placeholder dell'azione corrente.
     private Vector2[] GetFlatTopHexPoints(RectTransform slotRectTransform)
     {
@@ -290,11 +360,13 @@ public class BeeInfoPanelManager : MonoBehaviour
     }
 
     // Crea un singolo segmento UI della progress bar tra due punti locali del placeholder.
+    // Il segmento viene creato come figlio diretto dello slot dell'azione corrente,
+    // cosi usa lo stesso spazio locale UI del placeholder e segue correttamente
+    // tutto il perimetro dell'esagono senza dipendere da conversioni world-space.
     private void CreateProgressSegment(RectTransform slotRectTransform, Vector2 localStart, Vector2 localEnd)
     {
-        Transform parentTransform = panelRoot != null ? panelRoot.transform : transform;
         GameObject segmentObject = new GameObject("CurrentActionProgressSegment", typeof(RectTransform), typeof(Image));
-        segmentObject.transform.SetParent(parentTransform, false);
+        segmentObject.transform.SetParent(slotRectTransform, false);
 
         RectTransform segmentRectTransform = segmentObject.GetComponent<RectTransform>();
         Image segmentImage = segmentObject.GetComponent<Image>();
@@ -303,17 +375,180 @@ public class BeeInfoPanelManager : MonoBehaviour
         segmentImage.raycastTarget = false;
 
         Vector2 localMidPoint = (localStart + localEnd) * 0.5f;
-        Vector3 worldMidPoint = slotRectTransform.TransformPoint(localMidPoint);
+        float segmentLength = Vector2.Distance(localStart, localEnd);
+        float segmentAngle = Mathf.Atan2(localEnd.y - localStart.y, localEnd.x - localStart.x) * Mathf.Rad2Deg;
 
-        segmentRectTransform.anchorMin = slotRectTransform.anchorMin;
-        segmentRectTransform.anchorMax = slotRectTransform.anchorMax;
+        segmentRectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+        segmentRectTransform.anchorMax = new Vector2(0.5f, 0.5f);
         segmentRectTransform.pivot = new Vector2(0.5f, 0.5f);
-        segmentRectTransform.position = worldMidPoint;
-        segmentRectTransform.sizeDelta = new Vector2(Vector2.Distance(localStart, localEnd), currentActionProgressThickness);
-        segmentRectTransform.rotation = slotRectTransform.rotation * Quaternion.Euler(0f, 0f, Mathf.Atan2(localEnd.y - localStart.y, localEnd.x - localStart.x) * Mathf.Rad2Deg);
+        segmentRectTransform.anchoredPosition = localMidPoint;
+        segmentRectTransform.sizeDelta = new Vector2(segmentLength, currentActionProgressThickness);
+        segmentRectTransform.localRotation = Quaternion.Euler(0f, 0f, segmentAngle);
         segmentRectTransform.localScale = Vector3.one;
+        segmentRectTransform.SetAsLastSibling();
 
         spawnedProgressSegments.Add(segmentObject);
+
+        CreateProgressCap(
+            slotRectTransform,
+            localStart,
+            currentActionProgressColor,
+            "CurrentActionProgressCap",
+            spawnedProgressSegments
+        );
+        CreateProgressCap(
+            slotRectTransform,
+            localEnd,
+            currentActionProgressColor,
+            "CurrentActionProgressCap",
+            spawnedProgressSegments
+        );
+    }
+
+    // Crea un tappo circolare su un estremo del segmento per raccordare meglio gli angoli
+    // e rendere piu pulita la fine della progress bar.
+    private void CreateProgressCap(
+        RectTransform slotRectTransform,
+        Vector2 localPosition,
+        Color capColor,
+        string objectName,
+        List<GameObject> targetCollection)
+    {
+        GameObject capObject = new GameObject(objectName, typeof(RectTransform), typeof(Image));
+        capObject.transform.SetParent(slotRectTransform, false);
+
+        RectTransform capRectTransform = capObject.GetComponent<RectTransform>();
+        Image capImage = capObject.GetComponent<Image>();
+
+        capImage.sprite = GetOrCreateProgressRoundCapSprite();
+        capImage.type = Image.Type.Simple;
+        capImage.raycastTarget = false;
+        capImage.color = capColor;
+
+        capRectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+        capRectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+        capRectTransform.pivot = new Vector2(0.5f, 0.5f);
+        capRectTransform.anchoredPosition = localPosition;
+        capRectTransform.sizeDelta = Vector2.one * currentActionProgressThickness;
+        capRectTransform.localRotation = Quaternion.identity;
+        capRectTransform.localScale = Vector3.one;
+        capRectTransform.SetAsLastSibling();
+
+        targetCollection.Add(capObject);
+    }
+
+    // Crea un segmento della traccia base scura lungo il perimetro completo dell'esagono.
+    private void CreateTrackSegment(RectTransform slotRectTransform, Vector2 localStart, Vector2 localEnd)
+    {
+        GameObject segmentObject = new GameObject("CurrentActionTrackSegment", typeof(RectTransform), typeof(Image));
+        segmentObject.transform.SetParent(slotRectTransform, false);
+
+        RectTransform segmentRectTransform = segmentObject.GetComponent<RectTransform>();
+        Image segmentImage = segmentObject.GetComponent<Image>();
+
+        segmentImage.color = currentActionTrackColor;
+        segmentImage.raycastTarget = false;
+
+        Vector2 localMidPoint = (localStart + localEnd) * 0.5f;
+        float segmentLength = Vector2.Distance(localStart, localEnd);
+        float segmentAngle = Mathf.Atan2(localEnd.y - localStart.y, localEnd.x - localStart.x) * Mathf.Rad2Deg;
+
+        segmentRectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+        segmentRectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+        segmentRectTransform.pivot = new Vector2(0.5f, 0.5f);
+        segmentRectTransform.anchoredPosition = localMidPoint;
+        segmentRectTransform.sizeDelta = new Vector2(segmentLength, currentActionProgressThickness);
+        segmentRectTransform.localRotation = Quaternion.Euler(0f, 0f, segmentAngle);
+        segmentRectTransform.localScale = Vector3.one;
+        segmentRectTransform.SetAsFirstSibling();
+
+        spawnedTrackSegments.Add(segmentObject);
+
+        CreateProgressCap(
+            slotRectTransform,
+            localStart,
+            currentActionTrackColor,
+            "CurrentActionTrackCap",
+            spawnedTrackSegments
+        );
+        CreateProgressCap(
+            slotRectTransform,
+            localEnd,
+            currentActionTrackColor,
+            "CurrentActionTrackCap",
+            spawnedTrackSegments
+        );
+    }
+
+    // Genera una piccola sprite circolare bianca da riusare come cap dei segmenti.
+    private Sprite GetOrCreateProgressRoundCapSprite()
+    {
+        if (progressRoundCapSprite != null)
+            return progressRoundCapSprite;
+
+        const int textureSize = 64;
+        Texture2D texture = new Texture2D(textureSize, textureSize, TextureFormat.RGBA32, false);
+        texture.name = "CurrentActionProgressRoundCap";
+        texture.wrapMode = TextureWrapMode.Clamp;
+        texture.filterMode = FilterMode.Bilinear;
+
+        Vector2 center = new Vector2((textureSize - 1) * 0.5f, (textureSize - 1) * 0.5f);
+        float radius = textureSize * 0.5f - 1f;
+
+        for (int y = 0; y < textureSize; y++)
+        {
+            for (int x = 0; x < textureSize; x++)
+            {
+                float distance = Vector2.Distance(new Vector2(x, y), center);
+                float alpha = distance <= radius ? 1f : 0f;
+                texture.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+            }
+        }
+
+        texture.Apply();
+
+        progressRoundCapSprite = Sprite.Create(
+            texture,
+            new Rect(0f, 0f, texture.width, texture.height),
+            new Vector2(0.5f, 0.5f),
+            100f
+        );
+
+        return progressRoundCapSprite;
+    }
+
+    // Aggiorna il colore dei segmenti del bordo con un effetto glow ciclico:
+    // giallo chiaro -> oro -> arancio chiaro -> giallo chiaro.
+    private void UpdateCurrentActionProgressGlow()
+    {
+        if (spawnedProgressSegments.Count == 0)
+            return;
+
+        float glowCycle = Mathf.Repeat(Time.unscaledTime * 1.35f, 3f);
+
+        Color glowColor;
+        if (glowCycle < 1f)
+        {
+            glowColor = Color.Lerp(ProgressGlowLightYellow, ProgressGlowGold, glowCycle);
+        }
+        else if (glowCycle < 2f)
+        {
+            glowColor = Color.Lerp(ProgressGlowGold, ProgressGlowLightOrange, glowCycle - 1f);
+        }
+        else
+        {
+            glowColor = Color.Lerp(ProgressGlowLightOrange, ProgressGlowLightYellow, glowCycle - 2f);
+        }
+
+        for (int i = 0; i < spawnedProgressSegments.Count; i++)
+        {
+            if (spawnedProgressSegments[i] == null)
+                continue;
+
+            Image segmentImage = spawnedProgressSegments[i].GetComponent<Image>();
+            if (segmentImage != null)
+                segmentImage.color = glowColor;
+        }
     }
 
     // Rimuove tutti i segmenti della progress bar dell'azione corrente.
@@ -326,5 +561,13 @@ public class BeeInfoPanelManager : MonoBehaviour
         }
 
         spawnedProgressSegments.Clear();
+
+        for (int i = 0; i < spawnedTrackSegments.Count; i++)
+        {
+            if (spawnedTrackSegments[i] != null)
+                Destroy(spawnedTrackSegments[i]);
+        }
+
+        spawnedTrackSegments.Clear();
     }
 }

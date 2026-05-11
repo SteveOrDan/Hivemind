@@ -105,6 +105,7 @@ namespace Input
             {
                 BeeClickHandler.ClearSelection();
                 QueenBeeClickHandler.ClearSelection();
+                LarvaClickHandler.ClearSelection();
                 return;
             }
 
@@ -113,6 +114,14 @@ namespace Input
             if (clickedQueenBee != null)
             {
                 clickedQueenBee.OnClicked();
+                return;
+            }
+
+            // Se il collider appartiene a una larva, richiama il suo handler dedicato.
+            LarvaClickHandler clickedLarva = hitCollider.GetComponentInParent<LarvaClickHandler>();
+            if (clickedLarva != null)
+            {
+                clickedLarva.OnClicked();
                 return;
             }
 
@@ -127,6 +136,7 @@ namespace Input
             // Se il click ha colpito altro ma non un'ape, la selezione corrente viene annullata.
             BeeClickHandler.ClearSelection();
             QueenBeeClickHandler.ClearSelection();
+            LarvaClickHandler.ClearSelection();
         }
 
         public void SwitchContext(InputContext newContext)

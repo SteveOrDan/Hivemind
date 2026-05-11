@@ -43,6 +43,7 @@ public class QueenBeeClickHandler : MonoBehaviour
             return;
 
         BeeClickHandler.ClearSelection();
+        LarvaClickHandler.ClearSelection();
 
         if (currentSelectedQueenBee != null && currentSelectedQueenBee != queenBeeToSelect)
             currentSelectedQueenBee.SetSelected(false);

@@ -1,4 +1,4 @@
-using Bees;
+﻿using Bees;
 using UnityEngine;
 
 // Gestisce il comportamento dell'ape regina.
@@ -6,23 +6,28 @@ using UnityEngine;
 // - e immortale
 // - non mangia
 // - quando e sveglia vaga per la maggior parte del tempo
-// - ogni 3-24 tick da sveglia prepara una deposizione di larve
+// - ogni 6 minuti reali da sveglia prova a deporre una larva
 // - dorme per una durata randomica compresa fra gli estremi del sonno delle api normali
 public class QueenBee : MonoBehaviour
 {
     // Numero di tick che compongono una giornata completa in-game.
-    private const int TicksPerDay = 24;
+    private const int TicksPerGameHour = 6;
+    private const int HoursPerDay = 24;
+    private const int TicksPerDay = HoursPerDay * TicksPerGameHour;
 
-    // Distanza massima entro cui consideriamo la regina arrivata alla nursery.
-    private const float NurseryArrivalTolerance = 0.03f;
+    // Distanza massima entro cui consideriamo la regina arrivata alla nursery sul piano 2D.
+    private const float NurseryArrivalTolerance = 0.15f;
 
-    // Range in tick del sonno delle api normali, riusato per la regina.
-    private const int MinSleepDurationTicks = 5;
-    private const int MaxSleepDurationTicks = 12;
+    // Range in ore del sonno della regina, derivato dagli estremi delle api normali.
+    private const int MinSleepDurationHours = 5;
+    private const int MaxSleepDurationHours = 12;
 
-    // Range in tick che determina ogni quanto la regina depone larve quando e sveglia.
-    private const int MinLayLarvaeIntervalTicks = 3;
-    private const int MaxLayLarvaeIntervalTicks = 24;
+    // Intervallo fisso della deposizione:
+    // 6 minuti reali = 360 secondi = 36 tick con 10 secondi per tick.
+    private const int LayLarvaeIntervalTicks = 36;
+
+    // Numero di nuovi tick equivalenti a un vecchio tick del sistema precedente.
+    private const int LegacyTickMultiplier = TicksPerGameHour;
 
     // Riferimento opzionale allo sprite della regina per feedback visivo del sonno.
     [SerializeField] private SpriteRenderer queenSpriteRenderer;
@@ -33,8 +38,12 @@ public class QueenBee : MonoBehaviour
     // Colore usato per mostrare che la regina sta deponendo una larva.
     [SerializeField] private Color layingLarvaColor = Color.blue;
 
-    // Posizione della nursery verso cui la regina si reca per deporre.
-    [SerializeField] private Vector3 nurseryPosition = new Vector3(0.227039993f, 0.491290003f, 0f);
+    // Override opzionale del counter deposizione espresso direttamente in tick.
+    // Se vale 0 viene usato il valore di default pari a 6 minuti reali.
+    [SerializeField] private int layLarvaeIntervalTicksOverride = 0;
+
+    // Nursery attualmente assegnata alla regina per la deposizione in corso.
+    private Nurcery assignedNurcery;
 
     // Colore originale da ripristinare quando la regina si sveglia.
     private Color awakeColor;
@@ -85,6 +94,8 @@ public class QueenBee : MonoBehaviour
 
         if (queenSpriteRenderer != null)
             awakeColor = queenSpriteRenderer.color;
+
+        Debug.Log($"[QueenBee] Awake on {name}. Agent found: {queenBeeAgent != null}. Nursery target: {GetNurserySourcePosition()}");
     }
 
     // Inizializza il ciclo iniziale della regina e la mette subito in wandering.
@@ -103,6 +114,9 @@ public class QueenBee : MonoBehaviour
         ResetLayLarvaeCountdown();
         SetCurrentActionToWandering();
         movementSyncPending = true;
+
+        Debug.Log($"[QueenBee] Start on {name}. CurrentTick: {currentTick}, AwakeDuration: {awakeDurationTicks}, TicksUntilLayLarvae: {ticksUntilLayLarvae}, CurrentAction: {currentAction}");
+
         ApplyMovementFromCurrentState();
     }
 
@@ -111,6 +125,8 @@ public class QueenBee : MonoBehaviour
     {
         if (TimeManager.Instance != null)
             TimeManager.Instance.OnTickPassed += HandleTickPassed;
+
+        Debug.Log($"[QueenBee] OnEnable on {name}. Subscribed to TimeManager: {TimeManager.Instance != null}");
     }
 
     // Rimuove la sottoscrizione ai tick per evitare callback su oggetti disattivati/distrutti.
@@ -121,6 +137,8 @@ public class QueenBee : MonoBehaviour
 
         if (selected)
             QueenBeeClickHandler.ClearSelection();
+
+        Debug.Log($"[QueenBee] OnDisable on {name}.");
     }
 
     // Ritenta il sync del movimento finche l'agente navmesh non e pronto a ricevere l'ordine.
@@ -128,11 +146,9 @@ public class QueenBee : MonoBehaviour
     {
         CacheQueenAgentReference();
 
-        // Il tragitto verso la nursery viene monitorato ogni frame cosi,
-        // appena la regina e sufficientemente vicina, la fermiamo e la
-        // portiamo esattamente sulla posizione di deposizione.
         if (isGoingToNurseryToLayLarva && HasReachedNursery())
         {
+            Debug.Log($"[QueenBee] {name} detected nursery arrival. Position: {transform.position}, Target2D: {GetNurseryWorldPosition()}");
             ArriveAtNurseryAndStartLayLarvae();
             return;
         }
@@ -140,6 +156,7 @@ public class QueenBee : MonoBehaviour
         if (!movementSyncPending)
             return;
 
+        Debug.Log($"[QueenBee] {name} retrying movement sync. CurrentAction: {(currentAction != null ? currentAction.ToString() : "None")}, Sleeping: {isSleeping}");
         ApplyMovementFromCurrentState();
     }
 
@@ -152,9 +169,11 @@ public class QueenBee : MonoBehaviour
         if (isSleeping)
         {
             sleepTicksRemaining--;
+            Debug.Log($"[QueenBee] {name} sleeping. Remaining sleep ticks: {sleepTicksRemaining}");
 
             if (sleepTicksRemaining <= 0)
             {
+                Debug.Log($"[QueenBee] {name} woke up at tick {currentTick}.");
                 WakeUp(currentTick);
             }
 
@@ -164,6 +183,7 @@ public class QueenBee : MonoBehaviour
         if (isLayingLarva)
         {
             layLarvaTicksRemaining--;
+            Debug.Log($"[QueenBee] {name} is laying larva. Remaining blue ticks: {layLarvaTicksRemaining}");
 
             if (layLarvaTicksRemaining <= 0)
                 FinishLayLarvae();
@@ -172,18 +192,25 @@ public class QueenBee : MonoBehaviour
         }
 
         if (isGoingToNurseryToLayLarva)
+        {
+            Debug.Log($"[QueenBee] {name} still going to nursery. Position: {transform.position}, Target2D: {GetNurseryWorldPosition()}, Distance2D: {GetNurseryDistance2D()}");
             return;
-        
+        }
 
         ticksUntilLayLarvae--;
+        Debug.Log($"[QueenBee] {name} tick {currentTick}. TicksUntilLayLarvae after decrement: {ticksUntilLayLarvae}. Position: {transform.position}. CurrentAction: {(currentAction != null ? currentAction.ToString() : "None")}");
 
         if (ticksUntilLayLarvae <= 0)
         {
+            Debug.Log($"[QueenBee] {name} wants to lay larvae now. Counter expired at tick {currentTick}.");
             TryStartLayLarvaeFlow();
         }
 
         if (currentTick - lastWakeTick >= awakeDurationTicks)
+        {
+            Debug.Log($"[QueenBee] {name} reached sleep threshold. CurrentTick: {currentTick}, LastWakeTick: {lastWakeTick}, AwakeDuration: {awakeDurationTicks}");
             StartSleeping();
+        }
 
         if (selected)
             RefreshSelectedQueenInfoPanel();
@@ -199,6 +226,8 @@ public class QueenBee : MonoBehaviour
     public void SetSelected(bool isSelected)
     {
         selected = isSelected;
+
+        Debug.Log($"[QueenBee] {name} selection changed. Selected: {selected}");
 
         if (selected)
             RefreshSelectedQueenInfoPanel();
@@ -217,7 +246,8 @@ public class QueenBee : MonoBehaviour
             $"  TicksUntilLayLarvae: {ticksUntilLayLarvae}\n" +
             $"  GoingToNursery: {isGoingToNurseryToLayLarva}\n" +
             $"  IsLayingLarva: {isLayingLarva}\n" +
-            $"  NurseryPosition: {nurseryPosition}\n" +
+            $"  NurseryPosition: {GetNurserySourcePosition()}\n" +
+            $"  AssignedNurceryId: {(assignedNurcery != null ? assignedNurcery.Id.ToString() : "None")}\n" +
             "}";
     }
 
@@ -226,7 +256,7 @@ public class QueenBee : MonoBehaviour
     {
         isSleeping = true;
         currentAction = null;
-        sleepTicksRemaining = Random.Range(MinSleepDurationTicks, MaxSleepDurationTicks + 1);
+        sleepTicksRemaining = Random.Range(MinSleepDurationHours, MaxSleepDurationHours + 1) * TicksPerGameHour;
 
         if (queenBeeAgent != null)
             queenBeeAgent.SetSleeping(true);
@@ -235,6 +265,8 @@ public class QueenBee : MonoBehaviour
             queenSpriteRenderer.color = sleepingColor;
 
         movementSyncPending = false;
+
+        Debug.Log($"[QueenBee] {name} started sleeping. SleepTicksRemaining: {sleepTicksRemaining}");
     }
 
     // Risveglia la regina, prepara un nuovo ciclo awake/sleep e la rimette in wandering.
@@ -253,11 +285,14 @@ public class QueenBee : MonoBehaviour
             queenSpriteRenderer.color = awakeColor;
 
         movementSyncPending = true;
+
+        Debug.Log($"[QueenBee] {name} wake-up complete. Tick: {currentTick}, AwakeDuration: {awakeDurationTicks}, CurrentAction: {currentAction}");
+
         ApplyMovementFromCurrentState();
     }
 
-    // Avvia il flusso di deposizione se le scorte di cibo sono sufficienti.
-    // Se il cibo non basta, il counter viene semplicemente resettato.
+    // Avvia il flusso di deposizione se le scorte di cibo sono sufficienti e la nursery ha spazio.
+    // Se una delle condizioni non e rispettata, il counter viene semplicemente resettato.
     private void TryStartLayLarvaeFlow()
     {
         float dailyConsumptionFood = BeeManager.Instance != null
@@ -268,15 +303,34 @@ public class QueenBee : MonoBehaviour
             ? ResourcesManager.Instance.GetAmount(GameResource.Food)
             : 0;
 
+        Debug.Log($"[QueenBee] {name} checking larva-laying conditions. ActualFood: {actualFood}, RequiredFood: {dailyConsumptionFood * 2f}, DailyConsumptionFood: {dailyConsumptionFood}");
+
         if (actualFood < dailyConsumptionFood * 2f)
         {
+            Debug.Log($"[QueenBee] {name} cannot lay larvae: not enough food. Resetting lay countdown.");
             ResetLayLarvaeCountdown();
             return;
         }
 
+        Nurcery availableNurcery = MinistryOfNatality.Instance != null
+            ? MinistryOfNatality.Instance.GetFirstAvailableNurcery()
+            : null;
+
+        if (availableNurcery == null)
+        {
+            Debug.Log($"[QueenBee] {name} cannot lay larvae: no nursery has free slots. Resetting lay countdown.");
+            ResetLayLarvaeCountdown();
+            return;
+        }
+
+        assignedNurcery = availableNurcery;
         isGoingToNurseryToLayLarva = true;
-        currentAction = new BeeAction(ActionType.Fertilizing, nurseryPosition, 1);
+        Vector3 nurseryWorldPosition = GetNurseryWorldPosition();
+        currentAction = new BeeAction(ActionType.Fertilizing, nurseryWorldPosition, LegacyTickMultiplier);
         movementSyncPending = true;
+
+        Debug.Log($"[QueenBee] {name} is going to nursery {assignedNurcery.Id} to lay larvae. CurrentPosition: {transform.position}, NurseryTarget2D: {nurseryWorldPosition}, CurrentAction: {currentAction}");
+
         ApplyMovementFromCurrentState();
     }
 
@@ -284,21 +338,32 @@ public class QueenBee : MonoBehaviour
     // la allineiamo esattamente alla posizione target e avviamo la deposizione.
     private void ArriveAtNurseryAndStartLayLarvae()
     {
-        transform.position = nurseryPosition;
-
+        Vector3 nurseryWorldPosition = GetNurseryWorldPosition();
+        Debug.Log($"[QueenBee] {name} arrived near nursery. Snapping from {transform.position} to {nurseryWorldPosition} and starting larva laying.");
         if (queenBeeAgent != null)
-            queenBeeAgent.SetIdle();
+        {
+            // A velocita elevate il NavMeshAgent puo continuare la frenata per qualche frame:
+            // facciamo quindi uno snap/warp esplicito prima di entrare in idle.
+            queenBeeAgent.SnapToPositionAndIdle(nurseryWorldPosition);
+        }
+        else
+        {
+            transform.position = nurseryWorldPosition;
+        }
 
         isGoingToNurseryToLayLarva = false;
         isLayingLarva = true;
-        layLarvaTicksRemaining = 1;
-        currentAction = new BeeAction(ActionType.Fertilizing, nurseryPosition, 1);
+        layLarvaTicksRemaining = LegacyTickMultiplier;
+        currentAction = new BeeAction(ActionType.Fertilizing, nurseryWorldPosition, LegacyTickMultiplier);
         movementSyncPending = false;
 
         if (queenSpriteRenderer != null)
             queenSpriteRenderer.color = layingLarvaColor;
 
-        Debug.Log("La regina ha deposto una larva.");
+        if (assignedNurcery != null)
+            assignedNurcery.TryCreateLarva();
+
+        Debug.Log($"[QueenBee] {name} has started laying a larva. Position after snap: {transform.position}");
     }
 
     // Conclude la deposizione, ripristina il colore e fa tornare la regina al wandering.
@@ -306,6 +371,7 @@ public class QueenBee : MonoBehaviour
     {
         isLayingLarva = false;
         layLarvaTicksRemaining = 0;
+        assignedNurcery = null;
 
         if (queenSpriteRenderer != null)
             queenSpriteRenderer.color = awakeColor;
@@ -313,32 +379,71 @@ public class QueenBee : MonoBehaviour
         ResetLayLarvaeCountdown();
         SetCurrentActionToWandering();
         movementSyncPending = true;
+
+        Debug.Log($"[QueenBee] {name} finished laying larva. New lay countdown: {ticksUntilLayLarvae}. Returning to wandering.");
+
         ApplyMovementFromCurrentState();
     }
 
     // Restituisce true se la regina e abbastanza vicina alla nursery da poter deporre.
+    // Il confronto viene fatto solo sul piano XY, perche la regina si muove con z fissata
+    // sul piano 2D mentre la nursery serializzata puo avere uno z diverso.
     private bool HasReachedNursery()
     {
-        return Vector3.Distance(transform.position, nurseryPosition) <= NurseryArrivalTolerance;
+        float distance = GetNurseryDistance2D();
+        bool hasReached = distance <= NurseryArrivalTolerance;
+
+        if (hasReached)
+            Debug.Log($"[QueenBee] {name} reached nursery tolerance. Distance: {distance}, Tolerance: {NurseryArrivalTolerance}");
+
+        return hasReached;
     }
 
-    // Prepara il prossimo intervallo randomico di deposizione larve.
+    // Restituisce la posizione della nursery riallineata al piano z attuale della regina,
+    // cosi il target di movimento e il controllo di arrivo ragionano sullo stesso piano 2D.
+    private Vector3 GetNurseryWorldPosition()
+    {
+        Vector3 sourcePosition = GetNurserySourcePosition();
+        return new Vector3(sourcePosition.x, sourcePosition.y, transform.position.z);
+    }
+
+    // Restituisce la posizione sorgente della nursery, privilegiando la Nurcery reale se assegnata.
+    private Vector3 GetNurserySourcePosition()
+    {
+        return assignedNurcery != null ? assignedNurcery.transform.position : Vector3.zero;
+    }
+
+    // Calcola la distanza 2D tra regina e nursery ignorando la differenza sull'asse z.
+    private float GetNurseryDistance2D()
+    {
+        Vector2 queenPosition2D = new Vector2(transform.position.x, transform.position.y);
+        Vector3 sourcePosition = GetNurserySourcePosition();
+        Vector2 nurseryPosition2D = new Vector2(sourcePosition.x, sourcePosition.y);
+        return Vector2.Distance(queenPosition2D, nurseryPosition2D);
+    }
+
+    // Reimposta il countdown fisso della prossima deposizione.
     private void ResetLayLarvaeCountdown()
     {
-        ticksUntilLayLarvae = Random.Range(MinLayLarvaeIntervalTicks, MaxLayLarvaeIntervalTicks + 1);
+        ticksUntilLayLarvae = layLarvaeIntervalTicksOverride > 0
+            ? layLarvaeIntervalTicksOverride
+            : LayLarvaeIntervalTicks;
+        Debug.Log($"[QueenBee] {name} reset lay-larvae countdown to {ticksUntilLayLarvae} tick.");
     }
 
     // Sceglie la durata del prossimo sonno e ricava di conseguenza la fase di veglia.
     private void PrepareNextSleepCycle()
     {
-        int nextSleepDurationTicks = Random.Range(MinSleepDurationTicks, MaxSleepDurationTicks + 1);
+        int nextSleepDurationTicks = Random.Range(MinSleepDurationHours, MaxSleepDurationHours + 1) * TicksPerGameHour;
         awakeDurationTicks = TicksPerDay - nextSleepDurationTicks;
+        Debug.Log($"[QueenBee] {name} prepared next sleep cycle. SleepDuration: {nextSleepDurationTicks}, AwakeDuration: {awakeDurationTicks}");
     }
 
     // Imposta formalmente la regina nello stato wandering.
     private void SetCurrentActionToWandering()
     {
-        currentAction = new BeeAction(ActionType.Wandering, Vector3.zero, 1);
+        currentAction = new BeeAction(ActionType.Wandering, Vector3.zero, LegacyTickMultiplier);
+        Debug.Log($"[QueenBee] {name} set current action to wandering.");
     }
 
     // Applica al QueenBeeAgent il comportamento coerente con lo stato corrente della regina.
@@ -346,21 +451,36 @@ public class QueenBee : MonoBehaviour
     {
         CacheQueenAgentReference();
 
+        Debug.Log($"[QueenBee] {name} applying movement from current state. Sleeping: {isSleeping}, AgentFound: {queenBeeAgent != null}, CurrentAction: {(currentAction != null ? currentAction.ToString() : "None")}, MovementSyncPending: {movementSyncPending}");
+
         if (queenBeeAgent == null || isSleeping)
+        {
+            Debug.Log($"[QueenBee] {name} cannot apply movement. Agent null: {queenBeeAgent == null}, Sleeping: {isSleeping}");
             return;
+        }
 
         if (!queenBeeAgent.IsReady)
         {
+            Debug.Log($"[QueenBee] {name} cannot apply movement yet because QueenBeeAgent is not ready.");
             movementSyncPending = true;
             return;
         }
 
         if (currentAction != null && currentAction.GetActionType() == ActionType.Wandering)
+        {
+            Debug.Log($"[QueenBee] {name} commanding QueenBeeAgent to start wandering.");
             queenBeeAgent.StartWandering();
+        }
         else if (currentAction != null && currentAction.HasDestination())
+        {
+            Debug.Log($"[QueenBee] {name} commanding QueenBeeAgent to go to destination {currentAction.GetDestination()}.");
             queenBeeAgent.SetDestination(currentAction.GetDestination());
+        }
         else
+        {
+            Debug.Log($"[QueenBee] {name} commanding QueenBeeAgent to stay idle.");
             queenBeeAgent.SetIdle();
+        }
 
         movementSyncPending = false;
     }
@@ -389,6 +509,9 @@ public class QueenBee : MonoBehaviour
     private void CacheQueenAgentReference()
     {
         if (queenBeeAgent == null)
+        {
             queenBeeAgent = GetComponent<QueenBeeAgent>();
+            Debug.Log($"[QueenBee] {name} cached QueenBeeAgent reference. Found: {queenBeeAgent != null}");
+        }
     }
 }

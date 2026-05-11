@@ -4,7 +4,10 @@ using UnityEngine;
 public class TimeManager : MonoBehaviour
 {
     // Numero di tick che compongono una giornata completa in-game.
-    private const int TicksPerDay = 24;
+    private const int TicksPerGameHour = 6;
+    private const int HoursPerDay = 24;
+    private const int TicksPerDay = HoursPerDay * TicksPerGameHour;
+    private const float RealSecondsPerGameHour = 60f;
 
     // Singleton globale per permettere agli altri script di accedere facilmente al tempo di gioco.
     public static TimeManager Instance { get; private set; }
@@ -14,9 +17,6 @@ public class TimeManager : MonoBehaviour
 
     // Evento lanciato quando cambia il moltiplicatore globale del tempo.
     public event System.Action<int> OnTimeScaleChanged;
-
-    // Numero di secondi reali necessari per far avanzare di un tick il tempo di gioco a velocita 1x.
-    [SerializeField] private float baseRealSecondsPerTick = 60f;
 
     // Moltiplicatore globale del tempo di gioco.
     // 1 = normale, 2 = doppia velocita, 3 = tripla velocita, ecc.
@@ -43,11 +43,16 @@ public class TimeManager : MonoBehaviour
     // Restituisce il moltiplicatore globale del tempo attualmente in uso.
     public int CurrentTimeScale => timeScale;
 
+    // Numero di secondi reali necessari per far avanzare di un tick il tempo di gioco a velocita 1x.
+    // Viene calcolato da costanti per evitare incoerenze con vecchi valori serializzati in scena.
+    private float BaseRealSecondsPerTick => RealSecondsPerGameHour / TicksPerGameHour;
+
     // Registra questa istanza come singleton del TimeManager.
     private void Awake()
     {
         Instance = this;
         timeScale = Mathf.Max(1, timeScale);
+        Debug.Log($"[TimeManager] Awake. TicksPerDay: {TicksPerDay}, TicksPerGameHour: {TicksPerGameHour}, BaseRealSecondsPerTick: {BaseRealSecondsPerTick}, TimeScale: {timeScale}");
     }
 
     // Avanza il tempo globale, aggiorna il conteggio dei giorni e notifica i listener ad ogni tick.
@@ -55,9 +60,9 @@ public class TimeManager : MonoBehaviour
     {
         timer += Time.deltaTime * timeScale;
 
-        while (timer >= baseRealSecondsPerTick)
+        while (timer >= BaseRealSecondsPerTick)
         {
-            timer -= baseRealSecondsPerTick;
+            timer -= BaseRealSecondsPerTick;
             totalTicks++;
 
             if (totalTicks % TicksPerDay == 0)

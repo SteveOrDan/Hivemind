@@ -159,6 +159,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::QueenBee
   queenSpriteRenderer: {fileID: 0}
   sleepingColor: {r: 0, g: 0, b: 0, a: 1}
+  layingLarvaColor: {r: 0, g: 0, b: 1, a: 1}
+  layLarvaeIntervalTicksOverride: 5
 --- !u!195 &1655101643549642354
 NavMeshAgent:
   m_ObjectHideFlags: 0

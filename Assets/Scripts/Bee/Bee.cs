@@ -6,10 +6,16 @@ using Bees;
 public class Bee : MonoBehaviour
 {
     // Numero di tick che compongono una giornata completa in-game.
-    private const int TicksPerDay = 24;
+    private const int TicksPerGameHour = 6;
+    private const int HoursPerDay = 24;
+    private const int TicksPerDay = HoursPerDay * TicksPerGameHour;
 
     // Distanza massima entro cui consideriamo l'ape arrivata alla destinazione di un'azione.
     private const float ActionDestinationTolerance = 0.1f;
+
+    // Numero di nuovi tick equivalenti a un vecchio tick del sistema precedente.
+    // Serve per mantenere lo stesso bilanciamento dopo l'aumento di granularita.
+    private const int LegacyTickMultiplier = TicksPerGameHour;
 
     // Registry contenente tutte le definizioni ScriptableObject delle specie di ape.
     [SerializeField] private BeeSpeciesRegistryScrObj speciesRegistry;
@@ -273,6 +279,13 @@ public class Bee : MonoBehaviour
         return ticksBetweenMeals;
     }
 
+    // Restituisce una copia delle specie che compongono l'ape.
+    // Utile per trasmettere i geni a una larva senza esporre l'array interno.
+    public BeeSpecies[] GetSpeciesGenes()
+    {
+        return species != null ? (BeeSpecies[])species.Clone() : new BeeSpecies[0];
+    }
+
     // Restituisce quante unita di cibo questa ape consuma mediamente in un giorno.
     public float GetDailyFoodConsumption()
     {
@@ -462,11 +475,11 @@ public class Bee : MonoBehaviour
         if (hunger >= 5f)
         {
             float t = Mathf.InverseLerp(5f, 7.5f, hunger);
-            return Mathf.RoundToInt(Mathf.Lerp(24f, 48f, t));
+            return Mathf.RoundToInt(Mathf.Lerp(1f, 2f, t) * TicksPerDay);
         }
 
         float lowT = Mathf.InverseLerp(3f, 5f, hunger);
-        return Mathf.RoundToInt(Mathf.Lerp(12f, 24f, lowT));
+        return Mathf.RoundToInt(Mathf.Lerp(0.5f, 1f, lowT) * TicksPerDay);
     }
 
     // Converte la stat Energy in tick di sonno per ciclo giornaliero.
@@ -474,7 +487,8 @@ public class Bee : MonoBehaviour
     private int CalculateSleepDurationTicks()
     {
         float t = Mathf.InverseLerp(3.75f, 6.25f, energy);
-        return Mathf.RoundToInt(Mathf.Lerp(5f, 12f, t));
+        float sleepHours = Mathf.Lerp(5f, 12f, t);
+        return Mathf.RoundToInt(sleepHours * TicksPerGameHour);
     }
 
     // Converte la stat LifeSpan in tick di vita totali.
@@ -544,7 +558,7 @@ public class Bee : MonoBehaviour
                 // Se l'ape non ha alcuna azione assegnata, ricade automaticamente
                 // in un singolo tick di wandering, cosi il suo stato base resta
                 // coerente sia nel gameplay sia nella UI.
-                currentAction = new BeeAction(ActionType.Wandering, Vector3.zero, 1);
+                currentAction = new BeeAction(ActionType.Wandering, Vector3.zero, LegacyTickMultiplier);
             }
 
             actionProgress = 0;
@@ -559,7 +573,7 @@ public class Bee : MonoBehaviour
         if (currentAction != null || pendingActions.Count > 0)
             return;
 
-        currentAction = new BeeAction(ActionType.Wandering, Vector3.zero, 1);
+        currentAction = new BeeAction(ActionType.Wandering, Vector3.zero, LegacyTickMultiplier);
         actionProgress = 0;
     }
 

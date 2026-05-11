@@ -73,6 +73,8 @@ public class BeeClickHandler : MonoBehaviour
         if (beeToSelect == null)
             return;
 
+        LarvaClickHandler.ClearSelection();
+
         if (currentSelectedBee != null && currentSelectedBee != beeToSelect)
             currentSelectedBee.SetSelected(false);
 

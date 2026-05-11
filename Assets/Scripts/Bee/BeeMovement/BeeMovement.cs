@@ -29,6 +29,7 @@ namespace Bees
         private NavMeshAgent _agent;
         private float _beeSpeedMultiplier = 1f;
         private int _timeScaleMultiplier = 1;
+        private float _baseAcceleration;
 
         /// <summary>True when the agent has reached its current destination.</summary>
         public bool HasReachedDestination =>
@@ -48,6 +49,7 @@ namespace Bees
 
             _agent.speed            = speed;
             _agent.stoppingDistance = stoppingDistance;
+            _baseAcceleration       = _agent.acceleration;
 
             // NavMesh operates in 3D; constrain movement to the XY plane.
             _agent.baseOffset = 0f;
@@ -101,6 +103,20 @@ namespace Bees
         public void Stop()
         {
             _agent.ResetPath();
+            _agent.velocity = Vector3.zero;
+        }
+
+        /// <summary>
+        /// Allinea in modo robusto sia il transform sia il NavMeshAgent a una posizione precisa.
+        /// Utile quando un'entita deve "snapparsi" su un punto gameplay senza lasciare
+        /// l'agent desincronizzato dal transform.
+        /// </summary>
+        public void WarpToPosition(Vector3 worldPosition)
+        {
+            _agent.ResetPath();
+            _agent.velocity = Vector3.zero;
+            _agent.Warp(worldPosition);
+            transform.position = worldPosition;
         }
 
         // Aggiorna la velocita reale del NavMeshAgent combinando:
@@ -110,6 +126,7 @@ namespace Bees
         private void RefreshAgentSpeed()
         {
             _agent.speed = speed * _beeSpeedMultiplier * _timeScaleMultiplier;
+            _agent.acceleration = _baseAcceleration * _timeScaleMultiplier * _timeScaleMultiplier;
         }
 
         // Quando il tempo globale accelera o rallenta, il movimento reale dell'ape
