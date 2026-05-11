@@ -147,6 +147,9 @@ public class HiveLoader : MonoBehaviour, ILoadable
                 // TODO: Evaluate buffs for the room and apply them
                 
             }
+            
+            // Set resources
+            ResourcesManager.Instance.RegisterPlayer(playerData.playerId, playerData.playerResources);
         }
 
         IsInitialized = true;

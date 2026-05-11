@@ -12,7 +12,8 @@ public class NetworkHiveDataListWrapper
 [Serializable]
 public class NetworkHiveData
 {
-    public ulong playerId; 
+    public ulong playerId;
     public HiveData hiveData;
     public Vector2Int axialOffset;
+    public PlayerResources playerResources;
 }

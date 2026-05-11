@@ -1,4 +1,7 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using Building;
 
 namespace Input
 {
@@ -55,6 +58,86 @@ namespace Input
 
             _actions = new PlayerInputActions();
             SwitchContext(initialContext);
+        }
+
+        // Gestisce il click nel contesto Game facendo un raycast 2D sul punto del mouse.
+        // Se il collider colpito appartiene a un'azione ape o a un'ape, inoltra il click alla logica corretta.
+        private void Update()
+        {
+            // Il click sulle api e attivo solo durante il gameplay normale.
+            if (_currentContext != InputContext.Game)
+                return;
+
+            // Procede solo al frame in cui il tasto sinistro del mouse viene premuto.
+            if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame)
+                return;
+
+            // Evita di cliccare elementi del mondo quando il puntatore e sopra la UI.
+            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+                return;
+
+            // Legge la posizione del cursore dall'action map gia gestita dall'InputManager.
+            Vector2 screenPosition = _actions.Game.CursorPosition.ReadValue<Vector2>();
+
+            // Converte la posizione schermo in coordinate mondo sul piano z=0.
+            Vector3 worldPosition3D = MouseInput.GetWorldPosition(screenPosition);
+            Vector2 worldPosition = new Vector2(worldPosition3D.x, worldPosition3D.y);
+
+            // Cerca un collider 2D esattamente sotto il mouse.
+            Collider2D hitCollider = Physics2D.OverlapPoint(worldPosition);
+
+            // Se il collider appartiene a un bottone azione dell'ape, quel click ha priorita
+            // rispetto all'ape sottostante.
+            ActionOption clickedAction = hitCollider != null
+                ? hitCollider.GetComponentInParent<ActionOption>()
+                : null;
+            if (clickedAction != null)
+            {
+                clickedAction.BeeActionClick();
+                BeeClickHandler.CloseOpenMenu();
+                return;
+            }
+
+            // Qualunque click che non finisca su un esagono chiude il menu azioni aperto.
+            BeeClickHandler.CloseOpenMenu();
+
+            // Se il click non colpisce nulla, il focus sull'ape precedente viene rimosso.
+            if (hitCollider == null)
+            {
+                BeeClickHandler.ClearSelection();
+                QueenBeeClickHandler.ClearSelection();
+                LarvaClickHandler.ClearSelection();
+                return;
+            }
+
+            // Se il collider appartiene alla regina, richiama il suo handler dedicato.
+            QueenBeeClickHandler clickedQueenBee = hitCollider.GetComponentInParent<QueenBeeClickHandler>();
+            if (clickedQueenBee != null)
+            {
+                clickedQueenBee.OnClicked();
+                return;
+            }
+
+            // Se il collider appartiene a una larva, richiama il suo handler dedicato.
+            LarvaClickHandler clickedLarva = hitCollider.GetComponentInParent<LarvaClickHandler>();
+            if (clickedLarva != null)
+            {
+                clickedLarva.OnClicked();
+                return;
+            }
+
+            // Se il collider appartiene a un'ape, richiama il suo handler di click.
+            BeeClickHandler clickedBee = hitCollider.GetComponentInParent<BeeClickHandler>();
+            if (clickedBee != null)
+            {
+                clickedBee.OnClicked();
+                return;
+            }
+
+            // Se il click ha colpito altro ma non un'ape, la selezione corrente viene annullata.
+            BeeClickHandler.ClearSelection();
+            QueenBeeClickHandler.ClearSelection();
+            LarvaClickHandler.ClearSelection();
         }
 
         public void SwitchContext(InputContext newContext)
