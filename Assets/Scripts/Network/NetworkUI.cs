@@ -4,25 +4,43 @@ using UI.Loading;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 namespace Network
 {
     public class NetworkUI : MonoBehaviour
     {
-        [Header("HostUI")]
+        [Header("Host UI")]
+        [Tooltip("TextMeshPro label that displays the room code (host-side).")]
         [SerializeField] private TextMeshProUGUI roomCodeLabel;
 
+        [Tooltip("GameObject containing the accept/reject buttons and requester name label. " +
+                 "Active when there is a pending join request, inactive otherwise.")]
         [SerializeField] private GameObject requestPanel;
+
+        [Tooltip("TextMeshPro label showing the name of the player currently requesting to join.")]
         [SerializeField] private TextMeshProUGUI requesterNameLabel;
-        
+
+        [Tooltip("Button the host presses to accept the pending join request.")]
         [SerializeField] private Button acceptButton;
+
+        [Tooltip("Button the host presses to reject the pending join request.")]
         [SerializeField] private Button rejectButton;
 
-        [Header("ClientUI")]
-        [SerializeField] private Button requestButton;
+        [Header("Client UI")]
+        [FormerlySerializedAs("requestButton")]
+        [Tooltip("Button the client presses to send a join request using the room code in the input field.")]
+        [SerializeField] private Button sendRequestButton;
+
+        [Tooltip("Input field where the client types the room code before sending a join request.")]
         [SerializeField] private TMP_InputField roomCodeInput;
-        
+
+        [Header("Tabs")]
+        [Tooltip("Reference to the NetworkTabsController (usually on this same GameObject). " +
+                 "Used to enable / disable the Requests tab as join requests arrive or are handled.")]
+        [SerializeField] private NetworkTabsController tabsController;
+
         private string _pendingPlayerId;
 
         private void Awake()
@@ -30,7 +48,7 @@ namespace Network
             acceptButton.onClick.AddListener(OnAccept);
             rejectButton.onClick.AddListener(OnReject);
             
-            requestButton.onClick.AddListener(OnSendRequest);
+            sendRequestButton.onClick.AddListener(OnSendRequest);
         }
 
         private void OnEnable()
@@ -52,13 +70,17 @@ namespace Network
             acceptButton.onClick.RemoveListener(OnAccept);
             rejectButton.onClick.RemoveListener(OnReject);
             
-            requestButton.onClick.RemoveListener(OnSendRequest);
+            sendRequestButton.onClick.RemoveListener(OnSendRequest);
         }
 
         private void Start()
         {
             requestPanel.SetActive(false);
             roomCodeLabel.text = "";
+
+            // No pending requests yet — Requests tab starts unavailable.
+            if (tabsController != null)
+                tabsController.SetRequestsAvailable(false);
         }
 
         private void OnSessionStarted() // Used in: Start game as host
@@ -72,6 +94,9 @@ namespace Network
         {
             roomCodeLabel.text = "";
             HideRequestPanel();
+
+            if (tabsController != null)
+                tabsController.CloseAllTabs();
         }
 
         private void OnJoinRequestReceived(JoinRequest request)
@@ -79,6 +104,9 @@ namespace Network
             _pendingPlayerId = request.PlayerId;
             requesterNameLabel.text = $"{request.PlayerName} wants to join";
             requestPanel.SetActive(true);
+
+            if (tabsController != null)
+                tabsController.SetRequestsAvailable(true);
         }
 
         private void OnAccept()
@@ -113,6 +141,9 @@ namespace Network
                 requesterNameLabel.text = "";
 
             requestPanel.SetActive(false);
+
+            if (tabsController != null)
+                tabsController.SetRequestsAvailable(false);
         }
 
         private async void OnSendRequest()
