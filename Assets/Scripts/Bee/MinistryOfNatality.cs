@@ -1,11 +1,7 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
-// Gestisce centralmente tutte le nursery presenti nel gioco.
-// Responsabilita principali:
-// - spawnare le nursery iniziali
-// - tenere traccia della lista completa delle nursery attive
-// - restituire alla regina la prima nursery con almeno uno slot libero
+// Gestisce centralmente nursery, larve e nascita di nuove api.
 public class MinistryOfNatality : MonoBehaviour
 {
     private static readonly Vector3 FirstNurcerySpawnPosition = new Vector3(-2f, -1.7f, 0f);
@@ -13,13 +9,12 @@ public class MinistryOfNatality : MonoBehaviour
 
     public static MinistryOfNatality Instance { get; private set; }
 
-    // Prefab usato per istanziare nuove nursery.
     [SerializeField] private GameObject nurceryPrefab;
 
-    // Lista di tutte le nursery attualmente in gioco.
-    private readonly List<Nurcery> nurceries = new List<Nurcery>();
+    // Spawner usato per creare nuove api quando una larva completa la schiusa.
+    [SerializeField] private Bees.BeePlaceholderSpawner beePlaceholderSpawner;
 
-    // Contatore incrementale usato per assegnare un id univoco alle nursery create.
+    private readonly List<Nurcery> nurceries = new List<Nurcery>();
     private int nextNurceryId = 1;
 
     public IReadOnlyList<Nurcery> Nurceries => nurceries;
@@ -31,17 +26,18 @@ public class MinistryOfNatality : MonoBehaviour
 
     private void Start()
     {
+        if (beePlaceholderSpawner == null)
+            beePlaceholderSpawner = FindAnyObjectByType<Bees.BeePlaceholderSpawner>();
+
         InitializeNurceries();
     }
 
-    // Istanzia le due nursery iniziali richieste.
     private void InitializeNurceries()
     {
         SpawnNurceryAtPosition(FirstNurcerySpawnPosition);
         SpawnNurceryAtPosition(SecondNurcerySpawnPosition);
     }
 
-    // Crea una nursery nella posizione richiesta, la registra nella lista e le assegna un id.
     public Nurcery SpawnNurceryAtPosition(Vector3 worldPosition)
     {
         if (nurceryPrefab == null)
@@ -63,8 +59,6 @@ public class MinistryOfNatality : MonoBehaviour
         return nurcery;
     }
 
-    // Restituisce la prima nursery con almeno uno slot libero.
-    // Se nessuna nursery ha posto, ritorna null.
     public Nurcery GetFirstAvailableNurcery()
     {
         for (int i = 0; i < nurceries.Count; i++)
@@ -77,5 +71,48 @@ public class MinistryOfNatality : MonoBehaviour
         }
 
         return null;
+    }
+
+    // Raccoglie tutte le larve attualmente presenti in tutte le nursery valide.
+    public List<Larva> GetAllCurrentLarvae()
+    {
+        List<Larva> allLarvae = new List<Larva>();
+
+        for (int i = 0; i < nurceries.Count; i++)
+        {
+            if (nurceries[i] == null)
+                continue;
+
+            allLarvae.AddRange(nurceries[i].GetCurrentLarvae());
+        }
+
+        return allLarvae;
+    }
+
+    // Restituisce una larva casuale tra tutte quelle attualmente deposte nelle nursery.
+    public Larva GetRandomLarvaToFertilize()
+    {
+        List<Larva> allLarvae = GetAllCurrentLarvae();
+        if (allLarvae.Count == 0)
+            return null;
+
+        int randomIndex = Random.Range(0, allLarvae.Count);
+        return allLarvae[randomIndex];
+    }
+
+    // Quando una larva completa la schiusa, il ministero crea una nuova ape
+    // nella stessa posizione con le tre specie scelte dal DNA della larva.
+    public GameObject SpawnBeeFromLarva(Vector3 worldPosition, BeeSpecies headSpecies, BeeSpecies bodySpecies, BeeSpecies stingerSpecies)
+    {
+        if (beePlaceholderSpawner == null)
+            beePlaceholderSpawner = FindAnyObjectByType<Bees.BeePlaceholderSpawner>();
+
+        if (beePlaceholderSpawner == null)
+        {
+            Debug.LogWarning("[MinistryOfNatality] BeePlaceholderSpawner not found. Cannot spawn bee from larva.");
+            return null;
+        }
+
+        return beePlaceholderSpawner.SpawnBeeAt(worldPosition, headSpecies, bodySpecies, stingerSpecies);
     }
 }

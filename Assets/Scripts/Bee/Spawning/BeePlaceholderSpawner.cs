@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.InputSystem;
@@ -70,7 +70,7 @@ namespace Bees
         private readonly List<GameObject> _spawnedBees = new();
         private bool _initialWaveSpawned;
 
-        // ─── Unity lifecycle ───────────────────────────────────────────────
+        // â”€â”€â”€ Unity lifecycle â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         private void Start()
         {
@@ -113,7 +113,7 @@ namespace Bees
                 SpawnAtCursor();
         }
 
-        // ─── Spawning paths ────────────────────────────────────────────────
+        // â”€â”€â”€ Spawning paths â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         private void HandleFirstBake()
         {
@@ -168,15 +168,30 @@ namespace Bees
             if (hiveNavMesh.TrySnapToNavMesh(worldPoint, cursorSnapDistance, out Vector3 snapped))
                 return SpawnAt(snapped);
 
-            Log("Cursor was off-NavMesh — falling back to random spawn.");
+            Log("Cursor was off-NavMesh â€” falling back to random spawn.");
             return SpawnAtRandom();
         }
 
         /// <summary>
         /// Public API: spawns one bee at an exact world position. The caller is
-        /// responsible for making sure the position is on the NavMesh — use
+        /// responsible for making sure the position is on the NavMesh â€” use
         /// SpawnAtRandom or SpawnAtCursor if you're not sure.
         /// </summary>
+        /// <summary>
+        /// Spawna un'ape in una posizione precisa inizializzandola con le tre specie passate,
+        /// invece che con le specie di default del prefab/spawner.
+        /// </summary>
+        public GameObject SpawnBeeAt(Vector3 worldPos, BeeSpecies headSpecies, BeeSpecies bodySpecies, BeeSpecies stingerSpecies)
+        {
+            GameObject bee = Instantiate(beePrefab, worldPos, Quaternion.identity);
+            bee.name = $"Bee_{_spawnedBees.Count + 1}";
+            EnsureNavComponents(bee);
+            SnapSpawnedAgentToNavMesh(bee, worldPos);
+            InitializeBeeStatsIfPresent(bee, headSpecies, bodySpecies, stingerSpecies);
+            _spawnedBees.Add(bee);
+            Log($"Spawned '{bee.name}' at {worldPos} with species {headSpecies}, {bodySpecies}, {stingerSpecies}. Total bees: {_spawnedBees.Count}.");
+            return bee;
+        }
         public GameObject SpawnAt(Vector3 worldPos)
         {
             GameObject bee = Instantiate(beePrefab, worldPos, Quaternion.identity);
@@ -184,7 +199,7 @@ namespace Bees
 
             EnsureNavComponents(bee);
             SnapSpawnedAgentToNavMesh(bee, worldPos);
-            InitializeBeeStatsIfPresent(bee);
+            InitializeBeeStatsIfPresent(bee, defaultHeadSpecies, defaultBodySpecies, defaultStingerSpecies);
 
             _spawnedBees.Add(bee);
             Log($"Spawned '{bee.name}' at {worldPos}. Total bees: {_spawnedBees.Count}.");
@@ -219,7 +234,7 @@ namespace Bees
             return queen;
         }
 
-        // ─── Component wiring ──────────────────────────────────────────────
+        // â”€â”€â”€ Component wiring â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         /// <summary>
         /// Adds NavMeshAgent + BeeMovement + BeeAgent if they're missing from
@@ -234,7 +249,7 @@ namespace Bees
             if (bee.GetComponent<NavMeshAgent>() == null)
             {
                 NavMeshAgent agent = bee.AddComponent<NavMeshAgent>();
-                // Sensible 2D defaults — BeeMovement.Awake also sets these but
+                // Sensible 2D defaults â€” BeeMovement.Awake also sets these but
                 // we set them up front so the agent never has a frame of bad config.
                 agent.updateRotation = false;
                 agent.updateUpAxis   = false;
@@ -311,7 +326,7 @@ namespace Bees
         /// values (which would make the bee die on the first TimeManager tick).
         /// No-op if the prefab doesn't carry a Bee component.
         /// </summary>
-        private void InitializeBeeStatsIfPresent(GameObject bee)
+        private void InitializeBeeStatsIfPresent(GameObject bee, BeeSpecies headSpecies, BeeSpecies bodySpecies, BeeSpecies stingerSpecies)
         {
             Bee beeStats = bee.GetComponent<Bee>();
             if (beeStats == null) return;
@@ -323,10 +338,10 @@ namespace Bees
                                  "Drag BeeSpeciesRegistry.asset into the speciesRegistry field.");
             }
 
-            beeStats.Initialize(defaultHeadSpecies, defaultBodySpecies, defaultStingerSpecies);
+            beeStats.Initialize(headSpecies, bodySpecies, stingerSpecies);
         }
 
-        // ─── Logging ───────────────────────────────────────────────────────
+        // â”€â”€â”€ Logging â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         private void Log(string msg)
         {
@@ -334,3 +349,4 @@ namespace Bees
         }
     }
 }
+

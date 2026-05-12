@@ -1,13 +1,9 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using UnityEngine;
 
-// Rappresenta una singola larva.
-// La larva:
-// - impiega 3 giorni in-game a maturare
-// - conserva una lista DNA di specie ricevute dalle api
-// - puo essere cliccata e mostrare nel pannello info il proprio DNA e i tick residui
+// Rappresenta una singola larva che matura e poi si trasforma in una nuova ape.
 public class Larva : MonoBehaviour
 {
     private const int TicksPerGameHour = 6;
@@ -44,7 +40,6 @@ public class Larva : MonoBehaviour
             LarvaClickHandler.ClearSelection();
     }
 
-    // Riceve tutti i geni/specie di un'ape e li aggiunge al DNA della larva.
     public void ReceiveSpeciesGenes(IEnumerable<BeeSpecies> speciesGenes)
     {
         if (speciesGenes == null)
@@ -53,7 +48,6 @@ public class Larva : MonoBehaviour
         dna.AddRange(speciesGenes);
     }
 
-    // Overload comodo per aggiungere direttamente tre specie.
     public void ReceiveSpeciesGenes(BeeSpecies firstSpecies, BeeSpecies secondSpecies, BeeSpecies thirdSpecies)
     {
         dna.Add(firstSpecies);
@@ -112,8 +106,40 @@ public class Larva : MonoBehaviour
 
         ticksUntilHatch--;
 
+        if (ticksUntilHatch <= 0)
+        {
+            Hatch();
+            return;
+        }
+
         if (selected)
             RefreshSelectedLarvaInfoPanel();
+    }
+
+    // Quando il timer della larva arriva a zero, scegliamo il DNA finale della nuova ape
+    // usando la distribuzione percentuale del DNA accumulato e chiediamo al ministero
+    // di spawnare la nuova ape nella stessa posizione della larva.
+    private void Hatch()
+    {
+        BeeSpecies headSpecies = RollSpeciesFromDnaDistribution();
+        BeeSpecies bodySpecies = RollSpeciesFromDnaDistribution();
+        BeeSpecies stingerSpecies = RollSpeciesFromDnaDistribution();
+
+        if (MinistryOfNatality.Instance != null)
+            MinistryOfNatality.Instance.SpawnBeeFromLarva(transform.position, headSpecies, bodySpecies, stingerSpecies);
+
+        Destroy(gameObject);
+    }
+
+    // Estrae una specie dal DNA usando la sua percentuale sul totale.
+    // Campionare un indice casuale della lista completa equivale a rispettare quelle probabilita.
+    private BeeSpecies RollSpeciesFromDnaDistribution()
+    {
+        if (dna.Count == 0)
+            return BeeSpecies.HoneyBee;
+
+        int randomIndex = Random.Range(0, dna.Count);
+        return dna[randomIndex];
     }
 
     private void RefreshSelectedLarvaInfoPanel()

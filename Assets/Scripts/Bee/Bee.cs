@@ -1,33 +1,21 @@
-using UnityEngine;
+﻿using UnityEngine;
 using System.Collections.Generic;
 using Bees;
 
-// Gestisce stats, bisogni e ciclo di vita di una singola ape.
+// Gestisce stats, bisogni, ciclo di vita e azioni di una singola ape.
 public class Bee : MonoBehaviour
 {
-    // Numero di tick che compongono una giornata completa in-game.
     private const int TicksPerGameHour = 6;
     private const int HoursPerDay = 24;
     private const int TicksPerDay = HoursPerDay * TicksPerGameHour;
-
-    // Distanza massima entro cui consideriamo l'ape arrivata alla destinazione di un'azione.
     private const float ActionDestinationTolerance = 0.1f;
-
-    // Numero di nuovi tick equivalenti a un vecchio tick del sistema precedente.
-    // Serve per mantenere lo stesso bilanciamento dopo l'aumento di granularita.
     private const int LegacyTickMultiplier = TicksPerGameHour;
 
-    // Registry contenente tutte le definizioni ScriptableObject delle specie di ape.
     [SerializeField] private BeeSpeciesRegistryScrObj speciesRegistry;
-
-    // Riferimento opzionale allo SpriteRenderer del placeholder dell'ape.
-    // Se non assegnato viene cercato automaticamente sullo stesso GameObject.
     [SerializeField] private SpriteRenderer beeSpriteRenderer;
-
-    // Colore usato per indicare che l'ape sta dormendo e non e disponibile.
     [SerializeField] private Color sleepingColor = Color.black;
+    [SerializeField] private Color fertilizingLarvaColor = new Color(0.6f, 0.2f, 0.85f, 1f);
 
-    // Stat base/genetiche dell'ape.
     private float lifeSpan;
     private float hunger;
     private float movementSpeed;
@@ -39,64 +27,43 @@ public class Bee : MonoBehaviour
     private float sweetness;
     private float luck;
 
-    // Quantita di cibo consumata ad ogni pasto.
     private int amountToEat;
-
-    // Specie che compongono testa, corpo e pungiglione dell'ape.
     private BeeSpecies[] species;
-
-    // Lista delle azioni ancora da eseguire, in coda.
     private List<BeeAction> pendingActions = new List<BeeAction>();
-
     private int actionProgress;
-
-    // Azione che l'ape sta eseguendo in questo momento.
     private BeeAction currentAction;
-
-    // Tick di vita rimanenti prima della morte.
     private int tickLife;
-
-    // Tick dell'ultimo pasto effettuato.
     private int lastMealTick;
-
-    // Intervallo in tick tra un pasto e il successivo.
     private int ticksBetweenMeals;
-
-    // Tick dell'ultimo risveglio.
     private int lastWakeTick;
-
-    // Durata della fase di veglia prima del sonno successivo.
     private int awakeDurationTicks;
-
-    // Numero di tick che l'ape deve dormire in un ciclo completo.
     private int sleepDurationTicks;
-
-    // Tick di sonno ancora da completare nel blocco di riposo attuale.
     private int sleepTicksRemaining;
-
-    // True se l'ape si trova attualmente nello stato di sonno.
     private bool isSleeping;
-
-    // True se questa ape e attualmente la selezione attiva del giocatore.
     private bool selected;
-
-    // Colore originale del placeholder, ripristinato quando l'ape si sveglia.
     private Color awakeColor;
-
-    // Riferimento al controller di movimento/navmesh dell'ape.
     private BeeAgent beeAgent;
-
-    // Cache dell'ultimo "intento di movimento" applicato al BeeAgent,
-    // utile per evitare di reinviare gli stessi comandi a ogni tick.
     private bool hasAppliedMovementAction;
     private ActionType lastAppliedMovementActionType;
     private Vector3 lastAppliedMovementDestination;
     private bool lastAppliedMovementHadDestination;
-
-    // True se esiste un cambio azione/movimento ancora da applicare appena BeeAgent e pronto.
     private bool movementSyncPending;
 
-    // Cacha i componenti locali usati per pilotare movimento e feedback visivo del sonno.
+    // Cooldown che limita la fertilizzazione a una sola volta al giorno in-game.
+    private int larvaFertilizationCooldownTicks;
+
+    // Riferimento alla larva che questa ape sta raggiungendo/fecondando.
+    private Larva assignedLarva;
+
+    // True mentre l'ape sta fisicamente andando verso la larva scelta dal ministero.
+    private bool isGoingToLarvaToFertilize;
+
+    // True durante il breve stato di fecondazione, dopo l'arrivo sulla larva.
+    private bool isFertilizingLarva;
+
+    // Durata residua del breve stato visivo/di gameplay in cui l'ape e viola.
+    private int larvaFertilizationTicksRemaining;
+
     private void Awake()
     {
         beeAgent = GetComponent<BeeAgent>();
@@ -108,7 +75,6 @@ public class Bee : MonoBehaviour
             awakeColor = beeSpriteRenderer.color;
     }
 
-    // Inizializza l'ape con le tre specie che la compongono e calcola tutti i valori runtime derivati.
     public void Initialize(BeeSpecies head, BeeSpecies body, BeeSpecies stinger)
     {
         species = new BeeSpecies[] { head, body, stinger };
@@ -131,6 +97,11 @@ public class Bee : MonoBehaviour
         actionProgress = 0;
         currentAction = null;
         pendingActions.Clear();
+        larvaFertilizationCooldownTicks = 0;
+        assignedLarva = null;
+        isGoingToLarvaToFertilize = false;
+        isFertilizingLarva = false;
+        larvaFertilizationTicksRemaining = 0;
         EnsureFallbackWanderingAction();
         hasAppliedMovementAction = false;
         movementSyncPending = true;
@@ -139,7 +110,6 @@ public class Bee : MonoBehaviour
         Debug.Log(ToString());
     }
 
-    // Genera le stat casuali di partenza prima dell'applicazione dei modificatori razziali.
     private void GenerateRandomStats()
     {
         lifeSpan = Random.Range(2.5f, 8.5f);
@@ -154,9 +124,6 @@ public class Bee : MonoBehaviour
         luck = Random.Range(0f, 10f);
     }
 
-    // Legge i dati delle specie dai rispettivi ScriptableObject e applica:
-    // 1) i modificatori di stats delle specie
-    // 2) il calcolo della quantita di cibo da mangiare
     private void ApplySpeciesModifiers()
     {
         if (speciesRegistry == null)
@@ -205,8 +172,6 @@ public class Bee : MonoBehaviour
             : 0;
     }
 
-    // Applica un singolo modificatore di stat preso da uno ScriptableObject specie.
-    // Alcune stats possono essere "bloccate" se una specie usa l'operazione Set.
     private void ApplyStatModifier(BeeSpeciesStatModifier statModifier, string statName, ref float statValue, HashSet<string> lockedStats)
     {
         if (lockedStats.Contains(statName))
@@ -220,11 +185,9 @@ public class Bee : MonoBehaviour
             case BeeSpeciesModifierOperation.Sum:
                 statValue += statModifier.modifier;
                 break;
-
             case BeeSpeciesModifierOperation.Multiply:
                 statValue *= statModifier.modifier;
                 break;
-
             case BeeSpeciesModifierOperation.Set:
                 statValue = statModifier.modifier;
                 lockedStats.Add(statName);
@@ -232,7 +195,6 @@ public class Bee : MonoBehaviour
         }
     }
 
-    // Rappresentazione testuale dell'ape utile per debug in console.
     public override string ToString()
     {
         string speciesText = species == null || species.Length == 0
@@ -256,37 +218,37 @@ public class Bee : MonoBehaviour
             $"  SleepDurationTicks: {sleepDurationTicks}\n" +
             $"  IsSleeping: {isSleeping}\n" +
             $"  Selected: {selected}\n" +
+            $"  LarvaFertilizationCooldownTicks: {larvaFertilizationCooldownTicks}\n" +
+            $"  AssignedLarva: {(assignedLarva != null ? assignedLarva.name : "None")}\n" +
+            $"  IsGoingToLarvaToFertilize: {isGoingToLarvaToFertilize}\n" +
+            $"  IsFertilizingLarva: {isFertilizingLarva}\n" +
             $"  SleepStatus: {GetSleepStatusText()}\n" +
             $"  CurrentAction: {(currentAction != null ? currentAction.ToString() : "None")}\n" +
             $"  PendingActionsCount: {pendingActions.Count}";
     }
 
-    // Restituisce se l'ape e selezionata in questo momento.
-    public bool IsSelected()
-    {
-        return selected;
-    }
+    public bool IsSelected() => selected;
+    public int GetAmountToEat() => amountToEat;
+    public int GetTicksBetweenMeals() => ticksBetweenMeals;
 
-    // Quantita di cibo consumata a ogni pasto dall'ape.
-    public int GetAmountToEat()
-    {
-        return amountToEat;
-    }
-
-    // Intervallo in tick tra un pasto e il successivo.
-    public int GetTicksBetweenMeals()
-    {
-        return ticksBetweenMeals;
-    }
-
-    // Restituisce una copia delle specie che compongono l'ape.
-    // Utile per trasmettere i geni a una larva senza esporre l'array interno.
     public BeeSpecies[] GetSpeciesGenes()
     {
         return species != null ? (BeeSpecies[])species.Clone() : new BeeSpecies[0];
     }
 
-    // Restituisce quante unita di cibo questa ape consuma mediamente in un giorno.
+    // Restituisce solo le specie uniche possedute dall'ape.
+    // Se la genetica e HoneyBee, HoneyBee, HoneyBee restituisce solo HoneyBee una volta.
+    public List<BeeSpecies> GetDistinctSpeciesGenes()
+    {
+        List<BeeSpecies> distinctGenes = new List<BeeSpecies>();
+        if (species == null)
+            return distinctGenes;
+
+        HashSet<BeeSpecies> uniqueSpecies = new HashSet<BeeSpecies>(species);
+        distinctGenes.AddRange(uniqueSpecies);
+        return distinctGenes;
+    }
+
     public float GetDailyFoodConsumption()
     {
         if (ticksBetweenMeals <= 0)
@@ -295,7 +257,6 @@ public class Bee : MonoBehaviour
         return amountToEat * ((float)TicksPerDay / ticksBetweenMeals);
     }
 
-    // Imposta lo stato di selezione dell'ape.
     public void SetSelected(bool isSelected)
     {
         selected = isSelected;
@@ -307,103 +268,98 @@ public class Bee : MonoBehaviour
         }
     }
 
-    // Restituisce una stat in base al nome testuale richiesto.
     public float GetStat(string statName)
     {
         switch (statName)
         {
-            case "LifeSpan":
-                return lifeSpan;
-
-            case "Hunger":
-                return hunger;
-
-            case "Speed":
-                return movementSpeed;
-
-            case "Size":
-                return size;
-
-            case "Energy":
-                return energy;
-
-            case "ResourceGathering":
-                return resourceGathering;
-
-            case "WorkSpeed":
-                return workSpeed;
-
-            case "Agression":
-                return agression;
-
-            case "Sweetness":
-                return sweetness;
-
-            case "Luck":
-                return luck;
-
+            case "LifeSpan": return lifeSpan;
+            case "Hunger": return hunger;
+            case "Speed": return movementSpeed;
+            case "Size": return size;
+            case "Energy": return energy;
+            case "ResourceGathering": return resourceGathering;
+            case "WorkSpeed": return workSpeed;
+            case "Agression": return agression;
+            case "Sweetness": return sweetness;
+            case "Luck": return luck;
             default:
                 Debug.LogWarning("Stat non trovata: " + statName);
                 return 0f;
         }
     }
 
-    // Sottoscrive l'ape ai tick globali del TimeManager quando l'oggetto viene attivato.
     private void OnEnable()
     {
         if (TimeManager.Instance != null)
-        {
             TimeManager.Instance.OnTickPassed += HandleTickPassed;
-        }
     }
 
-    // Rimuove la sottoscrizione ai tick per evitare callback su oggetti disattivati/distrutti.
     private void OnDisable()
     {
         if (TimeManager.Instance != null)
-        {
             TimeManager.Instance.OnTickPassed -= HandleTickPassed;
-        }
 
         if (selected)
             BeeClickHandler.ClearSelection();
     }
 
-    // Tenta di applicare appena possibile il comando di movimento corrente.
-    // Serve a evitare il ritardo fra Initialize() e il momento in cui BeeAgent diventa pronto.
     private void Update()
     {
+        if (isGoingToLarvaToFertilize)
+        {
+            if (assignedLarva == null)
+            {
+                CancelLarvaFertilizationFlow();
+            }
+            else if (HasReachedAssignedLarva())
+            {
+                ArriveAtLarvaAndStartFertilization();
+                return;
+            }
+        }
+
         if (!movementSyncPending)
             return;
 
         SyncMovementWithCurrentAction();
     }
 
-    // Gestisce tutto il ciclo per tick dell'ape.
-    // Priorita: morte > fame > sonno.
     private void HandleTickPassed(int currentTick)
     {
-        // Ogni tick l'ape consuma un tick di vita.
-        tickLife--;
+        if (larvaFertilizationCooldownTicks > 0)
+            larvaFertilizationCooldownTicks--;
 
-        // Se la vita termina, la morte ha priorita assoluta.
+        tickLife--;
         if (tickLife <= 0)
         {
             Die();
             return;
         }
 
-        // Garantisce che l'ape abbia sempre almeno uno stato logico coerente
-        // anche quando non ci sono task espliciti in coda.
+        if (isFertilizingLarva)
+        {
+            larvaFertilizationTicksRemaining--;
+            if (larvaFertilizationTicksRemaining <= 0)
+                FinishLarvaFertilization();
+
+            if (selected)
+                RefreshSelectedBeeInfoPanel();
+            return;
+        }
+
+        if (isGoingToLarvaToFertilize)
+        {
+            if (selected)
+                RefreshSelectedBeeInfoPanel();
+            return;
+        }
+
         EnsureFallbackWanderingAction();
 
-        // Se l'ape sta dormendo continua il sonno, ma puo comunque morire per vecchiaia
-        // perche il controllo della vita avviene all'inizio della funzione.
         if (isSleeping)
         {
             sleepTicksRemaining--;
 
-            // Quando finisce il sonno, salva il tick del risveglio e torna attiva.
             if (sleepTicksRemaining <= 0)
             {
                 isSleeping = false;
@@ -413,34 +369,26 @@ public class Bee : MonoBehaviour
             }
             else
             {
-                Debug.Log("Sto dormendo ancora per "+sleepTicksRemaining+" tick");
+                Debug.Log("Sto dormendo ancora per " + sleepTicksRemaining + " tick");
                 return;
             }
         }
 
-        // Controlla se, in base al tempo passato dal risveglio, l'ape dovrebbe gia stare dormendo.
         bool shouldBeSleeping = currentTick - lastWakeTick >= awakeDurationTicks;
 
-        // Se e ora di mangiare, la fame ha priorita sul sonno.
         if (currentTick - lastMealTick >= ticksBetweenMeals)
         {
             Eat();
-
-            // Se l'ape resta sveglia per mangiare quando invece dovrebbe dormire,
-            // subisce una penalita di sonno.
             if (shouldBeSleeping)
-            {
                 ApplySleepPenalty();
-            }
-
             return;
         }
 
-        // Solo se non deve mangiare puo entrare nello stato di sonno.
         if (shouldBeSleeping)
         {
             StartSleeping();
             Debug.Log("Ho iniziato a dormire");
+            return;
         }
 
         UpdateCurrentAction();
@@ -450,8 +398,6 @@ public class Bee : MonoBehaviour
             RefreshSelectedBeeInfoPanel();
     }
 
-    // Prova a far mangiare l'ape consumando Food dal ResourcesManager.
-    // Se il cibo manca, la stat hunger peggiora.
     private void Eat()
     {
         if (ResourcesManager.Instance.Consume(GameResource.Food, amountToEat))
@@ -468,8 +414,6 @@ public class Bee : MonoBehaviour
         }
     }
 
-    // Converte la stat Hunger in tick tra un pasto e il successivo.
-    // Hunger piu alta = meno pasti.
     private int CalculateTicksBetweenMeals()
     {
         if (hunger >= 5f)
@@ -482,8 +426,6 @@ public class Bee : MonoBehaviour
         return Mathf.RoundToInt(Mathf.Lerp(0.5f, 1f, lowT) * TicksPerDay);
     }
 
-    // Converte la stat Energy in tick di sonno per ciclo giornaliero.
-    // Energy piu alta = piu ore di sonno richieste.
     private int CalculateSleepDurationTicks()
     {
         float t = Mathf.InverseLerp(3.75f, 6.25f, energy);
@@ -491,7 +433,6 @@ public class Bee : MonoBehaviour
         return Mathf.RoundToInt(sleepHours * TicksPerGameHour);
     }
 
-    // Converte la stat LifeSpan in tick di vita totali.
     private int CalculateLifeTicks()
     {
         float t = Mathf.InverseLerp(2.5f, 8.5f, lifeSpan);
@@ -499,7 +440,6 @@ public class Bee : MonoBehaviour
         return Mathf.RoundToInt(daysToLive * TicksPerDay);
     }
 
-    // Fa entrare l'ape nello stato di sonno inizializzando il contatore dei tick da dormire.
     private void StartSleeping()
     {
         isSleeping = true;
@@ -507,8 +447,6 @@ public class Bee : MonoBehaviour
         UpdateSleepStateVisuals(true);
     }
 
-    // Penalita applicata quando l'ape resta sveglia oltre il dovuto.
-    // Aumentando Energy aumenta anche il sonno richiesto nel ciclo successivo.
     private void ApplySleepPenalty()
     {
         energy = Mathf.Min(6.25f, energy + 0.1f);
@@ -516,13 +454,11 @@ public class Bee : MonoBehaviour
         awakeDurationTicks = TicksPerDay - sleepDurationTicks;
     }
 
-    // Elimina il GameObject dell'ape quando la sua vita termina.
     private void Die()
     {
         Destroy(gameObject);
     }
 
-    // Aggiorna sia il wandering su NavMesh sia il colore dello sprite in base allo stato di sonno.
     private void UpdateSleepStateVisuals(bool sleeping)
     {
         if (beeAgent != null)
@@ -532,9 +468,106 @@ public class Bee : MonoBehaviour
             beeSpriteRenderer.color = sleeping ? sleepingColor : awakeColor;
     }
 
-    // Gestisce l'azione corrente dell'ape:
-    // - se l'azione e in corso e l'ape puo progredire, incrementa il progresso
-    // - se l'azione e finita o non esiste, prova a prendere la prossima dalla coda
+    // Se l'ape e libera e il cooldown e scaduto, chiede al ministero una larva casuale da fecondare.
+    // Metodo pubblico richiamabile quando vorremo decidere esplicitamente
+    // in quale momento un'ape deve iniziare la fecondazione di una larva.
+    public bool TryStartLarvaFertilizationFlow()
+    {
+        if (larvaFertilizationCooldownTicks > 0 || isGoingToLarvaToFertilize || isFertilizingLarva || isSleeping)
+            return false;
+
+        if (MinistryOfNatality.Instance == null)
+            return false;
+
+        Larva larvaToFertilize = MinistryOfNatality.Instance.GetRandomLarvaToFertilize();
+        if (larvaToFertilize == null)
+            return false;
+
+        assignedLarva = larvaToFertilize;
+        isGoingToLarvaToFertilize = true;
+        currentAction = new BeeAction(ActionType.Fertilizing, GetAssignedLarvaWorldPosition(), LegacyTickMultiplier);
+        actionProgress = 0;
+        movementSyncPending = true;
+        SyncMovementWithCurrentAction();
+        return true;
+    }
+
+    private void ArriveAtLarvaAndStartFertilization()
+    {
+        Vector3 larvaWorldPosition = GetAssignedLarvaWorldPosition();
+
+        if (beeAgent != null)
+            beeAgent.SnapToPositionAndIdle(larvaWorldPosition);
+        else
+            transform.position = larvaWorldPosition;
+
+        isGoingToLarvaToFertilize = false;
+        isFertilizingLarva = true;
+        larvaFertilizationTicksRemaining = LegacyTickMultiplier;
+        currentAction = new BeeAction(ActionType.Fertilizing, larvaWorldPosition, LegacyTickMultiplier);
+        actionProgress = 0;
+        movementSyncPending = false;
+
+        if (beeSpriteRenderer != null)
+            beeSpriteRenderer.color = fertilizingLarvaColor;
+
+        FertilizeAssignedLarva();
+    }
+
+    private void FertilizeAssignedLarva()
+    {
+        if (assignedLarva == null)
+            return;
+
+        assignedLarva.ReceiveSpeciesGenes(GetSpeciesGenes());
+        larvaFertilizationCooldownTicks = TicksPerDay;
+    }
+
+    private void FinishLarvaFertilization()
+    {
+        isFertilizingLarva = false;
+        larvaFertilizationTicksRemaining = 0;
+        assignedLarva = null;
+
+        if (beeSpriteRenderer != null)
+            beeSpriteRenderer.color = awakeColor;
+
+        currentAction = new BeeAction(ActionType.Wandering, Vector3.zero, LegacyTickMultiplier);
+        actionProgress = 0;
+        movementSyncPending = true;
+        SyncMovementWithCurrentAction();
+    }
+
+    private void CancelLarvaFertilizationFlow()
+    {
+        assignedLarva = null;
+        isGoingToLarvaToFertilize = false;
+        isFertilizingLarva = false;
+        larvaFertilizationTicksRemaining = 0;
+
+        if (beeSpriteRenderer != null)
+            beeSpriteRenderer.color = awakeColor;
+
+        EnsureFallbackWanderingAction();
+        actionProgress = 0;
+        movementSyncPending = true;
+    }
+
+    private Vector3 GetAssignedLarvaWorldPosition()
+    {
+        return assignedLarva != null ? assignedLarva.transform.position : transform.position;
+    }
+
+    private bool HasReachedAssignedLarva()
+    {
+        if (assignedLarva == null)
+            return false;
+
+        Vector2 currentPosition2D = new Vector2(transform.position.x, transform.position.y);
+        Vector2 larvaPosition2D = new Vector2(assignedLarva.transform.position.x, assignedLarva.transform.position.y);
+        return Vector2.Distance(currentPosition2D, larvaPosition2D) <= ActionDestinationTolerance;
+    }
+
     private void UpdateCurrentAction()
     {
         if (currentAction != null && !isSleeping && CanProgressCurrentAction())
@@ -555,9 +588,6 @@ public class Bee : MonoBehaviour
             }
             else
             {
-                // Se l'ape non ha alcuna azione assegnata, ricade automaticamente
-                // in un singolo tick di wandering, cosi il suo stato base resta
-                // coerente sia nel gameplay sia nella UI.
                 currentAction = new BeeAction(ActionType.Wandering, Vector3.zero, LegacyTickMultiplier);
             }
 
@@ -566,8 +596,6 @@ public class Bee : MonoBehaviour
         }
     }
 
-    // Se non esistono ne azione corrente ne azioni in coda, assegna subito
-    // un singolo tick di wandering come fallback logico e visivo.
     private void EnsureFallbackWanderingAction()
     {
         if (currentAction != null || pendingActions.Count > 0)
@@ -577,16 +605,11 @@ public class Bee : MonoBehaviour
         actionProgress = 0;
     }
 
-    // Allinea il comportamento pratico del BeeAgent con l'azione "burocratica" corrente.
-    // In questo modo il movimento reale non va piu per conto suo rispetto a currentAction.
     private void SyncMovementWithCurrentAction()
     {
         if (beeAgent == null || currentAction == null)
             return;
 
-        // Bee.Initialize puo partire prima che BeeAgent abbia finito Start().
-        // In quel caso non dobbiamo "consumare" il comando di wandering/destinazione,
-        // altrimenti l'ape resta ferma pur avendo un'azione valida.
         if (!beeAgent.IsReady)
         {
             movementSyncPending = true;
@@ -616,17 +639,11 @@ public class Bee : MonoBehaviour
         }
 
         if (shouldWander)
-        {
             beeAgent.StartWandering();
-        }
         else if (shouldMoveToTarget)
-        {
             beeAgent.SetDestination(destination);
-        }
         else
-        {
             beeAgent.SetIdle();
-        }
 
         hasAppliedMovementAction = true;
         lastAppliedMovementActionType = actionType;
@@ -635,9 +652,6 @@ public class Bee : MonoBehaviour
         movementSyncPending = false;
     }
 
-    // Restituisce true se l'ape puo avanzare il progresso dell'azione corrente in questo tick.
-    // Le azioni senza destinazione progrediscono automaticamente; quelle con destinazione
-    // richiedono che l'ape sia arrivata abbastanza vicino al target.
     private bool CanProgressCurrentAction()
     {
         if (currentAction == null)
@@ -649,7 +663,6 @@ public class Bee : MonoBehaviour
         return Vector3.Distance(transform.position, currentAction.GetDestination()) <= ActionDestinationTolerance;
     }
 
-    // Restituisce una descrizione leggibile dello stato attuale del sonno.
     private string GetSleepStatusText()
     {
         if (isSleeping)
@@ -659,7 +672,6 @@ public class Bee : MonoBehaviour
         return $"Mi addormentero tra {ticksUntilSleep} tick";
     }
 
-    // Aggiorna il pannello info dell'ape selezionata con testo e icone delle azioni.
     private void RefreshSelectedBeeInfoPanel()
     {
         if (!selected || BeeInfoPanelManager.Instance == null)
@@ -674,3 +686,4 @@ public class Bee : MonoBehaviour
         );
     }
 }
+
