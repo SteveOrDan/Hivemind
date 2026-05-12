@@ -77,17 +77,17 @@ public class Nurcery : MonoBehaviour
         return true;
     }
 
-    // Alla schiusa la nursery inoltra la richiesta al BeeManager,
-    // cosi il manager resta l'unico punto che istanzia e censisce le api vive.
+    // Alla schiusa la nursery inoltra la richiesta al Ministero della Natalita,
+    // che a sua volta la inoltra al BeeManager per creare e censire la nuova ape.
     public GameObject RequestBeeSpawnFromLarva(Vector3 worldPosition, BeeSpecies headSpecies, BeeSpecies bodySpecies, BeeSpecies stingerSpecies)
     {
-        if (BeeManager.Instance == null)
+        if (MinistryOfNatality.Instance == null)
         {
-            Debug.LogWarning("[Nurcery] BeeManager not found. Cannot spawn bee from larva.");
+            Debug.LogWarning("[Nurcery] MinistryOfNatality not found. Cannot forward bee spawn request.");
             return null;
         }
 
-        return BeeManager.Instance.SpawnBeeAt(worldPosition, headSpecies, bodySpecies, stingerSpecies);
+        return MinistryOfNatality.Instance.RequestBeeSpawnFromNurcery(this, worldPosition, headSpecies, bodySpecies, stingerSpecies);
     }
 
     private void CleanupNullLarvaeReferences()

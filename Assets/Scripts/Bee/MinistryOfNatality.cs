@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Gestisce centralmente nursery, larve e nascita di nuove api.
+// Gestisce centralmente nursery, larve e la richiesta di nascita di nuove api.
+// Il flusso corretto e: Larva -> Nurcery -> MinistryOfNatality -> BeeManager.
 public class MinistryOfNatality : MonoBehaviour
 {
     private static readonly Vector3 FirstNurcerySpawnPosition = new Vector3(-2f, -1.7f, 0f);
@@ -90,5 +91,18 @@ public class MinistryOfNatality : MonoBehaviour
 
         int randomIndex = Random.Range(0, allLarvae.Count);
         return allLarvae[randomIndex];
+    }
+
+    // Riceve la richiesta di una nursery e la inoltra al BeeManager,
+    // che rimane il punto unico di spawning e censimento delle api vive.
+    public GameObject RequestBeeSpawnFromNurcery(Nurcery sourceNurcery, Vector3 worldPosition, BeeSpecies headSpecies, BeeSpecies bodySpecies, BeeSpecies stingerSpecies)
+    {
+        if (BeeManager.Instance == null)
+        {
+            Debug.LogWarning("[MinistryOfNatality] BeeManager not found. Cannot spawn bee from larva.");
+            return null;
+        }
+
+        return BeeManager.Instance.SpawnBeeAt(worldPosition, headSpecies, bodySpecies, stingerSpecies);
     }
 }

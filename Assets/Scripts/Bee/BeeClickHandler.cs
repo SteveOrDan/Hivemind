@@ -85,3 +85,4 @@ public class BeeClickHandler : MonoBehaviour
             BeeInfoPanelManager.Instance.ShowBeeInfo(currentSelectedBee);
     }
 }
+
