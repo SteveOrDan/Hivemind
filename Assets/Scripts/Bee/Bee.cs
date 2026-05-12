@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections.Generic;
 using Bees;
 
@@ -339,6 +339,10 @@ public class Bee : MonoBehaviour
         if (isFertilizingLarva)
         {
             larvaFertilizationTicksRemaining--;
+
+            if (currentAction != null)
+                actionProgress = Mathf.Clamp(currentAction.GetDuration() - larvaFertilizationTicksRemaining, 0, currentAction.GetDuration());
+
             if (larvaFertilizationTicksRemaining <= 0)
                 FinishLarvaFertilization();
 
@@ -390,6 +394,8 @@ public class Bee : MonoBehaviour
             Debug.Log("Ho iniziato a dormire");
             return;
         }
+
+        TryQueueLarvaFertilizationAction();
 
         UpdateCurrentAction();
         SyncMovementWithCurrentAction();
@@ -468,12 +474,31 @@ public class Bee : MonoBehaviour
             beeSpriteRenderer.color = sleeping ? sleepingColor : awakeColor;
     }
 
-    // Se l'ape e libera e il cooldown e scaduto, chiede al ministero una larva casuale da fecondare.
-    // Metodo pubblico richiamabile quando vorremo decidere esplicitamente
-    // in quale momento un'ape deve iniziare la fecondazione di una larva.
+    // Prova a mettere in coda la fertilizzazione di una larva usando una probabilita
+    // che cresce con la dolcezza dell'ape. Non interrompe l'azione corrente.
+    private void TryQueueLarvaFertilizationAction()
+    {
+        if (larvaFertilizationCooldownTicks > 0 || isGoingToLarvaToFertilize || isFertilizingLarva || isSleeping)
+            return;
+
+        if (HasQueuedOrActiveFertilizationAction())
+            return;
+
+        float triggerChance = GetLarvaFertilizationTriggerChance();
+        if (UnityEngine.Random.value > triggerChance)
+            return;
+
+        TryStartLarvaFertilizationFlow();
+    }
+
+    // Chiede al ministero una larva e aggiunge la fertilizzazione in coda.
+    // L'ape iniziera davvero a raggiungere la larva solo quando questa azione entrera in currentAction.
     public bool TryStartLarvaFertilizationFlow()
     {
         if (larvaFertilizationCooldownTicks > 0 || isGoingToLarvaToFertilize || isFertilizingLarva || isSleeping)
+            return false;
+
+        if (HasQueuedOrActiveFertilizationAction())
             return false;
 
         if (MinistryOfNatality.Instance == null)
@@ -484,11 +509,11 @@ public class Bee : MonoBehaviour
             return false;
 
         assignedLarva = larvaToFertilize;
-        isGoingToLarvaToFertilize = true;
-        currentAction = new BeeAction(ActionType.Fertilizing, GetAssignedLarvaWorldPosition(), LegacyTickMultiplier);
-        actionProgress = 0;
-        movementSyncPending = true;
-        SyncMovementWithCurrentAction();
+        pendingActions.Add(new BeeAction(ActionType.Fertilizing, larvaToFertilize.transform.position, TicksPerGameHour));
+
+        if (selected)
+            RefreshSelectedBeeInfoPanel();
+
         return true;
     }
 
@@ -503,8 +528,8 @@ public class Bee : MonoBehaviour
 
         isGoingToLarvaToFertilize = false;
         isFertilizingLarva = true;
-        larvaFertilizationTicksRemaining = LegacyTickMultiplier;
-        currentAction = new BeeAction(ActionType.Fertilizing, larvaWorldPosition, LegacyTickMultiplier);
+        larvaFertilizationTicksRemaining = TicksPerGameHour;
+        currentAction = new BeeAction(ActionType.Fertilizing, larvaWorldPosition, TicksPerGameHour);
         actionProgress = 0;
         movementSyncPending = false;
 
@@ -536,6 +561,9 @@ public class Bee : MonoBehaviour
         actionProgress = 0;
         movementSyncPending = true;
         SyncMovementWithCurrentAction();
+
+        if (selected)
+            RefreshSelectedBeeInfoPanel();
     }
 
     private void CancelLarvaFertilizationFlow()
@@ -555,7 +583,11 @@ public class Bee : MonoBehaviour
 
     private Vector3 GetAssignedLarvaWorldPosition()
     {
-        return assignedLarva != null ? assignedLarva.transform.position : transform.position;
+        if (assignedLarva == null)
+            return transform.position;
+
+        Vector3 larvaPosition = assignedLarva.transform.position;
+        return new Vector3(larvaPosition.x, larvaPosition.y, transform.position.z);
     }
 
     private bool HasReachedAssignedLarva()
@@ -570,7 +602,7 @@ public class Bee : MonoBehaviour
 
     private void UpdateCurrentAction()
     {
-        if (currentAction != null && !isSleeping && CanProgressCurrentAction())
+        if (currentAction != null && !isSleeping && !isGoingToLarvaToFertilize && !isFertilizingLarva && CanProgressCurrentAction())
             actionProgress++;
 
         if (currentAction != null && actionProgress >= currentAction.GetDuration())
@@ -585,6 +617,12 @@ public class Bee : MonoBehaviour
             {
                 currentAction = pendingActions[0];
                 pendingActions.RemoveAt(0);
+
+                if (currentAction.GetActionType() == ActionType.Fertilizing && assignedLarva != null)
+                {
+                    isGoingToLarvaToFertilize = true;
+                    currentAction = new BeeAction(ActionType.Fertilizing, GetAssignedLarvaWorldPosition(), TicksPerGameHour);
+                }
             }
             else
             {
@@ -596,6 +634,30 @@ public class Bee : MonoBehaviour
         }
     }
 
+    private bool HasQueuedOrActiveFertilizationAction()
+    {
+        if (assignedLarva != null || isGoingToLarvaToFertilize || isFertilizingLarva)
+            return true;
+
+        if (currentAction != null && currentAction.GetActionType() == ActionType.Fertilizing)
+            return true;
+
+        for (int i = 0; i < pendingActions.Count; i++)
+        {
+            if (pendingActions[i].GetActionType() == ActionType.Fertilizing)
+                return true;
+        }
+
+        return false;
+    }
+
+    // Con sweetness minima la probabilita per tick resta bassa, mentre con api piu dolci
+    // sale abbastanza da far partire la fertilizzazione con maggiore frequenza.
+    private float GetLarvaFertilizationTriggerChance()
+    {
+        float normalizedSweetness = Mathf.InverseLerp(2f, 7f, sweetness);
+        return Mathf.Lerp(0.0025f, 0.025f, normalizedSweetness);
+    }
     private void EnsureFallbackWanderingAction()
     {
         if (currentAction != null || pendingActions.Count > 0)
@@ -686,4 +748,7 @@ public class Bee : MonoBehaviour
         );
     }
 }
+
+
+
 

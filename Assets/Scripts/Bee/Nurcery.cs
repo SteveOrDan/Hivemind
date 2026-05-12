@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class Nurcery : MonoBehaviour
@@ -27,7 +27,6 @@ public class Nurcery : MonoBehaviour
         return larvae.Count < MaxLarvaeCapacity;
     }
 
-    // Restituisce una copia delle larve attualmente presenti nella nursery.
     public List<Larva> GetCurrentLarvae()
     {
         CleanupNullLarvaeReferences();
@@ -69,12 +68,26 @@ public class Nurcery : MonoBehaviour
             larvaComponent = larvaObject.AddComponent<Larva>();
         }
 
-        EnsureLarvaClickSupport(larvaObject, larvaComponent);
+        larvaComponent.SetNurceryOwner(this);
+        EnsureLarvaClickSupport(larvaObject);
         EnsureLarvaRendersAboveNurcery(larvaObject);
         larvae.Add(larvaComponent);
 
         Debug.Log($"[Nurcery] {name} (ID: {id}) created a new larva. Current count: {larvae.Count}/{MaxLarvaeCapacity}");
         return true;
+    }
+
+    // Alla schiusa la nursery inoltra la richiesta al BeeManager,
+    // cosi il manager resta l'unico punto che istanzia e censisce le api vive.
+    public GameObject RequestBeeSpawnFromLarva(Vector3 worldPosition, BeeSpecies headSpecies, BeeSpecies bodySpecies, BeeSpecies stingerSpecies)
+    {
+        if (BeeManager.Instance == null)
+        {
+            Debug.LogWarning("[Nurcery] BeeManager not found. Cannot spawn bee from larva.");
+            return null;
+        }
+
+        return BeeManager.Instance.SpawnBeeAt(worldPosition, headSpecies, bodySpecies, stingerSpecies);
     }
 
     private void CleanupNullLarvaeReferences()
@@ -97,11 +110,10 @@ public class Nurcery : MonoBehaviour
         }
     }
 
-    private void EnsureLarvaClickSupport(GameObject larvaObject, Larva larvaComponent)
+    private void EnsureLarvaClickSupport(GameObject larvaObject)
     {
-        LarvaClickHandler clickHandler = larvaObject.GetComponent<LarvaClickHandler>();
-        if (clickHandler == null)
-            clickHandler = larvaObject.AddComponent<LarvaClickHandler>();
+        if (larvaObject.GetComponent<LarvaClickHandler>() == null)
+            larvaObject.AddComponent<LarvaClickHandler>();
 
         if (larvaObject.GetComponent<Collider2D>() == null)
             larvaObject.AddComponent<CircleCollider2D>();

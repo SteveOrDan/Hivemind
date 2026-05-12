@@ -1,4 +1,4 @@
-﻿%YAML 1.1
+%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!29 &1
 OcclusionCullingSettings:
@@ -740,7 +740,6 @@ GameObject:
   - component: {fileID: 148167689}
   - component: {fileID: 148167688}
   - component: {fileID: 148167691}
-  - component: {fileID: 148167692}
   - component: {fileID: 148167693}
   m_Layer: 0
   m_Name: GameManager
@@ -833,6 +832,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResourcesManager
   ShowTopMostFoldoutHeaderGroup: 1
+  honey: 1000
+  resin: 1000
+  water: 1000
+  glue: 1000
+  pollen: 1000
+  nectar: 1000
+  food: 1000
   honeyText: {fileID: 1980833806}
   resinText: {fileID: 110443281}
   waterText: {fileID: 1034651656}
@@ -879,18 +885,6 @@ MonoBehaviour:
   currentActionProgressColor: {r: 0, g: 1, b: 0, a: 1}
   currentActionProgressThickness: 6
   currentActionTrackColor: {r: 0.18, g: 0.18, b: 0.18, a: 0.95}
---- !u!114 &148167692
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 148167685}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c1778d178bd8a3140b854a6b80b4ebbe, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BeeManager
 --- !u!114 &148167693
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1471,8 +1465,7 @@ MonoBehaviour:
   invalidTilemap: {fileID: 1342404551}
   furniturePrefab: {fileID: 5026069760983157809, guid: c920e7c651bbcfe48ad4bb75f32a2523, type: 3}
   furnitureParent: {fileID: 1791248616}
-  spritePreviewGo: {fileID: 1449069743}
-  spritePreviewSr: {fileID: 1449069745}
+  furniturePreview: {fileID: 0}
   validColor: {r: 0, g: 1, b: 0, a: 0.5}
   invalidColor: {r: 1, g: 0, b: 0, a: 0.5}
   selectedFurniture: {fileID: 0}
@@ -3396,6 +3389,153 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 690269196}
   m_CullTransparentMesh: 1
+--- !u!1 &694531905
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 694531906}
+  - component: {fileID: 694531910}
+  - component: {fileID: 694531909}
+  - component: {fileID: 694531908}
+  - component: {fileID: 694531907}
+  m_Layer: 5
+  m_Name: Time Pause
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &694531906
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 694531905}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 715971949}
+  m_Father: {fileID: 3194856040001491377}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: -200, y: 450}
+  m_SizeDelta: {x: 160, y: 30}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &694531907
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 694531905}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa3ea9c01a04ba247b478c55eec2a577, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Input.TimeSpeedButton
+  timeScaleValue: 1
+--- !u!114 &694531908
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 694531905}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+  m_Navigation:
+    m_Mode: 3
+    m_WrapAround: 0
+    m_SelectOnUp: {fileID: 0}
+    m_SelectOnDown: {fileID: 0}
+    m_SelectOnLeft: {fileID: 0}
+    m_SelectOnRight: {fileID: 0}
+  m_Transition: 1
+  m_Colors:
+    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_ColorMultiplier: 1
+    m_FadeDuration: 0.1
+  m_SpriteState:
+    m_HighlightedSprite: {fileID: 0}
+    m_PressedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 0}
+    m_DisabledSprite: {fileID: 0}
+  m_AnimationTriggers:
+    m_NormalTrigger: Normal
+    m_HighlightedTrigger: Highlighted
+    m_PressedTrigger: Pressed
+    m_SelectedTrigger: Selected
+    m_DisabledTrigger: Disabled
+  m_Interactable: 1
+  m_TargetGraphic: {fileID: 694531909}
+  m_OnClick:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 694531907}
+        m_TargetAssemblyTypeName: TimeSpeedButton, Assembly-CSharp
+        m_MethodName: ApplyTimeScale
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+--- !u!114 &694531909
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 694531905}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  m_Type: 1
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &694531910
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 694531905}
+  m_CullTransparentMesh: 1
 --- !u!1 &705344825
 GameObject:
   m_ObjectHideFlags: 0
@@ -3473,7 +3613,6 @@ MonoBehaviour:
   currentTargetId: 0
   grid: {fileID: 9022583106333178321}
   hexRuleTile: {fileID: 11400000, guid: c73438cacd1005042a94ab756672bca9, type: 2}
-  lockedTilemaps: []
 --- !u!1 &710465697
 GameObject:
   m_ObjectHideFlags: 0
@@ -3505,6 +3644,143 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &715971948
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 715971949}
+  - component: {fileID: 715971951}
+  - component: {fileID: 715971950}
+  m_Layer: 5
+  m_Name: Text (TMP)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &715971949
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 715971948}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 694531906}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &715971950
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 715971948}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_text: 1x
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontSharedMaterials: []
+  m_fontMaterial: {fileID: 0}
+  m_fontMaterials: []
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4281479730
+  m_fontColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
+  m_enableVertexGradient: 0
+  m_colorMode: 3
+  m_fontColorGradient:
+    topLeft: {r: 1, g: 1, b: 1, a: 1}
+    topRight: {r: 1, g: 1, b: 1, a: 1}
+    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
+    bottomRight: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColorGradientPreset: {fileID: 0}
+  m_spriteAsset: {fileID: 0}
+  m_tintAllSprites: 0
+  m_StyleSheet: {fileID: 0}
+  m_TextStyleHashCode: -1183493901
+  m_overrideHtmlColors: 0
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 24
+  m_fontSizeBase: 24
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 18
+  m_fontSizeMax: 72
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterSpacing: 0
+  m_characterHorizontalScale: 1
+  m_wordSpacing: 0
+  m_lineSpacing: 0
+  m_lineSpacingMax: 0
+  m_paragraphSpacing: 0
+  m_charWidthMaxAdj: 0
+  m_TextWrappingMode: 1
+  m_wordWrappingRatios: 0.4
+  m_overflowMode: 0
+  m_linkedTextComponent: {fileID: 0}
+  parentLinkedComponent: {fileID: 0}
+  m_enableKerning: 0
+  m_ActiveFontFeatures: 6e72656b
+  m_enableExtraPadding: 0
+  checkPaddingRequired: 0
+  m_isRichText: 1
+  m_EmojiFallbackSupport: 1
+  m_parseCtrlCharacters: 1
+  m_isOrthographic: 1
+  m_isCullingEnabled: 0
+  m_horizontalMapping: 0
+  m_verticalMapping: 0
+  m_uvLineOffset: 0
+  m_geometrySortingOrder: 0
+  m_IsTextObjectScaleStatic: 0
+  m_VertexBufferAutoSizeReduction: 0
+  m_useMaxVisibleDescender: 1
+  m_pageToDisplay: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isUsingLegacyAnimationComponent: 0
+  m_isVolumetricText: 0
+  m_hasFontAssetChanged: 0
+  m_baseMaterial: {fileID: 0}
+  m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!222 &715971951
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 715971948}
+  m_CullTransparentMesh: 1
 --- !u!1 &735147661
 GameObject:
   m_ObjectHideFlags: 0
@@ -4512,14 +4788,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4b221ebef30d4899b14ffb1cc195eac6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EditSystem.SimpleEditModeUIController
-  commonPanel: {fileID: 5568023365180463692}
-  cellPanel: {fileID: 2503434703141216286}
-  furniturePanel: {fileID: 1665955734150250864}
-  workbenchPanel: {fileID: 8792766641970948697}
+  hammerButton: {fileID: 0}
+  hammerRect: {fileID: 0}
+  hammerClosedHeight: 160
+  hammerOpenHeight: 640
+  cellModeButtonVisual: {fileID: 0}
+  furnitureModeButtonVisual: {fileID: 0}
+  workbenchModeButtonVisual: {fileID: 0}
+  subButtonsMask: {fileID: 0}
+  subButtonsFullHeight: 225
   cellEditModeButton: {fileID: 1323129560797301408}
   furnitureEditModeButton: {fileID: 5308461510742732873}
   workbenchEditModeButton: {fileID: 1449477932780896399}
-  exitEditModeButton: {fileID: 1815231949521754197}
+  furnitureSidePanel: {fileID: 0}
+  workbenchSidePanel: {fileID: 0}
+  sidePanelOffscreenX: -250
+  subButtonsDuration: 0.25
+  sidePanelDuration: 0.2
 --- !u!4 &1141701378
 Transform:
   m_ObjectHideFlags: 0
@@ -4982,7 +5267,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 92b36b6ec2bd441eb728f8d321757c7f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EditSystem.FurnitureEditMode.FurnitureEditModeUIController
-  furniturePrefab: {fileID: 216049123806415530, guid: a62b071fb6342e54781e2fcf45c0577b, type: 3}
+  furnitureSlotPrefab: {fileID: 0}
   furniturePanelParent: {fileID: 1431193131233699418}
 --- !u!4 &1317015062
 Transform:
@@ -5567,7 +5852,7 @@ GameObject:
   - component: {fileID: 1410515103}
   - component: {fileID: 1410515102}
   m_Layer: 0
-  m_Name: BeeSpawner
+  m_Name: BeeManager
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5582,9 +5867,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1410515101}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cc2cd20fb958f644782794e738278909, type: 3}
+  m_Script: {fileID: 11500000, guid: c1778d178bd8a3140b854a6b80b4ebbe, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Bees.BeePlaceholderSpawner
+  m_EditorClassIdentifier: Assembly-CSharp::BeeManager
   beePrefab: {fileID: 6882988680988891216, guid: 2d3ae6b325cef7f448e0ae077c56ff1a, type: 3}
   queenBeePrefab: {fileID: 6882988680988891216, guid: 48b5ddde1ee083a48b97c92aa949db20, type: 3}
   hiveNavMesh: {fileID: 2001964046}
@@ -5595,6 +5880,7 @@ MonoBehaviour:
   defaultHeadSpecies: 0
   defaultBodySpecies: 0
   defaultStingerSpecies: 0
+  debugSpawnFourNonHoneyBees: 1
   verbose: 0
 --- !u!4 &1410515103
 Transform:
@@ -6561,7 +6847,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 348731134c634d66a72666c687c3eb2b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EditSystem.WorkbenchEditMode.WorkbenchesEditModUIController
-  workbenchPrefab: {fileID: 3316460980086732092, guid: d5d8783f9491a7543b962e6bd3d22a41, type: 3}
+  workbenchSlotPrefab: {fileID: 0}
   workbenchPanelParent: {fileID: 2026644983}
 --- !u!4 &1769322145
 Transform:
@@ -6634,6 +6920,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EditSystem.WorkbenchEditMode.WorkbenchEditModeManager
   ShowTopMostFoldoutHeaderGroup: 1
+  subGrid: {fileID: 0}
+  roomGrid: {fileID: 0}
+  previewTile: {fileID: 0}
+  validTilemap: {fileID: 0}
+  invalidTilemap: {fileID: 0}
+  workbenchPrefab: {fileID: 0}
+  workbenchParent: {fileID: 0}
+  workbenchPreview: {fileID: 0}
+  validColor: {r: 0, g: 1, b: 0, a: 0.5}
+  invalidColor: {r: 1, g: 0, b: 0, a: 0.5}
   selectedWorkbench: {fileID: 0}
 --- !u!4 &1788321150
 Transform:
@@ -7142,6 +7438,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResourcesManager
   ShowTopMostFoldoutHeaderGroup: 1
+  honey: 1000
+  resin: 1000
+  water: 1000
+  glue: 1000
+  pollen: 1000
+  nectar: 1000
+  food: 1000
+  honeyText: {fileID: 0}
+  resinText: {fileID: 0}
+  waterText: {fileID: 0}
+  glueText: {fileID: 0}
+  pollenText: {fileID: 0}
+  nectarText: {fileID: 0}
+  foodText: {fileID: 0}
 --- !u!114 &1920499034
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10243,6 +10553,7 @@ RectTransform:
   - {fileID: 1262453930827078145}
   - {fileID: 9084125261582994365}
   - {fileID: 641762207}
+  - {fileID: 694531906}
   - {fileID: 1703171060}
   - {fileID: 1981937266}
   - {fileID: 1132182930}
@@ -11435,6 +11746,11 @@ MonoBehaviour:
   gridParent: {fileID: 8956789209164745716}
   playerHivePrefab: {fileID: 5035597748322723732, guid: 1b5a53fd82164af46b48ba3e5eaea0bc, type: 3}
   tilemapPrefab: {fileID: 4059389058184475916, guid: 89ec3e8bb4b7a8d4fa38a08dc31078a2, type: 3}
+  subGrid: {fileID: 0}
+  furniturePrefab: {fileID: 0}
+  furnitureParent: {fileID: 0}
+  workbenchesPrefab: {fileID: 0}
+  workbenchesParent: {fileID: 0}
   onHivesLoaded:
     m_PersistentCalls:
       m_Calls: []
@@ -13379,8 +13695,9 @@ MonoBehaviour:
   requesterNameLabel: {fileID: 4612308225138966302}
   acceptButton: {fileID: 3255966262091940097}
   rejectButton: {fileID: 7024595051085585069}
-  requestButton: {fileID: 6660056775555732178}
+  sendRequestButton: {fileID: 6660056775555732178}
   roomCodeInput: {fileID: 1552347931379741901}
+  tabsController: {fileID: 0}
 --- !u!224 &6873744115444209814
 RectTransform:
   m_ObjectHideFlags: 0

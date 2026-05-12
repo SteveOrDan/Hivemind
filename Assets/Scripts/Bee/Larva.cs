@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using UnityEngine;
@@ -14,6 +14,7 @@ public class Larva : MonoBehaviour
     private readonly List<BeeSpecies> dna = new List<BeeSpecies>(4);
     private int ticksUntilHatch = TicksToMature;
     private bool selected;
+    private Nurcery ownerNurcery;
 
     public IReadOnlyList<BeeSpecies> Dna => dna;
     public int TicksUntilHatch => ticksUntilHatch;
@@ -26,7 +27,6 @@ public class Larva : MonoBehaviour
 
     private void Awake()
     {
-        // La regina e sempre HoneyBee, quindi ogni larva nasce gia con il suo primo gene.
         if (dna.Count == 0)
             dna.Add(BeeSpecies.HoneyBee);
     }
@@ -38,6 +38,11 @@ public class Larva : MonoBehaviour
 
         if (selected)
             LarvaClickHandler.ClearSelection();
+    }
+
+    public void SetNurceryOwner(Nurcery nurcery)
+    {
+        ownerNurcery = nurcery;
     }
 
     public void ReceiveSpeciesGenes(IEnumerable<BeeSpecies> speciesGenes)
@@ -116,23 +121,20 @@ public class Larva : MonoBehaviour
             RefreshSelectedLarvaInfoPanel();
     }
 
-    // Quando il timer della larva arriva a zero, scegliamo il DNA finale della nuova ape
-    // usando la distribuzione percentuale del DNA accumulato e chiediamo al ministero
-    // di spawnare la nuova ape nella stessa posizione della larva.
     private void Hatch()
     {
         BeeSpecies headSpecies = RollSpeciesFromDnaDistribution();
         BeeSpecies bodySpecies = RollSpeciesFromDnaDistribution();
         BeeSpecies stingerSpecies = RollSpeciesFromDnaDistribution();
 
-        if (MinistryOfNatality.Instance != null)
-            MinistryOfNatality.Instance.SpawnBeeFromLarva(transform.position, headSpecies, bodySpecies, stingerSpecies);
+        if (ownerNurcery != null)
+            ownerNurcery.RequestBeeSpawnFromLarva(transform.position, headSpecies, bodySpecies, stingerSpecies);
+        else if (BeeManager.Instance != null)
+            BeeManager.Instance.SpawnBeeAt(transform.position, headSpecies, bodySpecies, stingerSpecies);
 
         Destroy(gameObject);
     }
 
-    // Estrae una specie dal DNA usando la sua percentuale sul totale.
-    // Campionare un indice casuale della lista completa equivale a rispettare quelle probabilita.
     private BeeSpecies RollSpeciesFromDnaDistribution()
     {
         if (dna.Count == 0)

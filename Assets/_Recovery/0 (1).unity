@@ -5448,9 +5448,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1410515101}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cc2cd20fb958f644782794e738278909, type: 3}
+  m_Script: {fileID: 11500000, guid: c1778d178bd8a3140b854a6b80b4ebbe, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Bees.BeePlaceholderSpawner
+  m_EditorClassIdentifier: Assembly-CSharp::BeeManager
   beePrefab: {fileID: 6882988680988891216, guid: 2d3ae6b325cef7f448e0ae077c56ff1a, type: 3}
   hiveNavMesh: {fileID: 2001964046}
   speciesRegistry: {fileID: 11400000, guid: 6417984d6d274db9af30a48727342d79, type: 2}
@@ -15250,3 +15250,4 @@ SceneRoots:
   - {fileID: 405975625}
   - {fileID: 148167687}
   - {fileID: 1920499036}
+

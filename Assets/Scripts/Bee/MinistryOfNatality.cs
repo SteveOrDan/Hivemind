@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 // Gestisce centralmente nursery, larve e nascita di nuove api.
@@ -10,9 +10,6 @@ public class MinistryOfNatality : MonoBehaviour
     public static MinistryOfNatality Instance { get; private set; }
 
     [SerializeField] private GameObject nurceryPrefab;
-
-    // Spawner usato per creare nuove api quando una larva completa la schiusa.
-    [SerializeField] private Bees.BeePlaceholderSpawner beePlaceholderSpawner;
 
     private readonly List<Nurcery> nurceries = new List<Nurcery>();
     private int nextNurceryId = 1;
@@ -26,9 +23,6 @@ public class MinistryOfNatality : MonoBehaviour
 
     private void Start()
     {
-        if (beePlaceholderSpawner == null)
-            beePlaceholderSpawner = FindAnyObjectByType<Bees.BeePlaceholderSpawner>();
-
         InitializeNurceries();
     }
 
@@ -73,7 +67,6 @@ public class MinistryOfNatality : MonoBehaviour
         return null;
     }
 
-    // Raccoglie tutte le larve attualmente presenti in tutte le nursery valide.
     public List<Larva> GetAllCurrentLarvae()
     {
         List<Larva> allLarvae = new List<Larva>();
@@ -89,7 +82,6 @@ public class MinistryOfNatality : MonoBehaviour
         return allLarvae;
     }
 
-    // Restituisce una larva casuale tra tutte quelle attualmente deposte nelle nursery.
     public Larva GetRandomLarvaToFertilize()
     {
         List<Larva> allLarvae = GetAllCurrentLarvae();
@@ -98,21 +90,5 @@ public class MinistryOfNatality : MonoBehaviour
 
         int randomIndex = Random.Range(0, allLarvae.Count);
         return allLarvae[randomIndex];
-    }
-
-    // Quando una larva completa la schiusa, il ministero crea una nuova ape
-    // nella stessa posizione con le tre specie scelte dal DNA della larva.
-    public GameObject SpawnBeeFromLarva(Vector3 worldPosition, BeeSpecies headSpecies, BeeSpecies bodySpecies, BeeSpecies stingerSpecies)
-    {
-        if (beePlaceholderSpawner == null)
-            beePlaceholderSpawner = FindAnyObjectByType<Bees.BeePlaceholderSpawner>();
-
-        if (beePlaceholderSpawner == null)
-        {
-            Debug.LogWarning("[MinistryOfNatality] BeePlaceholderSpawner not found. Cannot spawn bee from larva.");
-            return null;
-        }
-
-        return beePlaceholderSpawner.SpawnBeeAt(worldPosition, headSpecies, bodySpecies, stingerSpecies);
     }
 }

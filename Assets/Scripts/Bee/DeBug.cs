@@ -6,11 +6,15 @@ public class DeBug : MonoBehaviour
 
     private void Start()
     {
+        
         Bee bee1 = Instantiate(beePrefab, Vector3.zero, Quaternion.identity);
-        bee1.Initialize(BeeSpecies.HoneyBee, BeeSpecies.KillerBee, BeeSpecies.JapaneseBee);
-        //Bee bee2 = Instantiate(beePrefab, BeeSpecies.Leafcutter, BeeSpecies.VultureBee);
-        //Bee bee3 = Instantiate(beePrefab, BeeSpecies.CuckooBee, BeeSpecies.KillerBee);
-
+        Bee bee2 = Instantiate(beePrefab, Vector3.zero, Quaternion.identity);
+        Bee bee3 = Instantiate(beePrefab, Vector3.zero, Quaternion.identity);
+        Bee bee4 = Instantiate(beePrefab, Vector3.zero, Quaternion.identity);
+        bee1.Initialize(BeeSpecies.KillerBee, BeeSpecies.KillerBee, BeeSpecies.KillerBee);
+        bee2.Initialize(BeeSpecies.DiggerBee, BeeSpecies.DiggerBee, BeeSpecies.DiggerBee);
+        bee3.Initialize(BeeSpecies.CuckooBee, BeeSpecies.CuckooBee, BeeSpecies.CuckooBee);
+        bee4.Initialize(BeeSpecies.BumbleBee, BeeSpecies.BumbleBee, BeeSpecies.BumbleBee);
     }
 
 }
