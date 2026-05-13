@@ -4,6 +4,7 @@ using UnityEngine;
 public enum ActionType
 {
     Wandering,
+    Sleeping,
     WorkingAtBench,
     OnExpedition,
     Fertilizing

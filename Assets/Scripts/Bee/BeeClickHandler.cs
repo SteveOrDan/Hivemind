@@ -10,6 +10,7 @@ public class BeeClickHandler : MonoBehaviour
     private static Bee currentSelectedBee;
 
     public static Bee CurrentSelectedBee => currentSelectedBee;
+    public static GameObject CurrentOpenMenu => currentOpenMenu;
 
     // Riferimento opzionale alla Bee associata; se nullo viene cercata sullo stesso oggetto o nei parent.
     [SerializeField] private Bee bee;
@@ -43,6 +44,14 @@ public class BeeClickHandler : MonoBehaviour
         actionMenuInstance.transform.localPosition = Vector3.zero;
         actionMenuInstance.transform.localRotation = Quaternion.identity;
         actionMenuInstance.transform.localScale = Vector3.one * 3f;
+
+        Animator actionMenuAnimator = actionMenuInstance.GetComponent<Animator>();
+        if (actionMenuAnimator != null)
+        {
+            actionMenuAnimator.updateMode = AnimatorUpdateMode.UnscaledTime;
+            actionMenuAnimator.Update(0f);
+        }
+
         currentOpenMenu = actionMenuInstance;
     }
 

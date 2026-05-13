@@ -8156,13 +8156,6 @@ MonoBehaviour:
   pollen: 1000
   nectar: 1000
   food: 1000
-  honeyText: {fileID: 0}
-  resinText: {fileID: 0}
-  waterText: {fileID: 0}
-  glueText: {fileID: 0}
-  pollenText: {fileID: 0}
-  nectarText: {fileID: 0}
-  foodText: {fileID: 0}
 --- !u!1 &1729464331
 GameObject:
   m_ObjectHideFlags: 0

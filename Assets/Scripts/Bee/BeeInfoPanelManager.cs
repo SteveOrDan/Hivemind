@@ -43,6 +43,7 @@ public class BeeInfoPanelManager : MonoBehaviour
 
     // Prefab visivi da usare per ciascun tipo di azione.
     [SerializeField] private GameObject wanderingActionPrefab;
+    [SerializeField] private GameObject sleepingActionPrefab;
     [SerializeField] private GameObject workingAtBenchActionPrefab;
     [SerializeField] private GameObject onExpeditionActionPrefab;
     [SerializeField] private GameObject fertilizingActionPrefab;
@@ -252,6 +253,9 @@ public class BeeInfoPanelManager : MonoBehaviour
         {
             case ActionType.Wandering:
                 return wanderingActionPrefab;
+
+            case ActionType.Sleeping:
+                return sleepingActionPrefab;
 
             case ActionType.WorkingAtBench:
                 return workingAtBenchActionPrefab;

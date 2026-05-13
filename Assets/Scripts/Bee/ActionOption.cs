@@ -8,12 +8,14 @@ public class ActionOption : MonoBehaviour
 
     public void BeeActionClick()
     {
-        // Debug.Log($"Bottone #{buttonIndex} cliccato !!!");
+        Debug.Log($"[Azione Ape] Opzione #{buttonIndex} cliccata.");
 
         // Il bottone in alto a sinistra apre la selezione di una workbench:
         // l'ape selezionata aspetta il click successivo sulla workbench desiderata.
         if (buttonIndex == 1)
         {
+            Debug.Log("MI HAI CLICCATO !!!!");
+
             Bee selectedBee = BeeClickHandler.CurrentSelectedBee;
             if (selectedBee == null)
             {
@@ -21,8 +23,7 @@ public class ActionOption : MonoBehaviour
                 return;
             }
 
-            if (InputManager.Instance != null)
-                InputManager.Instance.BeginWorkbenchSelection(selectedBee);
+            InputManager.Instance.BeginWorkbenchSelection(selectedBee);
         }
     }
 }

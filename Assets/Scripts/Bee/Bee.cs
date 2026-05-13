@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 using Bees;
+using EditSystem.WorkbenchEditMode;
 
 // Gestisce stats, bisogni, ciclo di vita e azioni di una singola ape.
 public class Bee : MonoBehaviour
@@ -14,7 +15,9 @@ public class Bee : MonoBehaviour
     [SerializeField] private BeeSpeciesRegistryScrObj speciesRegistry;
     [SerializeField] private SpriteRenderer beeSpriteRenderer;
     [SerializeField] private Color sleepingColor = Color.black;
-    [SerializeField] private Color fertilizingLarvaColor = new Color(0.6f, 0.2f, 0.85f, 1f);
+    [SerializeField] private Color fertilizingLarvaColor = new Color(1f, 0.5f, 0.05f, 1f);
+    [SerializeField] private Color fertilizingLarvaGlowColor = new Color(1f, 0.75f, 0.2f, 1f);
+    [SerializeField] private Color workingAtBenchColor = new Color(0.3f, 0.85f, 0.35f, 1f);
 
     private float lifeSpan;
     private float hunger;
@@ -57,11 +60,12 @@ public class Bee : MonoBehaviour
     // Riferimento alla larva che questa ape sta raggiungendo/fecondando.
     private Larva assignedLarva;
 
-    // Workbench sandbox riservata per la prossima/attuale azione di lavoro dell'ape.
-    private BeeWorkbench assignedBeeWorkbench;
+    // Workbench reale riservata per la prossima/attuale azione di lavoro dell'ape.
+    private Workbench assignedBeeWorkbench;
 
     // True mentre l'ape sta lavorando ferma sulla workbench assegnata.
     private bool isWorkingAtBench;
+    private bool hasLoggedWorkbenchArrival;
 
     // True mentre l'ape sta fisicamente andando verso la larva scelta dal ministero.
     private bool isGoingToLarvaToFertilize;
@@ -272,28 +276,58 @@ public class Bee : MonoBehaviour
 
     // Mette in coda un'azione di lavoro verso la workbench selezionata,
     // senza interrompere l'azione che l'ape sta gia svolgendo.
-    public bool TryQueueWorkbenchAction(BeeWorkbench workbench)
+    public bool TryQueueWorkbenchAction(Workbench workbench)
     {
         if (workbench == null)
+        {
+            Debug.LogWarning("[Ape] Nessuna workbench valida selezionata.");
             return false;
-
+        }
+        /*
         if (HasQueuedOrActiveWorkbenchAction())
+        {
+            Debug.Log("[Ape] Questa ape ha gia un'azione di lavoro assegnata o in corso.");
             return false;
-
+        }
+        */
         if (!workbench.TryReserveSlot(this))
+        {
+            Debug.Log("[Ape] La workbench selezionata non ha posti liberi.");
             return false;
+        }
 
         assignedBeeWorkbench = workbench;
+        hasLoggedWorkbenchArrival = false;
         pendingActions.Add(new BeeAction(
             ActionType.WorkingAtBench,
             workbench.GetInteractionWorldPosition(transform.position.z),
             workbench.GetDefaultWorkTime()
         ));
 
+        Debug.Log("[Ape] Un'ape ha messo in coda un lavoro alla workbench.");
+
         if (selected)
             RefreshSelectedBeeInfoPanel();
 
         return true;
+    }
+
+    public bool UpdateBeeAgendaInPause(BeeAction newAction)
+    {
+        if (newAction == null)
+            return false;
+
+        pendingActions.Add(newAction);
+
+        if (selected)
+            RefreshSelectedBeeInfoPanel();
+
+        return true;
+    }
+
+    public bool UpdateBeeAgendaInPause(Workbench workbench)
+    {
+        return TryQueueWorkbenchAction(workbench);
     }
 
     public void SetSelected(bool isSelected)
@@ -346,6 +380,8 @@ public class Bee : MonoBehaviour
 
     private void Update()
     {
+        UpdateFertilizationVisuals();
+
         if (isGoingToLarvaToFertilize)
         {
             if (assignedLarva == null)
@@ -357,6 +393,26 @@ public class Bee : MonoBehaviour
                 ArriveAtLarvaAndStartFertilization();
                 return;
             }
+        }
+
+        if (!isWorkingAtBench &&
+            assignedBeeWorkbench != null &&
+            currentAction != null &&
+            currentAction.GetActionType() == ActionType.WorkingAtBench &&
+            CanProgressCurrentAction())
+        {
+            BeginWorkbenchWork();
+        }
+
+        if (!isWorkingAtBench &&
+            assignedBeeWorkbench != null &&
+            currentAction != null &&
+            currentAction.GetActionType() == ActionType.WorkingAtBench &&
+            !hasLoggedWorkbenchArrival &&
+            CanProgressCurrentAction())
+        {
+            hasLoggedWorkbenchArrival = true;
+            Debug.Log("[Ape] Un'ape ha raggiunto la workbench. Il lavoro non parte ancora automaticamente.");
         }
 
         if (!movementSyncPending)
@@ -392,6 +448,15 @@ public class Bee : MonoBehaviour
             return;
         }
 
+        if (isWorkingAtBench)
+        {
+            UpdateCurrentAction();
+
+            if (selected)
+                RefreshSelectedBeeInfoPanel();
+            return;
+        }
+
         if (isGoingToLarvaToFertilize)
         {
             if (selected)
@@ -405,16 +470,24 @@ public class Bee : MonoBehaviour
         {
             sleepTicksRemaining--;
 
+            if (currentAction != null && currentAction.GetActionType() == ActionType.Sleeping)
+                actionProgress = Mathf.Clamp(currentAction.GetDuration() - sleepTicksRemaining, 0, currentAction.GetDuration());
+
             if (sleepTicksRemaining <= 0)
             {
                 isSleeping = false;
                 lastWakeTick = currentTick;
                 UpdateSleepStateVisuals(false);
+                currentAction = null;
+                actionProgress = 0;
+                movementSyncPending = true;
                 Debug.Log("[Ape] Un'ape si e svegliata.");
             }
             else
             {
                 // Debug.Log("Sto dormendo ancora per " + sleepTicksRemaining + " tick");
+                if (selected)
+                    RefreshSelectedBeeInfoPanel();
                 return;
             }
         }
@@ -431,9 +504,7 @@ public class Bee : MonoBehaviour
 
         if (shouldBeSleeping)
         {
-            StartSleeping();
-            Debug.Log("[Ape] Un'ape si e addormentata.");
-            return;
+            TryQueueSleepAction();
         }
 
         TryQueueLarvaFertilizationAction();
@@ -450,7 +521,10 @@ public class Bee : MonoBehaviour
         if (ResourcesManager.Instance.Consume(GameResource.Food, amountToEat))
         {
             if (TimeManager.Instance != null)
+            {
                 lastMealTick = TimeManager.Instance.TotalTicks;
+                Debug.Log("[Ape] Un'ape ha mangiato.");
+            }
             else
             {
                 // Debug.Log("TimeManager is NULL !!!");
@@ -492,8 +566,15 @@ public class Bee : MonoBehaviour
     private void StartSleeping()
     {
         isSleeping = true;
-        sleepTicksRemaining = sleepDurationTicks;
         UpdateSleepStateVisuals(true);
+    }
+
+    private void StartSleepingAction(int durationTicks)
+    {
+        isSleeping = true;
+        sleepTicksRemaining = durationTicks;
+        UpdateSleepStateVisuals(true);
+        Debug.Log("[Ape] Un'ape si e addormentata.");
     }
 
     private void ApplySleepPenalty()
@@ -515,6 +596,15 @@ public class Bee : MonoBehaviour
 
         if (beeSpriteRenderer != null)
             beeSpriteRenderer.color = sleeping ? sleepingColor : awakeColor;
+    }
+
+    private void UpdateFertilizationVisuals()
+    {
+        if (beeSpriteRenderer == null || !isFertilizingLarva)
+            return;
+
+        float glowT = 0.5f + 0.5f * Mathf.Sin(Time.time * 10f);
+        beeSpriteRenderer.color = Color.Lerp(fertilizingLarvaColor, fertilizingLarvaGlowColor, glowT);
     }
 
     // Prova a mettere in coda la fertilizzazione di una larva usando una probabilita
@@ -686,13 +776,18 @@ public class Bee : MonoBehaviour
                 currentAction = pendingActions[0];
                 pendingActions.RemoveAt(0);
 
-                if (currentAction.GetActionType() == ActionType.Fertilizing && assignedLarva != null)
+                if (currentAction.GetActionType() == ActionType.Sleeping)
+                {
+                    StartSleepingAction(currentAction.GetDuration());
+                }
+                else if (currentAction.GetActionType() == ActionType.Fertilizing && assignedLarva != null)
                 {
                     isGoingToLarvaToFertilize = true;
                     currentAction = new BeeAction(ActionType.Fertilizing, GetAssignedLarvaWorldPosition(), TicksPerGameHour);
                 }
                 else if (currentAction.GetActionType() == ActionType.WorkingAtBench && assignedBeeWorkbench != null)
                 {
+                    Debug.Log("[Ape] Un'azione di lavoro e diventata l'azione corrente.");
                     currentAction = new BeeAction(
                         ActionType.WorkingAtBench,
                         assignedBeeWorkbench.GetInteractionWorldPosition(transform.position.z),
@@ -720,25 +815,32 @@ public class Bee : MonoBehaviour
 
         currentAction = new BeeAction(
             ActionType.WorkingAtBench,
-            assignedBeeWorkbench.GetInteractionWorldPosition(transform.position.z),
+            Vector3.zero,
             effectiveWorkTicks
         );
 
         actionProgress = 0;
         isWorkingAtBench = true;
+        hasLoggedWorkbenchArrival = true;
+        movementSyncPending = false;
 
         if (beeAgent != null)
             beeAgent.SetIdle();
 
         assignedBeeWorkbench.StartWork(this, effectiveWorkTicks);
+
+        if (beeSpriteRenderer != null)
+            beeSpriteRenderer.color = workingAtBenchColor;
+
+        Debug.Log($"[Ape] Un'ape ha iniziato a lavorare alla workbench per {effectiveWorkTicks} tick.");
     }
 
     private int CalculateEffectiveWorkbenchDuration(int defaultWorkTicks)
     {
         float normalizedWorkSpeed = Mathf.InverseLerp(2f, 10f, workSpeed);
-        float durationMultiplier = Mathf.Lerp(2f, 0.3f, normalizedWorkSpeed);
+        float durationMultiplier = Mathf.Lerp(3f, 0.3f, normalizedWorkSpeed);
         int effectiveTicks = Mathf.RoundToInt(defaultWorkTicks * durationMultiplier);
-        return Mathf.Clamp(effectiveTicks, 3, 20);
+        return Mathf.Clamp(effectiveTicks, 3, 30);
     }
     private bool HasQueuedOrActiveFertilizationAction()
     {
@@ -755,6 +857,31 @@ public class Bee : MonoBehaviour
         }
 
         return false;
+    }
+
+    private bool HasQueuedOrActiveSleepAction()
+    {
+        if (isSleeping)
+            return true;
+
+        if (currentAction != null && currentAction.GetActionType() == ActionType.Sleeping)
+            return true;
+
+        for (int i = 0; i < pendingActions.Count; i++)
+        {
+            if (pendingActions[i].GetActionType() == ActionType.Sleeping)
+                return true;
+        }
+
+        return false;
+    }
+
+    private void TryQueueSleepAction()
+    {
+        if (isSleeping || isWorkingAtBench || HasQueuedOrActiveSleepAction())
+            return;
+
+        pendingActions.Add(new BeeAction(ActionType.Sleeping, Vector3.zero, sleepDurationTicks));
     }
 
     private bool HasQueuedOrActiveWorkbenchAction()
@@ -788,7 +915,16 @@ public class Bee : MonoBehaviour
             return;
 
         if (currentAction.GetActionType() == ActionType.WorkingAtBench)
+        {
+            Debug.Log("[Ape] Un'azione di lavoro e terminata.");
+
+            if (beeSpriteRenderer != null)
+                beeSpriteRenderer.color = awakeColor;
+
             ReleaseAssignedWorkbenchReservation();
+            isWorkingAtBench = false;
+            hasLoggedWorkbenchArrival = false;
+        }
     }
 
     private void ReleaseAssignedWorkbenchReservation()
@@ -798,6 +934,7 @@ public class Bee : MonoBehaviour
 
         assignedBeeWorkbench.ReleaseSlot(this);
         assignedBeeWorkbench = null;
+        hasLoggedWorkbenchArrival = false;
     }
     private void EnsureFallbackWanderingAction()
     {
@@ -812,6 +949,13 @@ public class Bee : MonoBehaviour
     {
         if (beeAgent == null || currentAction == null)
             return;
+
+        if (isWorkingAtBench)
+        {
+            beeAgent.SetIdle();
+            movementSyncPending = false;
+            return;
+        }
 
         if (!beeAgent.IsReady)
         {

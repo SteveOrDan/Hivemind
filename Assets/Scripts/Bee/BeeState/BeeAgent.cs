@@ -95,11 +95,6 @@ namespace Bees
                 _movement.Stop();
                 return;
             }
-
-            if (!_isInitialised || hiveNavMesh == null)
-                return;
-
-            StartWandering();
         }
 
         private void UpdateWander()

@@ -2477,6 +2477,7 @@ MonoBehaviour:
   queuedActionSlot3: {fileID: 1517955905}
   queuedActionSlot4: {fileID: 922167620}
   wanderingActionPrefab: {fileID: 3053490794916803409, guid: d54a5f5f3fcd1c345b9f80f24687fc5d, type: 3}
+  sleepingActionPrefab: {fileID: 3053490794916803409, guid: 4eafedae0b4055b46948a5e9f0e7aeb0, type: 3}
   workingAtBenchActionPrefab: {fileID: 1870606621643705280, guid: 002f7bbbd17d1714fa8761d8ec43768d, type: 3}
   onExpeditionActionPrefab: {fileID: 6840433763918793694, guid: 656d5fd58f6c41244b70af76410b4013, type: 3}
   fertilizingActionPrefab: {fileID: 2858538331142345303, guid: 1ce9822678683794cbacf9ca4c1fc0bb, type: 3}
@@ -8012,6 +8013,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EditSystem.WorkbenchEditMode.WorkbenchesRegistry
   registry: {fileID: 11400000, guid: bc87e79248932dd45b5697d4cc921d58, type: 2}
+  debugSpawnTwoWorkbenches: 1
+  debugWorkbenchPrefab: {fileID: 3413073886790516683, guid: 6670f32f97e469e44a9f98b66bd3567c, type: 3}
 --- !u!4 &1410519544
 Transform:
   m_ObjectHideFlags: 0
