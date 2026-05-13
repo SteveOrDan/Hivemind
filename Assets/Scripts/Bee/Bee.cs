@@ -55,6 +55,12 @@ public class Bee : MonoBehaviour
     // Riferimento alla larva che questa ape sta raggiungendo/fecondando.
     private Larva assignedLarva;
 
+    // Workbench sandbox riservata per la prossima/attuale azione di lavoro dell'ape.
+    private BeeWorkbench assignedBeeWorkbench;
+
+    // True mentre l'ape sta lavorando ferma sulla workbench assegnata.
+    private bool isWorkingAtBench;
+
     // True mentre l'ape sta fisicamente andando verso la larva scelta dal ministero.
     private bool isGoingToLarvaToFertilize;
 
@@ -220,7 +226,7 @@ public class Bee : MonoBehaviour
             $"  Selected: {selected}\n" +
             $"  LarvaFertilizationCooldownTicks: {larvaFertilizationCooldownTicks}\n" +
             $"  AssignedLarva: {(assignedLarva != null ? assignedLarva.name : "None")}\n" +
-            $"  AssignedWorkbench: {(assignedWorkbench != null ? assignedWorkbench.name : "None")}\n" +
+            $"  AssignedWorkbench: {(assignedBeeWorkbench != null ? assignedBeeWorkbench.name : "None")}\n" +
             $"  IsGoingToLarvaToFertilize: {isGoingToLarvaToFertilize}\n" +
             $"  IsFertilizingLarva: {isFertilizingLarva}\n" +
             $"  SleepStatus: {GetSleepStatusText()}\n" +
@@ -260,7 +266,7 @@ public class Bee : MonoBehaviour
 
     // Mette in coda un'azione di lavoro verso la workbench selezionata,
     // senza interrompere l'azione che l'ape sta gia svolgendo.
-    public bool TryQueueWorkbenchAction(Workbench workbench)
+    public bool TryQueueWorkbenchAction(BeeWorkbench workbench)
     {
         if (workbench == null)
             return false;
@@ -271,11 +277,11 @@ public class Bee : MonoBehaviour
         if (!workbench.TryReserveSlot(this))
             return false;
 
-        assignedWorkbench = workbench;
+        assignedBeeWorkbench = workbench;
         pendingActions.Add(new BeeAction(
             ActionType.WorkingAtBench,
             workbench.GetInteractionWorldPosition(transform.position.z),
-            workbench.WorkDurationTicks
+            workbench.GetDefaultWorkTime()
         ));
 
         if (selected)
@@ -284,7 +290,7 @@ public class Bee : MonoBehaviour
         return true;
     }
 
-    public void SetSelected(bool isSelected)(bool isSelected)
+    public void SetSelected(bool isSelected)
     {
         selected = isSelected;
 
@@ -653,12 +659,12 @@ public class Bee : MonoBehaviour
                     isGoingToLarvaToFertilize = true;
                     currentAction = new BeeAction(ActionType.Fertilizing, GetAssignedLarvaWorldPosition(), TicksPerGameHour);
                 }
-                else if (currentAction.GetActionType() == ActionType.WorkingAtBench && assignedWorkbench != null)
+                else if (currentAction.GetActionType() == ActionType.WorkingAtBench && assignedBeeWorkbench != null)
                 {
                     currentAction = new BeeAction(
                         ActionType.WorkingAtBench,
-                        assignedWorkbench.GetInteractionWorldPosition(transform.position.z),
-                        assignedWorkbench.WorkDurationTicks
+                        assignedBeeWorkbench.GetInteractionWorldPosition(transform.position.z),
+                        assignedBeeWorkbench.GetDefaultWorkTime()
                     );
                 }
             }
@@ -674,15 +680,15 @@ public class Bee : MonoBehaviour
 
     private void BeginWorkbenchWork()
     {
-        if (assignedWorkbench == null || currentAction == null)
+        if (assignedBeeWorkbench == null || currentAction == null)
             return;
 
-        int defaultWorkTicks = assignedWorkbench.GetDefaultWorkTime();
+        int defaultWorkTicks = assignedBeeWorkbench.GetDefaultWorkTime();
         int effectiveWorkTicks = CalculateEffectiveWorkbenchDuration(defaultWorkTicks);
 
         currentAction = new BeeAction(
             ActionType.WorkingAtBench,
-            assignedWorkbench.GetInteractionWorldPosition(transform.position.z),
+            assignedBeeWorkbench.GetInteractionWorldPosition(transform.position.z),
             effectiveWorkTicks
         );
 
@@ -692,7 +698,7 @@ public class Bee : MonoBehaviour
         if (beeAgent != null)
             beeAgent.SetIdle();
 
-        assignedWorkbench.StartWork(this, effectiveWorkTicks);
+        assignedBeeWorkbench.StartWork(this, effectiveWorkTicks);
     }
 
     private int CalculateEffectiveWorkbenchDuration(int defaultWorkTicks)
@@ -721,7 +727,7 @@ public class Bee : MonoBehaviour
 
     private bool HasQueuedOrActiveWorkbenchAction()
     {
-        if (assignedWorkbench != null)
+        if (assignedBeeWorkbench != null)
             return true;
 
         if (currentAction != null && currentAction.GetActionType() == ActionType.WorkingAtBench)
@@ -755,11 +761,11 @@ public class Bee : MonoBehaviour
 
     private void ReleaseAssignedWorkbenchReservation()
     {
-        if (assignedWorkbench == null)
+        if (assignedBeeWorkbench == null)
             return;
 
-        assignedWorkbench.ReleaseSlot(this);
-        assignedWorkbench = null;
+        assignedBeeWorkbench.ReleaseSlot(this);
+        assignedBeeWorkbench = null;
     }
     private void EnsureFallbackWanderingAction()
     {
@@ -851,6 +857,13 @@ public class Bee : MonoBehaviour
         );
     }
 }
+
+
+
+
+
+
+
 
 
 

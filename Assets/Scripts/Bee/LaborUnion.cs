@@ -4,17 +4,17 @@ using UnityEngine;
 // Gestisce centralmente le workbench disponibili nel gameplay sandbox.
 public class LaborUnion : MonoBehaviour
 {
-    private static readonly Vector3 FirstWorkbenchSpawnPosition = new Vector3(-1.4f, 2.2f, 0f);
-    private static readonly Vector3 SecondWorkbenchSpawnPosition = new Vector3(2.2f, -1.2f, 0f);
+    private static readonly Vector3 FirstBeeWorkbenchSpawnPosition = new Vector3(-1.4f, 2.2f, 0f);
+    private static readonly Vector3 SecondBeeWorkbenchSpawnPosition = new Vector3(2.2f, -1.2f, 0f);
 
     public static LaborUnion Instance { get; private set; }
 
     [SerializeField] private GameObject workbenchPrefab;
 
-    private readonly List<Workbench> workbenches = new List<Workbench>();
-    private int nextWorkbenchId = 1;
+    private readonly List<BeeWorkbench> workbenches = new List<BeeWorkbench>();
+    private int nextBeeWorkbenchId = 1;
 
-    public IReadOnlyList<Workbench> Workbenches => workbenches;
+    public IReadOnlyList<BeeWorkbench> BeeWorkbenches => workbenches;
 
     private void Awake()
     {
@@ -23,34 +23,35 @@ public class LaborUnion : MonoBehaviour
 
     private void Start()
     {
-        InitializeWorkbenches();
+        InitializeBeeWorkbenches();
     }
 
-    private void InitializeWorkbenches()
+    private void InitializeBeeWorkbenches()
     {
-        SpawnWorkbenchAtPosition(FirstWorkbenchSpawnPosition);
-        SpawnWorkbenchAtPosition(SecondWorkbenchSpawnPosition);
+        SpawnBeeWorkbenchAtPosition(FirstBeeWorkbenchSpawnPosition);
+        SpawnBeeWorkbenchAtPosition(SecondBeeWorkbenchSpawnPosition);
     }
 
-    public Workbench SpawnWorkbenchAtPosition(Vector3 worldPosition)
+    public BeeWorkbench SpawnBeeWorkbenchAtPosition(Vector3 worldPosition)
     {
         if (workbenchPrefab == null)
         {
-            Debug.LogWarning("[LaborUnion] Workbench prefab is not assigned. Cannot spawn workbench.");
+            Debug.LogWarning("[LaborUnion] BeeWorkbench prefab is not assigned. Cannot spawn workbench.");
             return null;
         }
 
         GameObject workbenchObject = Instantiate(workbenchPrefab, worldPosition, Quaternion.identity);
-        Workbench workbench = workbenchObject.GetComponent<Workbench>();
+        BeeWorkbench workbench = workbenchObject.GetComponent<BeeWorkbench>();
 
         if (workbench == null)
-            workbench = workbenchObject.AddComponent<Workbench>();
+            workbench = workbenchObject.AddComponent<BeeWorkbench>();
 
         if (workbenchObject.GetComponent<Collider2D>() == null)
             workbenchObject.AddComponent<BoxCollider2D>();
 
-        workbench.SetId(nextWorkbenchId++);
+        workbench.SetId(nextBeeWorkbenchId++);
         workbenches.Add(workbench);
         return workbench;
     }
 }
+

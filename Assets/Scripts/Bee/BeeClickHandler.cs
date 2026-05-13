@@ -9,6 +9,8 @@ public class BeeClickHandler : MonoBehaviour
     // Ape attualmente selezionata dal giocatore.
     private static Bee currentSelectedBee;
 
+    public static Bee CurrentSelectedBee => currentSelectedBee;
+
     // Riferimento opzionale alla Bee associata; se nullo viene cercata sullo stesso oggetto o nei parent.
     [SerializeField] private Bee bee;
 
@@ -85,4 +87,7 @@ public class BeeClickHandler : MonoBehaviour
             BeeInfoPanelManager.Instance.ShowBeeInfo(currentSelectedBee);
     }
 }
+
+
+
 

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Postazione di lavoro semplice usata dalle api durante il gameplay sandbox.
-public class Workbench : MonoBehaviour
+public class BeeWorkbench : MonoBehaviour
 {
     private const int MaxWorkers = 2;
     private const int DefaultWorkDurationTicks = 10;
@@ -148,3 +148,4 @@ public class Workbench : MonoBehaviour
         }
     }
 }
+

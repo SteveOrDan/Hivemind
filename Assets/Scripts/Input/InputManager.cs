@@ -96,8 +96,8 @@ namespace Input
 
             if (awaitingWorkbenchSelection)
             {
-                Workbench clickedWorkbench = hitCollider != null
-                    ? hitCollider.GetComponentInParent<Workbench>()
+                BeeWorkbench clickedWorkbench = hitCollider != null
+                    ? hitCollider.GetComponentInParent<BeeWorkbench>()
                     : null;
 
                 if (clickedWorkbench != null)
@@ -214,3 +214,6 @@ namespace Input
         private void OnDestroy() => _actions?.Dispose();
     }
 }
+
+
+
