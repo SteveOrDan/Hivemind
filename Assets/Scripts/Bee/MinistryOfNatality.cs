@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Gestisce centralmente nursery, larve e nascita di nuove api.
+// Gestisce centralmente nursery, larve e la richiesta di nascita di nuove api.
+// Il flusso corretto e: Larva -> Nurcery -> MinistryOfNatality -> BeeManager.
 public class MinistryOfNatality : MonoBehaviour
 {
     private static readonly Vector3 FirstNurcerySpawnPosition = new Vector3(-2f, -1.7f, 0f);

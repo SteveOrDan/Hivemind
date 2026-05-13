@@ -29,6 +29,8 @@ namespace Input
         }
 
         private PlayerInputActions _actions;
+        private Bee pendingWorkbenchSelectionBee;
+        private bool awaitingWorkbenchSelection;
 
         public PlayerInputActions.GameActions Game => _actions.Game;
         public PlayerInputActions.ChatActions Chat => _actions.Chat;
@@ -38,7 +40,6 @@ namespace Input
         public PlayerInputActions.FurnitureEditModeActions FurnitureEditMode => _actions.FurnitureEditMode;
         public PlayerInputActions.WorkbenchEditModeActions WorkbenchEditMode => _actions.WorkbenchEditMode;
         public PlayerInputActions.CameraActions Camera => _actions.Camera;
-        
 
         private InputContext _currentContext;
         public InputContext CurrentContext => _currentContext;
@@ -60,34 +61,58 @@ namespace Input
             SwitchContext(initialContext);
         }
 
-        // Gestisce il click nel contesto Game facendo un raycast 2D sul punto del mouse.
-        // Se il collider colpito appartiene a un'azione ape o a un'ape, inoltra il click alla logica corretta.
+        // Attiva la modalita in cui il click successivo su una workbench mette in coda
+        // l'azione di lavoro per l'ape indicata.
+        public void BeginWorkbenchSelection(Bee bee)
+        {
+            if (bee == null)
+                return;
+
+            pendingWorkbenchSelectionBee = bee;
+            awaitingWorkbenchSelection = true;
+        }
+
+        private void CancelWorkbenchSelection()
+        {
+            pendingWorkbenchSelectionBee = null;
+            awaitingWorkbenchSelection = false;
+        }
+
         private void Update()
         {
-            // Il click sulle api e attivo solo durante il gameplay normale.
             if (_currentContext != InputContext.Game)
                 return;
 
-            // Procede solo al frame in cui il tasto sinistro del mouse viene premuto.
             if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame)
                 return;
 
-            // Evita di cliccare elementi del mondo quando il puntatore e sopra la UI.
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
                 return;
 
-            // Legge la posizione del cursore dall'action map gia gestita dall'InputManager.
             Vector2 screenPosition = _actions.Game.CursorPosition.ReadValue<Vector2>();
-
-            // Converte la posizione schermo in coordinate mondo sul piano z=0.
             Vector3 worldPosition3D = MouseInput.GetWorldPosition(screenPosition);
             Vector2 worldPosition = new Vector2(worldPosition3D.x, worldPosition3D.y);
-
-            // Cerca un collider 2D esattamente sotto il mouse.
             Collider2D hitCollider = Physics2D.OverlapPoint(worldPosition);
 
-            // Se il collider appartiene a un bottone azione dell'ape, quel click ha priorita
-            // rispetto all'ape sottostante.
+            if (awaitingWorkbenchSelection)
+            {
+                BeeWorkbench clickedWorkbench = hitCollider != null
+                    ? hitCollider.GetComponentInParent<BeeWorkbench>()
+                    : null;
+
+                if (clickedWorkbench != null)
+                {
+                    if (pendingWorkbenchSelectionBee != null)
+                        pendingWorkbenchSelectionBee.TryQueueWorkbenchAction(clickedWorkbench);
+
+                    CancelWorkbenchSelection();
+                    BeeClickHandler.CloseOpenMenu();
+                    return;
+                }
+
+                CancelWorkbenchSelection();
+            }
+
             ActionOption clickedAction = hitCollider != null
                 ? hitCollider.GetComponentInParent<ActionOption>()
                 : null;
@@ -98,10 +123,8 @@ namespace Input
                 return;
             }
 
-            // Qualunque click che non finisca su un esagono chiude il menu azioni aperto.
             BeeClickHandler.CloseOpenMenu();
 
-            // Se il click non colpisce nulla, il focus sull'ape precedente viene rimosso.
             if (hitCollider == null)
             {
                 BeeClickHandler.ClearSelection();
@@ -110,7 +133,6 @@ namespace Input
                 return;
             }
 
-            // Se il collider appartiene alla regina, richiama il suo handler dedicato.
             QueenBeeClickHandler clickedQueenBee = hitCollider.GetComponentInParent<QueenBeeClickHandler>();
             if (clickedQueenBee != null)
             {
@@ -118,7 +140,6 @@ namespace Input
                 return;
             }
 
-            // Se il collider appartiene a una larva, richiama il suo handler dedicato.
             LarvaClickHandler clickedLarva = hitCollider.GetComponentInParent<LarvaClickHandler>();
             if (clickedLarva != null)
             {
@@ -126,7 +147,6 @@ namespace Input
                 return;
             }
 
-            // Se il collider appartiene a un'ape, richiama il suo handler di click.
             BeeClickHandler clickedBee = hitCollider.GetComponentInParent<BeeClickHandler>();
             if (clickedBee != null)
             {
@@ -134,7 +154,6 @@ namespace Input
                 return;
             }
 
-            // Se il click ha colpito altro ma non un'ape, la selezione corrente viene annullata.
             BeeClickHandler.ClearSelection();
             QueenBeeClickHandler.ClearSelection();
             LarvaClickHandler.ClearSelection();
@@ -142,7 +161,6 @@ namespace Input
 
         public void SwitchContext(InputContext newContext)
         {
-            // Disable every map first
             Game.Disable();
             Chat.Disable();
             MainMenu.Disable();
@@ -167,9 +185,6 @@ namespace Input
                     MainMenu.Enable();
                     break;
 
-                // FIX: For every edit sub-mode, also enable the shared EditMode map.
-                // This ensures the E → ExitEditMode binding is always live while
-                // the player is inside any part of the building system.
                 case InputContext.CellEditMode:
                     EditMode.Enable();
                     CellEditMode.Enable();
@@ -199,3 +214,6 @@ namespace Input
         private void OnDestroy() => _actions?.Dispose();
     }
 }
+
+
+

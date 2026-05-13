@@ -57,6 +57,12 @@ public class Bee : MonoBehaviour
     // Riferimento alla larva che questa ape sta raggiungendo/fecondando.
     private Larva assignedLarva;
 
+    // Workbench sandbox riservata per la prossima/attuale azione di lavoro dell'ape.
+    private BeeWorkbench assignedBeeWorkbench;
+
+    // True mentre l'ape sta lavorando ferma sulla workbench assegnata.
+    private bool isWorkingAtBench;
+
     // True mentre l'ape sta fisicamente andando verso la larva scelta dal ministero.
     private bool isGoingToLarvaToFertilize;
 
@@ -226,6 +232,7 @@ public class Bee : MonoBehaviour
             $"  Selected: {selected}\n" +
             $"  LarvaFertilizationCooldownTicks: {larvaFertilizationCooldownTicks}\n" +
             $"  AssignedLarva: {(assignedLarva != null ? assignedLarva.name : "None")}\n" +
+            $"  AssignedWorkbench: {(assignedBeeWorkbench != null ? assignedBeeWorkbench.name : "None")}\n" +
             $"  IsGoingToLarvaToFertilize: {isGoingToLarvaToFertilize}\n" +
             $"  IsFertilizingLarva: {isFertilizingLarva}\n" +
             $"  SleepStatus: {GetSleepStatusText()}\n" +
@@ -261,6 +268,32 @@ public class Bee : MonoBehaviour
             return 0f;
 
         return amountToEat * ((float)TicksPerDay / ticksBetweenMeals);
+    }
+
+    // Mette in coda un'azione di lavoro verso la workbench selezionata,
+    // senza interrompere l'azione che l'ape sta gia svolgendo.
+    public bool TryQueueWorkbenchAction(BeeWorkbench workbench)
+    {
+        if (workbench == null)
+            return false;
+
+        if (HasQueuedOrActiveWorkbenchAction())
+            return false;
+
+        if (!workbench.TryReserveSlot(this))
+            return false;
+
+        assignedBeeWorkbench = workbench;
+        pendingActions.Add(new BeeAction(
+            ActionType.WorkingAtBench,
+            workbench.GetInteractionWorldPosition(transform.position.z),
+            workbench.GetDefaultWorkTime()
+        ));
+
+        if (selected)
+            RefreshSelectedBeeInfoPanel();
+
+        return true;
     }
 
     public void SetSelected(bool isSelected)
@@ -307,6 +340,8 @@ public class Bee : MonoBehaviour
 
         if (selected)
             BeeClickHandler.ClearSelection();
+
+        ReleaseAssignedWorkbenchReservation();
     }
 
     private void Update()
@@ -639,6 +674,7 @@ public class Bee : MonoBehaviour
 
         if (currentAction != null && actionProgress >= currentAction.GetDuration())
         {
+            CompleteCurrentAction();
             currentAction = null;
             actionProgress = 0;
         }
@@ -655,6 +691,14 @@ public class Bee : MonoBehaviour
                     isGoingToLarvaToFertilize = true;
                     currentAction = new BeeAction(ActionType.Fertilizing, GetAssignedLarvaWorldPosition(), TicksPerGameHour);
                 }
+                else if (currentAction.GetActionType() == ActionType.WorkingAtBench && assignedBeeWorkbench != null)
+                {
+                    currentAction = new BeeAction(
+                        ActionType.WorkingAtBench,
+                        assignedBeeWorkbench.GetInteractionWorldPosition(transform.position.z),
+                        assignedBeeWorkbench.GetDefaultWorkTime()
+                    );
+                }
             }
             else
             {
@@ -666,6 +710,36 @@ public class Bee : MonoBehaviour
         }
     }
 
+    private void BeginWorkbenchWork()
+    {
+        if (assignedBeeWorkbench == null || currentAction == null)
+            return;
+
+        int defaultWorkTicks = assignedBeeWorkbench.GetDefaultWorkTime();
+        int effectiveWorkTicks = CalculateEffectiveWorkbenchDuration(defaultWorkTicks);
+
+        currentAction = new BeeAction(
+            ActionType.WorkingAtBench,
+            assignedBeeWorkbench.GetInteractionWorldPosition(transform.position.z),
+            effectiveWorkTicks
+        );
+
+        actionProgress = 0;
+        isWorkingAtBench = true;
+
+        if (beeAgent != null)
+            beeAgent.SetIdle();
+
+        assignedBeeWorkbench.StartWork(this, effectiveWorkTicks);
+    }
+
+    private int CalculateEffectiveWorkbenchDuration(int defaultWorkTicks)
+    {
+        float normalizedWorkSpeed = Mathf.InverseLerp(2f, 10f, workSpeed);
+        float durationMultiplier = Mathf.Lerp(2f, 0.3f, normalizedWorkSpeed);
+        int effectiveTicks = Mathf.RoundToInt(defaultWorkTicks * durationMultiplier);
+        return Mathf.Clamp(effectiveTicks, 3, 20);
+    }
     private bool HasQueuedOrActiveFertilizationAction()
     {
         if (assignedLarva != null || isGoingToLarvaToFertilize || isFertilizingLarva)
@@ -683,12 +757,47 @@ public class Bee : MonoBehaviour
         return false;
     }
 
+    private bool HasQueuedOrActiveWorkbenchAction()
+    {
+        if (assignedBeeWorkbench != null)
+            return true;
+
+        if (currentAction != null && currentAction.GetActionType() == ActionType.WorkingAtBench)
+            return true;
+
+        for (int i = 0; i < pendingActions.Count; i++)
+        {
+            if (pendingActions[i].GetActionType() == ActionType.WorkingAtBench)
+                return true;
+        }
+
+        return false;
+    }
+
     // Con sweetness minima la probabilita per tick resta bassa, mentre con api piu dolci
     // sale abbastanza da far partire la fertilizzazione con maggiore frequenza.
     private float GetLarvaFertilizationTriggerChance()
     {
         float normalizedSweetness = Mathf.InverseLerp(2f, 7f, sweetness);
         return Mathf.Lerp(0.0025f, 0.025f, normalizedSweetness);
+    }
+
+    private void CompleteCurrentAction()
+    {
+        if (currentAction == null)
+            return;
+
+        if (currentAction.GetActionType() == ActionType.WorkingAtBench)
+            ReleaseAssignedWorkbenchReservation();
+    }
+
+    private void ReleaseAssignedWorkbenchReservation()
+    {
+        if (assignedBeeWorkbench == null)
+            return;
+
+        assignedBeeWorkbench.ReleaseSlot(this);
+        assignedBeeWorkbench = null;
     }
     private void EnsureFallbackWanderingAction()
     {
@@ -780,6 +889,19 @@ public class Bee : MonoBehaviour
         );
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

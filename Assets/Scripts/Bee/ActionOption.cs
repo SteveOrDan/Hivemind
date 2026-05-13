@@ -1,14 +1,28 @@
 using UnityEngine;
+using Input;
 
 // Gestisce il click di un singolo bottone/azione del menu radiale dell'ape.
 public class ActionOption : MonoBehaviour
 {
-    // Identificatore numerico del bottone, utile per debug e per distinguere le azioni.
     [SerializeField] private int buttonIndex;
 
-    // Metodo richiamabile al click del bottone.
     public void BeeActionClick()
     {
         // Debug.Log($"Bottone #{buttonIndex} cliccato !!!");
+
+        // Il bottone in alto a sinistra apre la selezione di una workbench:
+        // l'ape selezionata aspetta il click successivo sulla workbench desiderata.
+        if (buttonIndex == 1)
+        {
+            Bee selectedBee = BeeClickHandler.CurrentSelectedBee;
+            if (selectedBee == null)
+            {
+                Debug.LogWarning("[ActionOption] Nessuna ape selezionata per l'assegnazione alla workbench.");
+                return;
+            }
+
+            if (InputManager.Instance != null)
+                InputManager.Instance.BeginWorkbenchSelection(selectedBee);
+        }
     }
 }
