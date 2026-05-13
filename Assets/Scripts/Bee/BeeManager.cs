@@ -352,6 +352,8 @@ public class BeeManager : MonoBehaviour
     private void Log(string msg)
     {
         if (verbose)
-            Debug.Log($"[BeeManager] {msg}");
+        {
+            // Debug.Log($"[BeeManager] {msg}");
+        }
     }
 }

@@ -20,7 +20,7 @@ public class BeeClickHandler : MonoBehaviour
     {
         Bee targetBee = bee != null ? bee : GetComponentInParent<Bee>();
 
-        Debug.Log("Ape cliccata !!!");
+        // Debug.Log("Ape cliccata !!!");
 
         if (targetBee == null)
         {

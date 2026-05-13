@@ -49,7 +49,7 @@ public class MinistryOfNatality : MonoBehaviour
         nurcery.SetId(nextNurceryId++);
         nurceries.Add(nurcery);
 
-        Debug.Log($"[MinistryOfNatality] Spawned {nurcery.name} at {worldPosition}.");
+        Debug.Log("[Natalita] Una nursery e stata preparata.");
         return nurcery;
     }
 
@@ -90,5 +90,22 @@ public class MinistryOfNatality : MonoBehaviour
 
         int randomIndex = Random.Range(0, allLarvae.Count);
         return allLarvae[randomIndex];
+    }
+
+    public GameObject RequestBeeSpawnFromNurcery(Nurcery sourceNurcery, Vector3 worldPosition, BeeSpecies headSpecies, BeeSpecies bodySpecies, BeeSpecies stingerSpecies)
+    {
+        if (sourceNurcery == null)
+        {
+            Debug.LogWarning("[MinistryOfNatality] Nursery non valida. Impossibile far nascere una nuova ape.");
+            return null;
+        }
+
+        if (BeeManager.Instance == null)
+        {
+            Debug.LogWarning("[MinistryOfNatality] BeeManager non trovato. Impossibile far nascere una nuova ape.");
+            return null;
+        }
+
+        return BeeManager.Instance.SpawnBeeAt(worldPosition, headSpecies, bodySpecies, stingerSpecies);
     }
 }

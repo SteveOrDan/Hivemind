@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using TMPro;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -101,15 +100,6 @@ public class ResourcesManager : NetworkBehaviour
     [SerializeField] private float nectar = 1000f;
     [SerializeField] private float food = 1000f;
 
-    [Header("Resource Texts")]
-    [SerializeField] private TextMeshProUGUI honeyText;
-    [SerializeField] private TextMeshProUGUI resinText;
-    [SerializeField] private TextMeshProUGUI waterText;
-    [SerializeField] private TextMeshProUGUI glueText;
-    [SerializeField] private TextMeshProUGUI pollenText;
-    [SerializeField] private TextMeshProUGUI nectarText;
-    [SerializeField] private TextMeshProUGUI foodText;
-
     private readonly NetworkVariable<PlayerResources> _res0 = new();
     private readonly NetworkVariable<PlayerResources> _res1 = new();
     private readonly NetworkVariable<PlayerResources> _res2 = new();
@@ -128,11 +118,6 @@ public class ResourcesManager : NetworkBehaviour
 
         Instance = this;
         InitializeResources();
-    }
-
-    private void Start()
-    {
-        RefreshResourcesUI();
     }
 
     private void Update()
@@ -155,7 +140,7 @@ public class ResourcesManager : NetworkBehaviour
             };
         }
 
-        Debug.Log("[Resources Manager] Initialized resources");
+        // Debug.Log("[Resources Manager] Initialized resources");
     }
 
     private ulong GetClientIdFromSlot(int slot)
@@ -170,7 +155,6 @@ public class ResourcesManager : NetworkBehaviour
 
     private void OnResourceValueChange(ulong playerId, PlayerResources resources)
     {
-        RefreshResourcesUI();
         SaveResourcesData(playerId, resources);
     }
 
@@ -183,7 +167,7 @@ public class ResourcesManager : NetworkBehaviour
             GameManager.Instance.currentGameData.playerResources = resources;
     }
 
-    private PlayerResources BuildTotalResources()
+    public PlayerResources GetTotalResources()
     {
         PlayerResources totalResources = new PlayerResources();
 
@@ -215,44 +199,6 @@ public class ResourcesManager : NetworkBehaviour
         };
     }
 
-    private void RefreshResourcesUI()
-    {
-        UpdateAllResourcesUI(BuildTotalResources());
-    }
-
-    private TextMeshProUGUI GetText(GameResource resource)
-    {
-        return resource switch
-        {
-            GameResource.Honey => honeyText,
-            GameResource.Resin => resinText,
-            GameResource.Water => waterText,
-            GameResource.Glue => glueText,
-            GameResource.Pollen => pollenText,
-            GameResource.Nectar => nectarText,
-            GameResource.Food => foodText,
-            _ => null
-        };
-    }
-
-    private void UpdateAllResourcesUI(PlayerResources resources)
-    {
-        UpdateResourceText(GameResource.Honey, resources.honey);
-        UpdateResourceText(GameResource.Resin, resources.resin);
-        UpdateResourceText(GameResource.Water, resources.water);
-        UpdateResourceText(GameResource.Glue, resources.glue);
-        UpdateResourceText(GameResource.Pollen, resources.pollen);
-        UpdateResourceText(GameResource.Nectar, resources.nectar);
-        UpdateResourceText(GameResource.Food, resources.food);
-    }
-
-    private void UpdateResourceText(GameResource resource, float amount)
-    {
-        TextMeshProUGUI targetText = GetText(resource);
-        if (targetText != null)
-            targetText.text = Mathf.FloorToInt(amount).ToString();
-    }
-
     public void RegisterPlayer(ulong clientId, PlayerResources resources)
     {
         if (!IsServer) return;
@@ -267,10 +213,9 @@ public class ResourcesManager : NetworkBehaviour
 
         PlayerResources resourcesToAssign = resources.IsEmpty() ? GetStartingResources() : resources;
 
-        Debug.Log($"[ResourcesManager] Registered player {clientId} in slot {slot} with resources: {resourcesToAssign}");
+        Debug.Log($"[Risorse] Risorse del giocatore {clientId} caricate.");
 
         _networkedPlayerResources[slot].Value = resourcesToAssign;
-        RefreshResourcesUI();
     }
 
     private int GetNextFreeSlot()

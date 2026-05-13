@@ -48,6 +48,8 @@ public class Bee : MonoBehaviour
     private Vector3 lastAppliedMovementDestination;
     private bool lastAppliedMovementHadDestination;
     private bool movementSyncPending;
+    private float movementPlaneZ;
+    private int defaultSortingOrder;
 
     // Cooldown che limita la fertilizzazione a una sola volta al giorno in-game.
     private int larvaFertilizationCooldownTicks;
@@ -67,12 +69,16 @@ public class Bee : MonoBehaviour
     private void Awake()
     {
         beeAgent = GetComponent<BeeAgent>();
+        movementPlaneZ = transform.position.z;
 
         if (beeSpriteRenderer == null)
             beeSpriteRenderer = GetComponent<SpriteRenderer>();
 
         if (beeSpriteRenderer != null)
+        {
             awakeColor = beeSpriteRenderer.color;
+            defaultSortingOrder = beeSpriteRenderer.sortingOrder;
+        }
     }
 
     public void Initialize(BeeSpecies head, BeeSpecies body, BeeSpecies stinger)
@@ -80,7 +86,7 @@ public class Bee : MonoBehaviour
         species = new BeeSpecies[] { head, body, stinger };
 
         GenerateRandomStats();
-        Debug.Log(ToString());
+        // Debug.Log(ToString());
         ApplySpeciesModifiers();
 
         tickLife = CalculateLifeTicks();
@@ -107,7 +113,7 @@ public class Bee : MonoBehaviour
         movementSyncPending = true;
         SyncMovementWithCurrentAction();
 
-        Debug.Log(ToString());
+        // Debug.Log(ToString());
     }
 
     private void GenerateRandomStats()
@@ -369,11 +375,11 @@ public class Bee : MonoBehaviour
                 isSleeping = false;
                 lastWakeTick = currentTick;
                 UpdateSleepStateVisuals(false);
-                Debug.Log("Mi sono svegliata !!!");
+                Debug.Log("[Ape] Un'ape si e svegliata.");
             }
             else
             {
-                Debug.Log("Sto dormendo ancora per " + sleepTicksRemaining + " tick");
+                // Debug.Log("Sto dormendo ancora per " + sleepTicksRemaining + " tick");
                 return;
             }
         }
@@ -391,7 +397,7 @@ public class Bee : MonoBehaviour
         if (shouldBeSleeping)
         {
             StartSleeping();
-            Debug.Log("Ho iniziato a dormire");
+            Debug.Log("[Ape] Un'ape si e addormentata.");
             return;
         }
 
@@ -411,7 +417,9 @@ public class Bee : MonoBehaviour
             if (TimeManager.Instance != null)
                 lastMealTick = TimeManager.Instance.TotalTicks;
             else
-                Debug.Log("TimeManager is NULL !!!");
+            {
+                // Debug.Log("TimeManager is NULL !!!");
+            }
         }
         else
         {
@@ -509,7 +517,8 @@ public class Bee : MonoBehaviour
             return false;
 
         assignedLarva = larvaToFertilize;
-        pendingActions.Add(new BeeAction(ActionType.Fertilizing, larvaToFertilize.transform.position, TicksPerGameHour));
+        pendingActions.Add(new BeeAction(ActionType.Fertilizing, GetLarvaWorldPositionOnMovementPlane(larvaToFertilize), TicksPerGameHour));
+        Debug.Log("[Ape] Un'ape va a fertilizzare una larva.");
 
         if (selected)
             RefreshSelectedBeeInfoPanel();
@@ -534,8 +543,15 @@ public class Bee : MonoBehaviour
         movementSyncPending = false;
 
         if (beeSpriteRenderer != null)
+        {
             beeSpriteRenderer.color = fertilizingLarvaColor;
+            SpriteRenderer larvaSpriteRenderer = assignedLarva != null ? assignedLarva.GetComponent<SpriteRenderer>() : null;
+            beeSpriteRenderer.sortingOrder = larvaSpriteRenderer != null
+                ? larvaSpriteRenderer.sortingOrder + 1
+                : defaultSortingOrder + 1;
+        }
 
+        Debug.Log("[Ape] Un'ape ha iniziato a fertilizzare una larva.");
         FertilizeAssignedLarva();
     }
 
@@ -555,12 +571,17 @@ public class Bee : MonoBehaviour
         assignedLarva = null;
 
         if (beeSpriteRenderer != null)
+        {
             beeSpriteRenderer.color = awakeColor;
+            beeSpriteRenderer.sortingOrder = defaultSortingOrder;
+        }
 
         currentAction = new BeeAction(ActionType.Wandering, Vector3.zero, LegacyTickMultiplier);
         actionProgress = 0;
         movementSyncPending = true;
         SyncMovementWithCurrentAction();
+
+        Debug.Log("[Ape] Un'ape ha finito di fertilizzare una larva.");
 
         if (selected)
             RefreshSelectedBeeInfoPanel();
@@ -574,7 +595,10 @@ public class Bee : MonoBehaviour
         larvaFertilizationTicksRemaining = 0;
 
         if (beeSpriteRenderer != null)
+        {
             beeSpriteRenderer.color = awakeColor;
+            beeSpriteRenderer.sortingOrder = defaultSortingOrder;
+        }
 
         EnsureFallbackWanderingAction();
         actionProgress = 0;
@@ -586,8 +610,16 @@ public class Bee : MonoBehaviour
         if (assignedLarva == null)
             return transform.position;
 
-        Vector3 larvaPosition = assignedLarva.transform.position;
-        return new Vector3(larvaPosition.x, larvaPosition.y, transform.position.z);
+        return GetLarvaWorldPositionOnMovementPlane(assignedLarva);
+    }
+
+    private Vector3 GetLarvaWorldPositionOnMovementPlane(Larva larva)
+    {
+        if (larva == null)
+            return transform.position;
+
+        Vector3 larvaPosition = larva.transform.position;
+        return new Vector3(larvaPosition.x, larvaPosition.y, movementPlaneZ);
     }
 
     private bool HasReachedAssignedLarva()

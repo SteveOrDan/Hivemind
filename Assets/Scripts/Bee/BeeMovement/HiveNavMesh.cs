@@ -184,7 +184,9 @@ namespace Bees
             }
 
             if (verbose && (newModifiers > 0 || newColliders > 0))
-                Debug.Log($"[HiveNavMesh] Tilemap setup: +{newModifiers} NavMeshModifier(s), +{newColliders} CompositeCollider2D(s).");
+            {
+                // Debug.Log($"[HiveNavMesh] Tilemap setup: +{newModifiers} NavMeshModifier(s), +{newColliders} CompositeCollider2D(s).");
+            }
         }
 
         // Adds NavMeshModifier (walkable) if not already present. Returns true if added.
@@ -247,7 +249,7 @@ namespace Bees
 
         private void Log(string msg)
         {
-            if (verbose) Debug.Log($"[HiveNavMesh] {msg}");
+            // if (verbose) Debug.Log($"[HiveNavMesh] {msg}");
         }
     }
 }

@@ -34,7 +34,7 @@ public class TimeManager : MonoBehaviour
         Instance = this;
         timeScale = Mathf.Max(1, timeScale);
         UnityEngine.Time.timeScale = 1f;
-        Debug.Log($"[TimeManager] Awake. TicksPerDay: {TicksPerDay}, TicksPerGameHour: {TicksPerGameHour}, BaseRealSecondsPerTick: {BaseRealSecondsPerTick}, TimeScale: {timeScale}");
+        // Debug.Log($"[TimeManager] Awake. TicksPerDay: {TicksPerDay}, TicksPerGameHour: {TicksPerGameHour}, BaseRealSecondsPerTick: {BaseRealSecondsPerTick}, TimeScale: {timeScale}");
     }
 
     private void Update()

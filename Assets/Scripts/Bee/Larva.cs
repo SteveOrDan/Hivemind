@@ -126,11 +126,27 @@ public class Larva : MonoBehaviour
         BeeSpecies headSpecies = RollSpeciesFromDnaDistribution();
         BeeSpecies bodySpecies = RollSpeciesFromDnaDistribution();
         BeeSpecies stingerSpecies = RollSpeciesFromDnaDistribution();
+        GameObject spawnedBee = null;
 
         if (ownerNurcery != null)
-            ownerNurcery.RequestBeeSpawnFromLarva(transform.position, headSpecies, bodySpecies, stingerSpecies);
-        else if (BeeManager.Instance != null)
-            BeeManager.Instance.SpawnBeeAt(transform.position, headSpecies, bodySpecies, stingerSpecies);
+        {
+            spawnedBee = ownerNurcery.RequestBeeSpawnFromLarva(
+                transform.position,
+                headSpecies,
+                bodySpecies,
+                stingerSpecies);
+        }
+        else
+        {
+            Debug.LogWarning("[Larva] Nursery owner mancante. La schiusa e stata annullata.");
+            return;
+        }
+
+        if (spawnedBee == null)
+        {
+            Debug.LogWarning("[Larva] La nuova ape non e stata creata. La larva resta in attesa.");
+            return;
+        }
 
         Destroy(gameObject);
     }

@@ -40,7 +40,7 @@ public class BeeSpawner : MonoBehaviour
         foreach (var beeData in gameData.bees)
             SpawnBee(beeData);
 
-        Debug.Log($"[BeeSpawner] Restored {gameData.bees.Count} bees from save.");
+        // Debug.Log($"[BeeSpawner] Restored {gameData.bees.Count} bees from save.");
     }
 
     private void Update()
@@ -74,7 +74,7 @@ public class BeeSpawner : MonoBehaviour
         // Persist immediately so the new bee survives a reload
         SaveAndLoadSystem.Service?.SaveGameData(_gameData);
 
-        Debug.Log($"[BeeSpawner] Spawned bee '{beeData.name}' at {(Vector2)spawnPosition}. Total bees: {_gameData.bees.Count}");
+        // Debug.Log($"[BeeSpawner] Spawned bee '{beeData.name}' at {(Vector2)spawnPosition}. Total bees: {_gameData.bees.Count}");
     }
 
     private void SpawnBee(BeeData data)

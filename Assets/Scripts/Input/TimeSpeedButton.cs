@@ -16,6 +16,22 @@ public class TimeSpeedButton : MonoBehaviour
             return;
         }
 
+        // Se il gioco e in pausa, un bottone velocita lo fa ripartire
+        // direttamente alla velocita scelta.
+        if (TimeManager.Instance.IsPaused)
+        {
+            TimeManager.Instance.SetPaused(false);
+            TimeManager.Instance.SetTimeScale(timeScaleValue);
+            return;
+        }
+
+        // Ricliccando la stessa velocita si torna alla velocita normale.
+        if (TimeManager.Instance.CurrentTimeScale == timeScaleValue)
+        {
+            TimeManager.Instance.SetTimeScale(1);
+            return;
+        }
+
         TimeManager.Instance.SetTimeScale(timeScaleValue);
     }
 }

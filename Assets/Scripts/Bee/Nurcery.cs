@@ -39,7 +39,7 @@ public class Nurcery : MonoBehaviour
 
         if (!HasFreeSlots())
         {
-            Debug.Log($"[Nurcery] {name} (ID: {id}) is full. Cannot create a new larva.");
+            // Debug.Log($"[Nurcery] {name} (ID: {id}) is full. Cannot create a new larva.");
             return false;
         }
 
@@ -73,21 +73,26 @@ public class Nurcery : MonoBehaviour
         EnsureLarvaRendersAboveNurcery(larvaObject);
         larvae.Add(larvaComponent);
 
-        Debug.Log($"[Nurcery] {name} (ID: {id}) created a new larva. Current count: {larvae.Count}/{MaxLarvaeCapacity}");
+        Debug.Log("[Nursery] Una larva e stata deposta.");
         return true;
     }
 
-    // Alla schiusa la nursery inoltra la richiesta al BeeManager,
-    // cosi il manager resta l'unico punto che istanzia e censisce le api vive.
+    // Alla schiusa la nursery inoltra la richiesta al ministero,
+    // che a sua volta delega al BeeManager la nascita effettiva dell'ape.
     public GameObject RequestBeeSpawnFromLarva(Vector3 worldPosition, BeeSpecies headSpecies, BeeSpecies bodySpecies, BeeSpecies stingerSpecies)
     {
-        if (BeeManager.Instance == null)
+        if (MinistryOfNatality.Instance == null)
         {
-            Debug.LogWarning("[Nurcery] BeeManager not found. Cannot spawn bee from larva.");
+            Debug.LogWarning("[Nurcery] Ministero della natalita non trovato. Impossibile completare la schiusa.");
             return null;
         }
 
-        return BeeManager.Instance.SpawnBeeAt(worldPosition, headSpecies, bodySpecies, stingerSpecies);
+        return MinistryOfNatality.Instance.RequestBeeSpawnFromNurcery(
+            this,
+            worldPosition,
+            headSpecies,
+            bodySpecies,
+            stingerSpecies);
     }
 
     private void CleanupNullLarvaeReferences()

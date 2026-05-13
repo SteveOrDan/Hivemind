@@ -9,6 +9,6 @@ public class ActionOption : MonoBehaviour
     // Metodo richiamabile al click del bottone.
     public void BeeActionClick()
     {
-        Debug.Log($"Bottone #{buttonIndex} cliccato !!!");
+        // Debug.Log($"Bottone #{buttonIndex} cliccato !!!");
     }
 }
