@@ -32,7 +32,7 @@ namespace UI.MainMenu
             // TODO: Implement play functionality
 
             // playButton.onClick set in Initialise
-            playButton.onHoverEnter.AddListener(() => playIcon.color = Color.yellow);
+            playButton.onHoverEnter.AddListener(() => playIcon.color = new Color(255, 184, 37));
             playButton.onHoverExit.AddListener(() => playIcon.color = Color.white);
         }
 
