@@ -1,6 +1,5 @@
 ﻿using Unity.Cinemachine;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using Object = UnityEngine.Object;
 
 namespace Input
@@ -10,26 +9,21 @@ namespace Input
         private const float BackgroundWorldZ = 2f;
         public static CameraController Instance;
 
-        [Header("Free Roam Camera Settings")] [SerializeField]
-        private CinemachineCamera freeRoamCinemachine;
-
-        [Space] [SerializeField] private float moveSpeed;
-
+        [Header("Free Roam Camera Settings")] 
+        [SerializeField] private CinemachineCamera freeRoamCinemachine;
+        [Space]
+        [SerializeField] private float moveSpeed;
         [SerializeField] private Transform freeRoamTarget;
         [SerializeField] private GameObject backgroundPrefab;
-
-        [Space] [SerializeField] private float toFreeRoamTime;
-
+        [Space]
+        [SerializeField] private float toFreeRoamTime;
         [SerializeField] private AnimationCurve blendToFreeRoamCurve;
 
-        [Header("Follow Target Camera Settings")] [SerializeField]
-        private CinemachineCamera followTargetCinemachine;
-
-        [Space] [SerializeField] private float toFollowTargetTime;
-
+        [Header("Follow Target Camera Settings")] 
+        [SerializeField] private CinemachineCamera followTargetCinemachine;
+        [Space]
+        [SerializeField] private float toFollowTargetTime;
         [SerializeField] private AnimationCurve blendToFollowCurve;
-
-        [Header("Testing")] [SerializeField] private Transform testFollowTarget;
 
         private PlayerInputActions.CameraActions _cameraActions;
 
@@ -60,15 +54,6 @@ namespace Input
 
         private void Update()
         {
-            // Testing - TODO: Delete
-            if (Keyboard.current.lKey.wasPressedThisFrame)
-            {
-                if (_inFreeRoam)
-                    SetCameraFollowTarget(testFollowTarget);
-                else
-                    SetCameraFreeRoaming();
-            }
-
             if (!_inFreeRoam) return;
 
             var moveDir = _cameraActions.Movement.ReadValue<Vector2>();
