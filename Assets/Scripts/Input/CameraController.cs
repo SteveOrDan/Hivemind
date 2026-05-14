@@ -115,7 +115,17 @@ namespace Input
         public void SetCameraFreeRoaming()
         {
             _inFreeRoam = true;
-            freeRoamTarget.position = followTargetCinemachine.Target.TrackingTarget.position;
+
+            if (followTargetCinemachine.Target.TrackingTarget != null)
+            {
+                freeRoamTarget.position = followTargetCinemachine.Target.TrackingTarget.position;
+            }
+            
+            followTargetCinemachine.Target = new CameraTarget
+            {
+                TrackingTarget = null,
+                LookAtTarget = null
+            };
             SyncBackgroundToFreeRoamTarget();
 
             followTargetCinemachine.Priority = 0;

@@ -1,3 +1,4 @@
+using Input;
 using UnityEngine;
 
 // Gestisce il click sulla regina senza aprire il menu radiale delle azioni.
@@ -33,6 +34,9 @@ namespace Bee
                 _currentSelectedQueenBee.SetSelected(false);
 
             _currentSelectedQueenBee = null;
+            
+            if (CameraController.Instance != null)
+                CameraController.Instance.SetCameraFreeRoaming();
 
             if (BeeInfoPanelManager.Instance != null)
                 BeeInfoPanelManager.Instance.HideBeeInfo();
@@ -52,6 +56,9 @@ namespace Bee
 
             _currentSelectedQueenBee = queenBeeToSelect;
             _currentSelectedQueenBee.SetSelected(true);
+            
+            if (CameraController.Instance != null)
+                CameraController.Instance.SetCameraFollowTarget(queenBeeToSelect.transform);
 
             if (BeeInfoPanelManager.Instance != null)
                 BeeInfoPanelManager.Instance.ShowQueenBeeInfo(_currentSelectedQueenBee);
