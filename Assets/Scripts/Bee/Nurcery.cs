@@ -72,6 +72,7 @@ public class Nurcery : MonoBehaviour
         EnsureLarvaClickSupport(larvaObject);
         EnsureLarvaRendersAboveNurcery(larvaObject);
         larvae.Add(larvaComponent);
+        RepositionLarvae();
 
         Debug.Log("[Nursery] Una larva e stata deposta.");
         return true;
@@ -97,7 +98,24 @@ public class Nurcery : MonoBehaviour
 
     private void CleanupNullLarvaeReferences()
     {
+        int previousCount = larvae.Count;
         larvae.RemoveAll(larva => larva == null);
+
+        if (larvae.Count != previousCount)
+            RepositionLarvae();
+    }
+
+    private void RepositionLarvae()
+    {
+        for (int i = 0; i < larvae.Count; i++)
+        {
+            Larva larva = larvae[i];
+            if (larva == null)
+                continue;
+
+            larva.transform.localPosition = GetLarvaLocalPosition(i);
+            EnsureLarvaRendersAboveNurcery(larva.gameObject);
+        }
     }
 
     private Vector3 GetLarvaLocalPosition(int slotIndex)

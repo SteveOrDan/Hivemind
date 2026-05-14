@@ -9762,6 +9762,7 @@ MonoBehaviour:
   freeRoamCinemachine: {fileID: 865137825}
   moveSpeed: 5
   freeRoamTarget: {fileID: 1734465595}
+  backgroundPrefab: {fileID: 5588216796312205268, guid: dca82a0031e90574b931daf1662561bd, type: 3}
   toFreeRoamTime: 1
   blendToFreeRoamCurve:
     serializedVersion: 2

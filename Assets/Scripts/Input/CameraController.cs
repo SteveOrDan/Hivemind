@@ -8,6 +8,7 @@ namespace Input
     public class CameraController : MonoBehaviour
     {
         public static CameraController Instance;
+        private const float BackgroundWorldZ = 2f;
         
         private PlayerInputActions.CameraActions _cameraActions;
 
@@ -16,6 +17,7 @@ namespace Input
         [Space]
         [SerializeField] private float moveSpeed;
         [SerializeField] private Transform freeRoamTarget;
+        [SerializeField] private GameObject backgroundPrefab;
         [Space]
         [SerializeField] private float toFreeRoamTime;
         [SerializeField] private AnimationCurve blendToFreeRoamCurve;
@@ -31,6 +33,8 @@ namespace Input
         [Header("Testing")]
         [SerializeField] private Transform testFollowTarget;
 
+        private Transform _spawnedBackground;
+
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -41,6 +45,7 @@ namespace Input
             
             Instance = this;
             
+            EnsureBackgroundInstance();
             SetCameraFreeRoaming();
         }
 
@@ -94,6 +99,7 @@ namespace Input
             Vector2 moveDir = _cameraActions.Movement.ReadValue<Vector2>();
             
             freeRoamTarget.Translate(moveDir * (moveSpeed * Time.deltaTime));
+            SyncBackgroundToFreeRoamTarget();
         }
         
         public void SetCameraFollowTarget(Transform target)
@@ -114,9 +120,30 @@ namespace Input
         {
             _inFreeRoam = true;
             freeRoamTarget.position = followTargetCinemachine.Target.TrackingTarget.position;
+            SyncBackgroundToFreeRoamTarget();
             
             followTargetCinemachine.Priority = 0;
             freeRoamCinemachine.Priority = 10;
+        }
+
+        private void EnsureBackgroundInstance()
+        {
+            if (backgroundPrefab == null || freeRoamTarget == null || _spawnedBackground != null)
+                return;
+
+            GameObject backgroundInstance = Instantiate(backgroundPrefab, freeRoamTarget);
+            _spawnedBackground = backgroundInstance.transform;
+            _spawnedBackground.localScale = backgroundPrefab.transform.localScale;
+            SyncBackgroundToFreeRoamTarget();
+        }
+
+        private void SyncBackgroundToFreeRoamTarget()
+        {
+            if (_spawnedBackground == null || Camera.main == null)
+                return;
+
+            Vector3 cameraPosition = Camera.main.transform.position;
+            _spawnedBackground.position = new Vector3(cameraPosition.x, cameraPosition.y, BackgroundWorldZ);
         }
     }
 }

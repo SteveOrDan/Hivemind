@@ -73,6 +73,9 @@ public class BeeClickHandler : MonoBehaviour
 
         currentSelectedBee = null;
 
+        if (global::Input.CameraController.Instance != null)
+            global::Input.CameraController.Instance.SetCameraFreeRoaming();
+
         if (BeeInfoPanelManager.Instance != null)
             BeeInfoPanelManager.Instance.HideBeeInfo();
     }
@@ -91,6 +94,9 @@ public class BeeClickHandler : MonoBehaviour
 
         currentSelectedBee = beeToSelect;
         currentSelectedBee.SetSelected(true);
+
+        if (global::Input.CameraController.Instance != null)
+            global::Input.CameraController.Instance.SetCameraFollowTarget(currentSelectedBee.transform);
 
         if (BeeInfoPanelManager.Instance != null)
             BeeInfoPanelManager.Instance.ShowBeeInfo(currentSelectedBee);

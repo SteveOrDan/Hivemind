@@ -120,6 +120,7 @@ namespace Input
                     Debug.Log("[Lavoro][Input] Trovato BeeActionClickHandler sotto il menu aperto.");
                     menuActionHandler.OnClicked();
                     BeeClickHandler.CloseOpenMenu();
+                    BeeClickHandler.ClearSelection();
                     return;
                 }
 
@@ -131,6 +132,7 @@ namespace Input
                     Debug.Log("[Lavoro][Input] Trovata ActionOption sotto il menu aperto.");
                     menuAction.BeeActionClick();
                     BeeClickHandler.CloseOpenMenu();
+                    BeeClickHandler.ClearSelection();
                     return;
                 }
 
@@ -182,6 +184,7 @@ namespace Input
                 Debug.Log("[Lavoro][Input] Trovato BeeActionClickHandler fuori dal menu prioritario.");
                 clickedActionHandler.OnClicked();
                 BeeClickHandler.CloseOpenMenu();
+                BeeClickHandler.ClearSelection();
                 return;
             }
 
@@ -191,6 +194,7 @@ namespace Input
                 Debug.Log("[Lavoro][Input] Trovata ActionOption fuori dal menu prioritario.");
                 clickedAction.BeeActionClick();
                 BeeClickHandler.CloseOpenMenu();
+                BeeClickHandler.ClearSelection();
                 return;
             }
 
