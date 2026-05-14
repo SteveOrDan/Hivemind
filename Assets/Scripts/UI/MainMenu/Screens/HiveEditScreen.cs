@@ -6,13 +6,13 @@ namespace UI.MainMenu.Screens
 {
     public class HiveEditScreen : ScreenUI
     {
-        [Header("Input fields")]
-        [SerializeField] private TMP_InputField hiveNameInput;
+        [Header("Input fields")] [SerializeField]
+        private TMP_InputField hiveNameInput;
 
-        [Header("Buttons")]
-        [SerializeField] private Button confirmButton;
+        [Header("Buttons")] [SerializeField] private Button confirmButton;
+
         [SerializeField] private Button cancelButton;
-        
+
         private void Awake()
         {
             confirmButton.onClick.AddListener(OnConfirm);
@@ -28,18 +28,18 @@ namespace UI.MainMenu.Screens
         public override void Open()
         {
             base.Open();
-            
+
             hiveNameInput.text = string.Empty;
         }
 
         private void OnConfirm()
         {
-            string hiveName = hiveNameInput.text.Trim();
+            var hiveName = hiveNameInput.text.Trim();
 
             if (string.IsNullOrEmpty(hiveName))
             {
                 Debug.LogWarning("[HiveFormScreen] Hive name cannot be empty.");
-                
+
                 return;
             }
 

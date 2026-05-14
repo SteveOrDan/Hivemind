@@ -1,23 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Text;
 using UnityEngine;
 
 namespace Console
 {
     public static class CommandParser
     {
-        public class ParseResult
-        {
-            public bool Success { get; set; }
-            public string CommandName { get; set; }
-            public string[] RawArgs { get; set; }
-            public string Error { get; set; }
-
-            public static ParseResult Fail(string error) =>
-                new() { Success = false, Error = error };
-        }
-
         /// Stage 1: tokenize raw input into name + raw string args
         public static ParseResult Tokenize(string input)
         {
@@ -47,9 +37,10 @@ namespace Console
             error = null;
 
             // Handle optional parameters: parameters may have defaults
-            int requiredCount = 0;
+            var requiredCount = 0;
             foreach (var p in parameters)
-                if (!p.HasDefaultValue) requiredCount++;
+                if (!p.HasDefaultValue)
+                    requiredCount++;
 
             if (rawArgs.Length < requiredCount)
             {
@@ -65,7 +56,7 @@ namespace Console
 
             coerced = new object[parameters.Length];
 
-            for (int i = 0; i < parameters.Length; i++)
+            for (var i = 0; i < parameters.Length; i++)
             {
                 if (i >= rawArgs.Length)
                 {
@@ -85,22 +76,24 @@ namespace Console
             return true;
         }
 
-        public static bool IsSupportedType(Type t) =>
-            t == typeof(int) ||
-            t == typeof(float) ||
-            t == typeof(double) ||
-            t == typeof(bool) ||
-            t == typeof(string) ||
-            t == typeof(Vector3) ||
-            t.IsEnum;
+        public static bool IsSupportedType(Type t)
+        {
+            return t == typeof(int) ||
+                   t == typeof(float) ||
+                   t == typeof(double) ||
+                   t == typeof(bool) ||
+                   t == typeof(string) ||
+                   t == typeof(Vector3) ||
+                   t.IsEnum;
+        }
 
         private static List<string> Tokenize_Internal(string input)
         {
-            var tokens  = new List<string>();
-            var current = new System.Text.StringBuilder();
-            bool inQuote = false;
+            var tokens = new List<string>();
+            var current = new StringBuilder();
+            var inQuote = false;
 
-            foreach (char c in input)
+            foreach (var c in input)
             {
                 if (c == '"')
                 {
@@ -115,6 +108,7 @@ namespace Console
                         tokens.Add(current.ToString());
                         current.Clear();
                     }
+
                     continue;
                 }
 
@@ -132,28 +126,65 @@ namespace Console
             result = null;
             try
             {
-                if (targetType == typeof(string)) { result = raw; return true; }
-                if (targetType == typeof(int)) { result = int.Parse(raw); return true; }
-                if (targetType == typeof(float)) { result = float.Parse(raw); return true; }
-                if (targetType == typeof(double)) { result = double.Parse(raw); return true; }
-                if (targetType == typeof(bool)) { result = ParseBool(raw); return true; }
-                if (targetType == typeof(Vector3)) { result = ParseVector3(raw); return true; }
+                if (targetType == typeof(string))
+                {
+                    result = raw;
+                    return true;
+                }
+
+                if (targetType == typeof(int))
+                {
+                    result = int.Parse(raw);
+                    return true;
+                }
+
+                if (targetType == typeof(float))
+                {
+                    result = float.Parse(raw);
+                    return true;
+                }
+
+                if (targetType == typeof(double))
+                {
+                    result = double.Parse(raw);
+                    return true;
+                }
+
+                if (targetType == typeof(bool))
+                {
+                    result = ParseBool(raw);
+                    return true;
+                }
+
+                if (targetType == typeof(Vector3))
+                {
+                    result = ParseVector3(raw);
+                    return true;
+                }
+
                 if (targetType.IsEnum)
                 {
-                    result = Enum.Parse(targetType, raw, ignoreCase: true);
+                    result = Enum.Parse(targetType, raw, true);
                     return true;
                 }
             }
-            catch { /* fall through to return false */ }
+            catch
+            {
+                /* fall through to return false */
+            }
+
             return false;
         }
 
-        private static bool ParseBool(string raw) => raw.ToLower() switch
+        private static bool ParseBool(string raw)
         {
-            "true" or "1" => true,
-            "false" or "0" => false,
-            _ => throw new FormatException($"Not a valid bool: {raw}")
-        };
+            return raw.ToLower() switch
+            {
+                "true" or "1" => true,
+                "false" or "0" => false,
+                _ => throw new FormatException($"Not a valid bool: {raw}")
+            };
+        }
 
         /// Accepts "1,2,3" or "1 2 3"
         private static Vector3 ParseVector3(string raw)
@@ -161,6 +192,19 @@ namespace Console
             var parts = raw.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length != 3) throw new FormatException();
             return new Vector3(float.Parse(parts[0]), float.Parse(parts[1]), float.Parse(parts[2]));
+        }
+
+        public class ParseResult
+        {
+            public bool Success { get; set; }
+            public string CommandName { get; set; }
+            public string[] RawArgs { get; set; }
+            public string Error { get; set; }
+
+            public static ParseResult Fail(string error)
+            {
+                return new ParseResult { Success = false, Error = error };
+            }
         }
     }
 }

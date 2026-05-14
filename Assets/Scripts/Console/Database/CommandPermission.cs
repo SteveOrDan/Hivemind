@@ -2,8 +2,8 @@
 {
     public enum CommandPermission
     {
-        Default, 
-        Cheat, 
+        Default,
+        Cheat,
         Admin
     }
 }

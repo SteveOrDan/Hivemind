@@ -7,15 +7,15 @@ namespace EditSystem.WorkbenchEditMode
     {
         [SerializeField] private Button selectButton;
         [SerializeField] private Image icon;
-        
+
         private WorkbenchDefinitionScrObj _workbenchDefinition;
 
         public void Init(WorkbenchDefinitionScrObj workbenchDefinition)
         {
             _workbenchDefinition = workbenchDefinition;
-            
+
             icon.sprite = workbenchDefinition.sprite;
-            
+
             selectButton.onClick.AddListener(OnClick);
         }
 

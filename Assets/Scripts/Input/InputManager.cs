@@ -1,8 +1,9 @@
+using Bee;
+using EditSystem.WorkbenchEditMode;
+using MouseInputs;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using Building;
-using EditSystem.WorkbenchEditMode;
 
 namespace Input
 {
@@ -19,6 +20,14 @@ namespace Input
     public class InputManager : MonoBehaviour
     {
         private static InputManager _instance;
+
+        [SerializeField] private InputContext initialContext;
+
+        private PlayerInputActions _actions;
+
+        private bool awaitingWorkbenchSelection;
+        private Bee.Bee pendingWorkbenchSelectionBee;
+
         public static InputManager Instance
         {
             get
@@ -29,10 +38,6 @@ namespace Input
             }
         }
 
-        private PlayerInputActions _actions;
-        private Bee pendingWorkbenchSelectionBee;
-        private bool awaitingWorkbenchSelection;
-
         public PlayerInputActions.GameActions Game => _actions.Game;
         public PlayerInputActions.ChatActions Chat => _actions.Chat;
         public PlayerInputActions.MainMenuActions MainMenu => _actions.MainMenu;
@@ -41,11 +46,7 @@ namespace Input
         public PlayerInputActions.FurnitureEditModeActions FurnitureEditMode => _actions.FurnitureEditMode;
         public PlayerInputActions.WorkbenchEditModeActions WorkbenchEditMode => _actions.WorkbenchEditMode;
         public PlayerInputActions.CameraActions Camera => _actions.Camera;
-
-        private InputContext _currentContext;
-        public InputContext CurrentContext => _currentContext;
-
-        [SerializeField] private InputContext initialContext;
+        public InputContext CurrentContext { get; private set; }
 
         private void Awake()
         {
@@ -62,24 +63,6 @@ namespace Input
             SwitchContext(initialContext);
         }
 
-        // Attiva la modalita in cui il click successivo su una workbench mette in coda
-        // l'azione di lavoro per l'ape indicata.
-        public void BeginWorkbenchSelection(Bee bee)
-        {
-            if (bee == null)
-                return;
-
-            pendingWorkbenchSelectionBee = bee;
-            awaitingWorkbenchSelection = true;
-            Debug.Log("[Lavoro] Seleziona una workbench per assegnare un'ape al lavoro.");
-        }
-
-        private void CancelWorkbenchSelection()
-        {
-            pendingWorkbenchSelectionBee = null;
-            awaitingWorkbenchSelection = false;
-        }
-
         private void Update()
         {
             if (awaitingWorkbenchSelection &&
@@ -93,26 +76,27 @@ namespace Input
                 return;
             }
 
-            if (_currentContext != InputContext.Game)
+            if (CurrentContext != InputContext.Game)
                 return;
 
             if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame)
                 return;
 
-            Vector2 screenPosition = _actions.Game.CursorPosition.ReadValue<Vector2>();
-            Vector3 worldPosition3D = MouseInput.GetWorldPosition(screenPosition);
-            Vector2 worldPosition = new Vector2(worldPosition3D.x, worldPosition3D.y);
+            var screenPosition = _actions.Game.CursorPosition.ReadValue<Vector2>();
+            var worldPosition3D = MouseInput.GetWorldPosition(screenPosition);
+            var worldPosition = new Vector2(worldPosition3D.x, worldPosition3D.y);
             Physics2D.SyncTransforms();
-            Collider2D[] hitColliders = Physics2D.OverlapPointAll(worldPosition);
-            Collider2D hitCollider = hitColliders.Length > 0 ? hitColliders[0] : null;
+            var hitColliders = Physics2D.OverlapPointAll(worldPosition);
+            var hitCollider = hitColliders.Length > 0 ? hitColliders[0] : null;
 
-            Debug.Log($"[Lavoro][Input] Click ricevuto. Menu aperto: {BeeClickHandler.CurrentOpenMenu != null}, In attesa bench: {awaitingWorkbenchSelection}, Hit: {hitColliders.Length}.");
+            Debug.Log(
+                $"[Lavoro][Input] Click ricevuto. Menu aperto: {BeeClickHandler.CurrentOpenMenu != null}, In attesa bench: {awaitingWorkbenchSelection}, Hit: {hitColliders.Length}.");
             LogHitColliders(hitColliders);
 
             if (BeeClickHandler.CurrentOpenMenu != null)
             {
                 Debug.Log("[Lavoro][Input] Controllo click sulle opzioni del menu ape.");
-                BeeActionClickHandler menuActionHandler = FindComponentInHitsUnderRoot<BeeActionClickHandler>(
+                var menuActionHandler = FindComponentInHitsUnderRoot<BeeActionClickHandler>(
                     hitColliders,
                     BeeClickHandler.CurrentOpenMenu.transform);
                 if (menuActionHandler != null)
@@ -124,7 +108,7 @@ namespace Input
                     return;
                 }
 
-                ActionOption menuAction = FindComponentInHitsUnderRoot<ActionOption>(
+                var menuAction = FindComponentInHitsUnderRoot<ActionOption>(
                     hitColliders,
                     BeeClickHandler.CurrentOpenMenu.transform);
                 if (menuAction != null)
@@ -149,7 +133,7 @@ namespace Input
             if (awaitingWorkbenchSelection)
             {
                 Debug.Log("[Lavoro][Input] Modalita selezione workbench attiva, controllo la bench cliccata.");
-                Workbench clickedWorkbench = FindComponentInHits<Workbench>(hitColliders);
+                var clickedWorkbench = FindComponentInHits<Workbench>(hitColliders);
 
                 if (clickedWorkbench != null)
                 {
@@ -161,12 +145,14 @@ namespace Input
                     }
                     else if (pendingWorkbenchSelectionBee != null)
                     {
-                        Debug.Log("[Lavoro][Input] La workbench ha posti liberi. Provo a mettere in coda il lavoro per l'ape selezionata.");
+                        Debug.Log(
+                            "[Lavoro][Input] La workbench ha posti liberi. Provo a mettere in coda il lavoro per l'ape selezionata.");
                         pendingWorkbenchSelectionBee.TryQueueWorkbenchAction(clickedWorkbench);
                     }
                     else
                     {
-                        Debug.LogWarning("[Lavoro][Input] Nessuna ape selezionata mentre ero in attesa della workbench.");
+                        Debug.LogWarning(
+                            "[Lavoro][Input] Nessuna ape selezionata mentre ero in attesa della workbench.");
                     }
 
                     CancelWorkbenchSelection();
@@ -174,11 +160,12 @@ namespace Input
                     return;
                 }
 
-                Debug.Log("[Lavoro][Input] Nessuna workbench trovata sul click corrente. Annullata la selezione workbench.");
+                Debug.Log(
+                    "[Lavoro][Input] Nessuna workbench trovata sul click corrente. Annullata la selezione workbench.");
                 CancelWorkbenchSelection();
             }
 
-            BeeActionClickHandler clickedActionHandler = FindComponentInHits<BeeActionClickHandler>(hitColliders);
+            var clickedActionHandler = FindComponentInHits<BeeActionClickHandler>(hitColliders);
             if (clickedActionHandler != null)
             {
                 Debug.Log("[Lavoro][Input] Trovato BeeActionClickHandler fuori dal menu prioritario.");
@@ -188,7 +175,7 @@ namespace Input
                 return;
             }
 
-            ActionOption clickedAction = FindComponentInHits<ActionOption>(hitColliders);
+            var clickedAction = FindComponentInHits<ActionOption>(hitColliders);
             if (clickedAction != null)
             {
                 Debug.Log("[Lavoro][Input] Trovata ActionOption fuori dal menu prioritario.");
@@ -208,21 +195,21 @@ namespace Input
                 return;
             }
 
-            QueenBeeClickHandler clickedQueenBee = FindComponentInHits<QueenBeeClickHandler>(hitColliders);
+            var clickedQueenBee = FindComponentInHits<QueenBeeClickHandler>(hitColliders);
             if (clickedQueenBee != null)
             {
                 clickedQueenBee.OnClicked();
                 return;
             }
 
-            LarvaClickHandler clickedLarva = FindComponentInHits<LarvaClickHandler>(hitColliders);
+            var clickedLarva = FindComponentInHits<LarvaClickHandler>(hitColliders);
             if (clickedLarva != null)
             {
                 clickedLarva.OnClicked();
                 return;
             }
 
-            BeeClickHandler clickedBee = FindComponentInHits<BeeClickHandler>(hitColliders);
+            var clickedBee = FindComponentInHits<BeeClickHandler>(hitColliders);
             if (clickedBee != null)
             {
                 clickedBee.OnClicked();
@@ -232,6 +219,29 @@ namespace Input
             BeeClickHandler.ClearSelection();
             QueenBeeClickHandler.ClearSelection();
             LarvaClickHandler.ClearSelection();
+        }
+
+        private void OnDestroy()
+        {
+            _actions?.Dispose();
+        }
+
+        // Attiva la modalita in cui il click successivo su una workbench mette in coda
+        // l'azione di lavoro per l'ape indicata.
+        public void BeginWorkbenchSelection(Bee.Bee bee)
+        {
+            if (bee == null)
+                return;
+
+            pendingWorkbenchSelectionBee = bee;
+            awaitingWorkbenchSelection = true;
+            Debug.Log("[Lavoro] Seleziona una workbench per assegnare un'ape al lavoro.");
+        }
+
+        private void CancelWorkbenchSelection()
+        {
+            pendingWorkbenchSelectionBee = null;
+            awaitingWorkbenchSelection = false;
         }
 
         public void SwitchContext(InputContext newContext)
@@ -283,7 +293,7 @@ namespace Input
                     break;
             }
 
-            _currentContext = newContext;
+            CurrentContext = newContext;
         }
 
         private static T FindComponentInHits<T>(Collider2D[] hitColliders) where T : Component
@@ -291,12 +301,12 @@ namespace Input
             if (hitColliders == null)
                 return null;
 
-            for (int i = 0; i < hitColliders.Length; i++)
+            for (var i = 0; i < hitColliders.Length; i++)
             {
                 if (hitColliders[i] == null)
                     continue;
 
-                T component = hitColliders[i].GetComponentInParent<T>();
+                var component = hitColliders[i].GetComponentInParent<T>();
                 if (component != null)
                     return component;
             }
@@ -309,16 +319,16 @@ namespace Input
             if (hitColliders == null || root == null)
                 return null;
 
-            for (int i = 0; i < hitColliders.Length; i++)
+            for (var i = 0; i < hitColliders.Length; i++)
             {
                 if (hitColliders[i] == null)
                     continue;
 
-                Transform hitTransform = hitColliders[i].transform;
+                var hitTransform = hitColliders[i].transform;
                 if (!hitTransform.IsChildOf(root))
                     continue;
 
-                T component = hitColliders[i].GetComponentInParent<T>();
+                var component = hitColliders[i].GetComponentInParent<T>();
                 if (component != null)
                     return component;
             }
@@ -334,24 +344,20 @@ namespace Input
                 return;
             }
 
-            Transform menuRoot = BeeClickHandler.CurrentOpenMenu != null
+            var menuRoot = BeeClickHandler.CurrentOpenMenu != null
                 ? BeeClickHandler.CurrentOpenMenu.transform
                 : null;
 
-            for (int i = 0; i < hitColliders.Length; i++)
+            for (var i = 0; i < hitColliders.Length; i++)
             {
-                Collider2D collider = hitColliders[i];
+                var collider = hitColliders[i];
                 if (collider == null)
                     continue;
 
-                bool isUnderMenu = menuRoot != null && collider.transform.IsChildOf(menuRoot);
-                Debug.Log($"[Lavoro][Input] Hit[{i}] = {collider.name} | Parent: {(collider.transform.parent != null ? collider.transform.parent.name : "None")} | SottoMenu: {isUnderMenu}");
+                var isUnderMenu = menuRoot != null && collider.transform.IsChildOf(menuRoot);
+                Debug.Log(
+                    $"[Lavoro][Input] Hit[{i}] = {collider.name} | Parent: {(collider.transform.parent != null ? collider.transform.parent.name : "None")} | SottoMenu: {isUnderMenu}");
             }
         }
-
-        private void OnDestroy() => _actions?.Dispose();
     }
 }
-
-
-

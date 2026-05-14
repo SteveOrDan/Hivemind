@@ -4,13 +4,12 @@ namespace UI
 {
     public class GameUIController : MonoBehaviour
     {
-        public static GameUIController Instance { get; private set; }
-        
         [SerializeField] private GameObject gameUI;
         [SerializeField] private GameObject editModeUI;
         [SerializeField] private GameObject chatUI;
         [SerializeField] private GameObject networkUI;
-        
+        public static GameUIController Instance { get; private set; }
+
         public GameObject GameUI => gameUI;
         public GameObject EditModeUI => editModeUI;
         public GameObject ChatUI => chatUI;
@@ -23,7 +22,7 @@ namespace UI
                 Destroy(gameObject);
                 return;
             }
-            
+
             Instance = this;
             DisableAll();
         }
@@ -51,7 +50,7 @@ namespace UI
             chatUI.SetActive(false);
             networkUI.SetActive(false);
         }
-        
+
         public void OpenGameUI()
         {
             DisableAll();
@@ -69,12 +68,11 @@ namespace UI
             DisableAll();
             networkUI.SetActive(true);
         }
-        
+
         public void OpenEditModeUI()
         {
             gameUI.SetActive(false);
             editModeUI.SetActive(true);
-
         }
     }
 }

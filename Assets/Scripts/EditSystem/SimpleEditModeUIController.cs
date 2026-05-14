@@ -1,61 +1,66 @@
 ﻿using System;
 using System.Collections;
+using UI;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace EditSystem
 {
     /// <summary>
-    /// Always-on building UI:
-    ///   HammerButton — the SOLE toggle for edit mode
-    ///   SubButtonsMask — height-animated, clips the 3 mode buttons
+    ///     Always-on building UI:
+    ///     HammerButton — the SOLE toggle for edit mode
+    ///     SubButtonsMask — height-animated, clips the 3 mode buttons
     ///     ├─ CellModeButton       — switches to Cell mode
     ///     ├─ FurnitureModeButton  — switches to Furniture mode + slides panel in
     ///     └─ WorkbenchModeButton  — switches to Workbench mode + slides panel in
     /// </summary>
     public class SimpleEditModeUIController : MonoBehaviour
     {
-        [Header("Hammer Button (the only toggle)")]
-        [SerializeField] private Button hammerButton;
-        
-        [Header("Hammer expansion")]
-        [SerializeField] private RectTransform hammerRect;
+        [Header("Hammer Button (the only toggle)")] [SerializeField]
+        private Button hammerButton;
+
+        [Header("Hammer expansion")] [SerializeField]
+        private RectTransform hammerRect;
+
         [SerializeField] private float hammerClosedHeight = 160f;
         [SerializeField] private float hammerOpenHeight = 640f;
-        
-        [Header("Mode Button Visuals")]
-        [SerializeField] private ModeButton cellModeButtonVisual;
+
+        [Header("Mode Button Visuals")] [SerializeField]
+        private ModeButton cellModeButtonVisual;
+
         [SerializeField] private ModeButton furnitureModeButtonVisual;
         [SerializeField] private ModeButton workbenchModeButtonVisual;
 
-        [Header("Sub-buttons (slide down on enter)")]
-        [SerializeField] private RectTransform subButtonsMask;
+        [Header("Sub-buttons (slide down on enter)")] [SerializeField]
+        private RectTransform subButtonsMask;
+
         [SerializeField] private float subButtonsFullHeight = 225f;
 
         [SerializeField] private Button cellEditModeButton;
         [SerializeField] private Button furnitureEditModeButton;
         [SerializeField] private Button workbenchEditModeButton;
 
-        [Header("Side Panels")]
-        [SerializeField] private RectTransform furnitureSidePanel;
+        [Header("Side Panels")] [SerializeField]
+        private RectTransform furnitureSidePanel;
+
         [SerializeField] private RectTransform workbenchSidePanel;
         [SerializeField] private float sidePanelOffscreenX = -250f;
 
-        [Header("Animation")]
-        [SerializeField] private float subButtonsDuration = 0.25f;
-        [SerializeField] private float sidePanelDuration  = 0.20f;
+        [Header("Animation")] [SerializeField] private float subButtonsDuration = 0.25f;
+
+        [SerializeField] private float sidePanelDuration = 0.20f;
 
         // Runtime state
         private RectTransform _activeSidePanel;
-        private Coroutine     _subCoroutine;
-        private Coroutine     _sideCoroutine;
+        private Coroutine _sideCoroutine;
+        private Coroutine _subCoroutine;
 
         #region Unity lifecycle
 
         private void Awake()
         {
-            hammerButton           .onClick.AddListener(ToggleEditMode);
-            cellEditModeButton     .onClick.AddListener(() => SwitchMode(EditMode.Cell));
+            hammerButton.onClick.AddListener(ToggleEditMode);
+            cellEditModeButton.onClick.AddListener(() => SwitchMode(EditMode.Cell));
             furnitureEditModeButton.onClick.AddListener(() => SwitchMode(EditMode.Furniture));
             workbenchEditModeButton.onClick.AddListener(() => SwitchMode(EditMode.Workbench));
 
@@ -66,8 +71,8 @@ namespace EditSystem
 
         private void OnDestroy()
         {
-            hammerButton           .onClick.RemoveAllListeners();
-            cellEditModeButton     .onClick.RemoveAllListeners();
+            hammerButton.onClick.RemoveAllListeners();
+            cellEditModeButton.onClick.RemoveAllListeners();
             furnitureEditModeButton.onClick.RemoveAllListeners();
             workbenchEditModeButton.onClick.RemoveAllListeners();
         }
@@ -88,7 +93,7 @@ namespace EditSystem
                 EditingSystemInputHandler.Instance.EnterEditMode(mode);
                 return;
             }
- 
+
             EditingSystemInputHandler.Instance.ActivateMode(mode);
             ShowSidePanelForMode(mode);
             UpdateSelectedVisuals(mode);
@@ -100,14 +105,14 @@ namespace EditSystem
 
         public void OnEnterEditMode(EditMode mode)
         {
-            AnimateSubButtons(open: true);
+            AnimateSubButtons(true);
             ShowSidePanelForMode(mode);
             UpdateSelectedVisuals(mode);
         }
- 
+
         public void OnExitEditMode()
         {
-            HideActiveSidePanel(onComplete: () => AnimateSubButtons(open: false));
+            HideActiveSidePanel(() => AnimateSubButtons(false));
             // Reset all buttons to off state on exit
             UpdateSelectedVisuals(null);
         }
@@ -118,16 +123,16 @@ namespace EditSystem
 
         private void ShowSidePanelForMode(EditMode mode)
         {
-            RectTransform next = mode switch
+            var next = mode switch
             {
                 EditMode.Furniture => furnitureSidePanel,
                 EditMode.Workbench => workbenchSidePanel,
-                _                  => null
+                _ => null
             };
 
             if (next == _activeSidePanel) return;
 
-            HideActiveSidePanel(onComplete: () =>
+            HideActiveSidePanel(() =>
             {
                 if (next != null) OpenSidePanel(next);
             });
@@ -138,7 +143,7 @@ namespace EditSystem
             _activeSidePanel = panel;
             panel.gameObject.SetActive(true);
             SetPanelX(panel, sidePanelOffscreenX);
-            AnimatePanelX(panel, targetX: 0f, sidePanelDuration);
+            AnimatePanelX(panel, 0f, sidePanelDuration);
         }
 
         private void HideActiveSidePanel(Action onComplete = null)
@@ -152,7 +157,7 @@ namespace EditSystem
             var panel = _activeSidePanel;
             _activeSidePanel = null;
 
-            AnimatePanelX(panel, sidePanelOffscreenX, sidePanelDuration, onComplete: () =>
+            AnimatePanelX(panel, sidePanelOffscreenX, sidePanelDuration, () =>
             {
                 panel.gameObject.SetActive(false);
                 onComplete?.Invoke();
@@ -165,9 +170,9 @@ namespace EditSystem
 
         private void AnimateSubButtons(bool open, Action onComplete = null)
         {
-            float maskTarget   = open ? subButtonsFullHeight : 0f;
-            float hammerTarget = open ? hammerOpenHeight   : hammerClosedHeight;
-    
+            var maskTarget = open ? subButtonsFullHeight : 0f;
+            var hammerTarget = open ? hammerOpenHeight : hammerClosedHeight;
+
             if (_subCoroutine != null) StopCoroutine(_subCoroutine);
             _subCoroutine = StartCoroutine(
                 AnimateBoth(subButtonsMask, maskTarget, hammerRect, hammerTarget,
@@ -179,26 +184,26 @@ namespace EditSystem
             RectTransform hammer, float hammerTargetH,
             float duration, Action onDone)
         {
-            float maskStartH   = mask.sizeDelta.y;
-            float hammerStartH = hammer.sizeDelta.y;
-            float elapsed = 0f;
+            var maskStartH = mask.sizeDelta.y;
+            var hammerStartH = hammer.sizeDelta.y;
+            var elapsed = 0f;
 
             while (elapsed < duration)
             {
                 elapsed += Time.deltaTime;
-                float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
-                mask.sizeDelta   = new Vector2(mask.sizeDelta.x,   Mathf.Lerp(maskStartH,   maskTargetH,   t));
+                var t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
+                mask.sizeDelta = new Vector2(mask.sizeDelta.x, Mathf.Lerp(maskStartH, maskTargetH, t));
                 hammer.sizeDelta = new Vector2(hammer.sizeDelta.x, Mathf.Lerp(hammerStartH, hammerTargetH, t));
                 yield return null;
             }
 
-            mask.sizeDelta   = new Vector2(mask.sizeDelta.x,   maskTargetH);
+            mask.sizeDelta = new Vector2(mask.sizeDelta.x, maskTargetH);
             hammer.sizeDelta = new Vector2(hammer.sizeDelta.x, hammerTargetH);
             onDone?.Invoke();
         }
 
         private void AnimatePanelX(RectTransform rect, float targetX, float duration,
-                                    Action onComplete = null)
+            Action onComplete = null)
         {
             if (_sideCoroutine != null) StopCoroutine(_sideCoroutine);
             _sideCoroutine = StartCoroutine(
@@ -206,15 +211,15 @@ namespace EditSystem
         }
 
         private static IEnumerator AnimateHeight(RectTransform rect, float targetH,
-                                                  float duration, Action onDone = null)
+            float duration, Action onDone = null)
         {
-            float startH  = rect.sizeDelta.y;
-            float elapsed = 0f;
+            var startH = rect.sizeDelta.y;
+            var elapsed = 0f;
 
             while (elapsed < duration)
             {
                 elapsed += Time.deltaTime;
-                float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
+                var t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
                 rect.sizeDelta = new Vector2(rect.sizeDelta.x, Mathf.Lerp(startH, targetH, t));
                 yield return null;
             }
@@ -224,15 +229,15 @@ namespace EditSystem
         }
 
         private static IEnumerator AnimateAnchoredX(RectTransform rect, float targetX,
-                                                     float duration, Action onDone = null)
+            float duration, Action onDone = null)
         {
-            float startX  = rect.anchoredPosition.x;
-            float elapsed = 0f;
+            var startX = rect.anchoredPosition.x;
+            var elapsed = 0f;
 
             while (elapsed < duration)
             {
                 elapsed += Time.deltaTime;
-                float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
+                var t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
                 rect.anchoredPosition = new Vector2(
                     Mathf.Lerp(startX, targetX, t),
                     rect.anchoredPosition.y);
@@ -247,15 +252,19 @@ namespace EditSystem
 
         #region Helpers
 
-        private static void InitSidePanel(RectTransform panel) =>
+        private static void InitSidePanel(RectTransform panel)
+        {
             panel.gameObject.SetActive(false);
+        }
 
-        private static void SetPanelX(RectTransform panel, float x) =>
+        private static void SetPanelX(RectTransform panel, float x)
+        {
             panel.anchoredPosition = new Vector2(x, panel.anchoredPosition.y);
-        
+        }
+
         private void UpdateSelectedVisuals(EditMode? activeMode)
         {
-            cellModeButtonVisual     ?.SetSelected(activeMode == EditMode.Cell);
+            cellModeButtonVisual?.SetSelected(activeMode == EditMode.Cell);
             furnitureModeButtonVisual?.SetSelected(activeMode == EditMode.Furniture);
             workbenchModeButtonVisual?.SetSelected(activeMode == EditMode.Workbench);
         }

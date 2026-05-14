@@ -13,53 +13,54 @@ namespace Chat
     public class ChatUI : NetworkBehaviour
     {
         public string playerName = "Player";
-        
-        [Header("Chat")]
-        [SerializeField] private GameObject chatRoot;
+
+        [Header("Chat")] [SerializeField] private GameObject chatRoot;
+
         [SerializeField] private Transform chatContent;
         [SerializeField] private ScrollRect chatScroll;
         [SerializeField] private TMP_InputField chatInputField;
         [SerializeField] private ChatMessage chatMessagePrefab;
-        
-        [Header("Chat Network")]
-        [SerializeField] private ChatNetworkManager chatNetworkManager;
-        
-        [Header("Commands DB")]
-        [SerializeField] private CommandDatabaseScrObj database;
 
-        [Header("Output Colors")]
-        [SerializeField] private Color colorInput = new(0.8f, 0.8f, 0.8f);
+        [Header("Chat Network")] [SerializeField]
+        private ChatNetworkManager chatNetworkManager;
+
+        [Header("Commands DB")] [SerializeField]
+        private CommandDatabaseScrObj database;
+
+        [Header("Output Colors")] [SerializeField]
+        private Color colorInput = new(0.8f, 0.8f, 0.8f);
+
         [SerializeField] private Color colorInfo = Color.white;
         [SerializeField] private Color colorSuccess = new(0.4f, 1f, 0.4f);
         [SerializeField] private Color colorError = new(1f, 0.4f, 0.4f);
         [SerializeField] private Color colorSystem = new(0.6f, 0.8f, 1f);
-        
-        private ConsoleController _controller;
 
-        private PlayerInputActions.ChatActions _chatInput; 
-        private PlayerInputActions.GameActions _defaultInput; 
-        
+        private PlayerInputActions.ChatActions _chatInput;
+
+        private ConsoleController _controller;
+        private PlayerInputActions.GameActions _defaultInput;
+
         private void Awake()
         {
             _controller = new ConsoleController(database);
 
             chatNetworkManager.OnMessageReceived.AddListener(AppendRaw);
-            
+
             chatRoot.SetActive(false);
         }
-        
+
         private void OnEnable()
         {
             _chatInput = InputManager.Instance.Chat;
             _defaultInput = InputManager.Instance.Game;
-            
+
             _chatInput.SubmitMessage.performed += HandleSubmit;
             _chatInput.CloseChat.performed += CloseChat;
             _chatInput.HistoryUp.performed += OnHistoryUp;
             _chatInput.HistoryDown.performed += OnHistoryDown;
-            
+
             _defaultInput.OpenChat.performed += OpenChat;
-            
+
             // Subscribe to console events
             _controller.OnOutput.AddListener(OnConsoleOutput);
             _controller.OnClear.AddListener(ClearFeed);
@@ -71,26 +72,26 @@ namespace Chat
             _chatInput.CloseChat.performed -= CloseChat;
             _chatInput.HistoryUp.performed -= OnHistoryUp;
             _chatInput.HistoryDown.performed -= OnHistoryDown;
-            
+
             _defaultInput.OpenChat.performed -= OpenChat;
-            
+
             // Unsubscribe from console events
             _controller.OnOutput.RemoveListener(OnConsoleOutput);
             _controller.OnClear.RemoveListener(ClearFeed);
         }
-        
+
         private void OnHistoryUp(InputAction.CallbackContext ctx)
         {
             chatInputField.text = _controller.History.NavigateUp();
             MoveCaretToEnd();
         }
-        
+
         private void OnHistoryDown(InputAction.CallbackContext ctx)
         {
             chatInputField.text = _controller.History.NavigateDown();
             MoveCaretToEnd();
         }
-        
+
         private void HandleSubmit(InputAction.CallbackContext ctx)
         {
             var input = chatInputField.text;
@@ -98,20 +99,16 @@ namespace Chat
             if (string.IsNullOrEmpty(input)) return;
 
             if (input.StartsWith("/"))
-            {
                 SubmitCommand(input);
-            }
             else
-            {
                 SendChatMessage(input);
-            }
         }
-        
+
         private void SubmitCommand(string input)
         {
             _controller.Submit(input);
             _controller.History.ResetNavigation();
-            
+
             chatInputField.text = "";
             chatInputField.ActivateInputField();
         }
@@ -119,7 +116,7 @@ namespace Chat
         private void SendChatMessage(string message)
         {
             chatInputField.text = "";
-            
+
             _controller.History.Add(message);
             _controller.History.ResetNavigation();
 
@@ -129,31 +126,28 @@ namespace Chat
                 return;
             }
 
-            string formatted = $"> <b>[{playerName}]</b>: {message}";
+            var formatted = $"> <b>[{playerName}]</b>: {message}";
             chatNetworkManager.Send(formatted);
         }
-        
+
         private void OnConsoleOutput(ConsoleOutputData outputData)
         {
             AppendRaw(ColorizeText(outputData.Text, ResolveColor(outputData.Type)));
         }
-        
+
         private void AppendRaw(string message)
         {
-            ChatMessage newMessage = Instantiate(chatMessagePrefab, chatContent);
+            var newMessage = Instantiate(chatMessagePrefab, chatContent);
             newMessage.SetMessage(message);
 
             Canvas.ForceUpdateCanvases();
             chatScroll.verticalNormalizedPosition = 0f;
         }
-        
+
         private void ClearFeed()
         {
             // TODO: Replace with object pooling
-            foreach (Transform child in chatContent)
-            {
-                Destroy(child.gameObject);
-            }
+            foreach (Transform child in chatContent) Destroy(child.gameObject);
         }
 
         private void OpenChat(InputAction.CallbackContext ctx)
@@ -162,14 +156,14 @@ namespace Chat
 
             chatInputField.ActivateInputField();
             chatInputField.Select();
-            
+
             InputManager.Instance.SwitchContext(InputContext.Chat);
         }
 
         private void CloseChat(InputAction.CallbackContext ctx)
         {
             chatRoot.SetActive(false);
-            
+
             InputManager.Instance.SwitchContext(InputContext.Game);
         }
 
@@ -179,17 +173,22 @@ namespace Chat
             chatInputField.stringPosition = chatInputField.text.Length;
         }
 
-        private string ColorizeText(string text, Color color) =>
-            $"<color=#{ColorUtility.ToHtmlStringRGBA(color)}>{text}</color>";
-
-        private Color ResolveColor(ConsoleOutputType type) => type switch
+        private string ColorizeText(string text, Color color)
         {
-            ConsoleOutputType.Input => colorInput,
-            ConsoleOutputType.Info => colorInfo,
-            ConsoleOutputType.Success => colorSuccess,
-            ConsoleOutputType.Error => colorError,
-            ConsoleOutputType.System => colorSystem,
-            _ => colorInfo
-        };
+            return $"<color=#{ColorUtility.ToHtmlStringRGBA(color)}>{text}</color>";
+        }
+
+        private Color ResolveColor(ConsoleOutputType type)
+        {
+            return type switch
+            {
+                ConsoleOutputType.Input => colorInput,
+                ConsoleOutputType.Info => colorInfo,
+                ConsoleOutputType.Success => colorSuccess,
+                ConsoleOutputType.Error => colorError,
+                ConsoleOutputType.System => colorSystem,
+                _ => colorInfo
+            };
+        }
     }
 }

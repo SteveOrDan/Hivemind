@@ -8,29 +8,6 @@ namespace Console.Database
 {
     public class CommandRegistry
     {
-        public class ResolvedCommand
-        {
-            public CommandEntry Data { get; }
-            public MethodInfo Method { get; }
-            public ParameterInfo[] Parameters { get; }
-            public object Target { get; private set; }
-
-            public string Signature => string.IsNullOrEmpty(Data.usage)
-                ? Data.commandName
-                : $"{Data.commandName} {Data.usage}";
-
-            public ResolvedCommand(CommandEntry data, MethodInfo method, object target)
-            {
-                Data = data;
-                Method = method;
-                Parameters = method.GetParameters();
-                Target = target;
-            }
-
-            public void SetTarget(object target) => Target = target;
-            public object Invoke(object[] args) => Method.Invoke(Target, args);
-        }
-
         // -------------------------------------------------------
         //  State
         // -------------------------------------------------------
@@ -61,14 +38,14 @@ namespace Console.Database
 
             // Bind to any commands that were loaded before this target registered
             foreach (var cmd in _commands.Values)
-            {
                 if (!cmd.Method.IsStatic && cmd.Method.DeclaringType == type)
                     cmd.SetTarget(target);
-            }
         }
 
         public void UnregisterTarget<T>() where T : IConsoleCommandTarget
-            => _targets.Remove(typeof(T));
+        {
+            _targets.Remove(typeof(T));
+        }
 
         // -------------------------------------------------------
         //  Initialization
@@ -78,11 +55,10 @@ namespace Console.Database
         public void LoadFromDatabase(CommandDatabaseScrObj database)
         {
             foreach (var entry in database.Entries)
-            {
                 try
                 {
-                    MethodInfo method = ResolveMethod(entry);
-                    
+                    var method = ResolveMethod(entry);
+
                     // For instance methods, target will be bound later via RegisterTarget()
                     var target = method.IsStatic ? null : TryGetTarget(method.DeclaringType);
                     Register(new ResolvedCommand(entry, method, target));
@@ -92,23 +68,31 @@ namespace Console.Database
                     Debug.LogError(
                         $"[Console] Failed to load command '{entry.commandName}': {ex.Message}");
                 }
-            }
 
             Debug.Log($"[Console] Registry ready. {_commands.Count} command(s) loaded.");
         }
 
-        public void Unregister(string name) => _commands.Remove(name);
+        public void Unregister(string name)
+        {
+            _commands.Remove(name);
+        }
 
         public bool TryGet(string name, out ResolvedCommand command)
-            => _commands.TryGetValue(name, out command);
+        {
+            return _commands.TryGetValue(name, out command);
+        }
 
         public IEnumerable<ResolvedCommand> GetAll()
-            => _commands.Values.OrderBy(c => c.Data.commandName);
+        {
+            return _commands.Values.OrderBy(c => c.Data.commandName);
+        }
 
         public IEnumerable<string> GetCompletions(string prefix)
-            => _commands.Keys
+        {
+            return _commands.Keys
                 .Where(k => k.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                 .OrderBy(k => k);
+        }
 
         private void Register(ResolvedCommand command)
         {
@@ -128,7 +112,7 @@ namespace Console.Database
             Debug.LogWarning(
                 $"[Console] No registered target for type '{type.Name}'. " +
                 $"Make sure '{type.Name}' implements IConsoleCommandTarget " +
-                $"and calls registry.RegisterTarget(this).");
+                "and calls registry.RegisterTarget(this).");
             return null;
         }
 
@@ -168,7 +152,38 @@ namespace Console.Database
                 var t = asm.GetType(typeName);
                 if (t != null) return t;
             }
+
             throw new Exception($"Cannot resolve type: {typeName}");
+        }
+
+        public class ResolvedCommand
+        {
+            public ResolvedCommand(CommandEntry data, MethodInfo method, object target)
+            {
+                Data = data;
+                Method = method;
+                Parameters = method.GetParameters();
+                Target = target;
+            }
+
+            public CommandEntry Data { get; }
+            public MethodInfo Method { get; }
+            public ParameterInfo[] Parameters { get; }
+            public object Target { get; private set; }
+
+            public string Signature => string.IsNullOrEmpty(Data.usage)
+                ? Data.commandName
+                : $"{Data.commandName} {Data.usage}";
+
+            public void SetTarget(object target)
+            {
+                Target = target;
+            }
+
+            public object Invoke(object[] args)
+            {
+                return Method.Invoke(Target, args);
+            }
         }
     }
 }

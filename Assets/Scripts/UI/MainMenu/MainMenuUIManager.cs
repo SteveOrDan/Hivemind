@@ -5,16 +5,16 @@ namespace UI.MainMenu
 {
     public class MainMenuUIManager : MonoBehaviour
     {
-        public static MainMenuUIManager Instance { get; private set; }
+        [Header("Screen Panels")] [SerializeField]
+        private ScreenUI mainMenuScreen;
 
-        [Header("Screen Panels")]
-        [SerializeField] private ScreenUI mainMenuScreen;
         [SerializeField] private ScreenUI hiveSelectionScreen;
         [SerializeField] private ScreenUI hiveCreationScreen;
         [SerializeField] private ScreenUI hiveEditScreen;
         [SerializeField] private ScreenUI settingsScreen;
-        
+
         private ScreenUI _currentScreen;
+        public static MainMenuUIManager Instance { get; private set; }
 
         private void Awake()
         {
@@ -23,19 +23,38 @@ namespace UI.MainMenu
                 Destroy(gameObject);
                 return;
             }
-            
+
             Instance = this;
 
             CloseAllScreens();
-            
+
             ShowMainMenuScreen();
         }
 
-        public void ShowMainMenuScreen() => SwitchTo(mainMenuScreen);
-        public void ShowSettingsScreen() => SwitchTo(settingsScreen);
-        public void ShowHiveSelectionScreen() => SwitchTo(hiveSelectionScreen);
-        public void ShowCreateHiveScreen() => SwitchTo(hiveCreationScreen);
-        public void ShowEditHiveScreen() => SwitchTo(hiveEditScreen);
+        public void ShowMainMenuScreen()
+        {
+            SwitchTo(mainMenuScreen);
+        }
+
+        public void ShowSettingsScreen()
+        {
+            SwitchTo(settingsScreen);
+        }
+
+        public void ShowHiveSelectionScreen()
+        {
+            SwitchTo(hiveSelectionScreen);
+        }
+
+        public void ShowCreateHiveScreen()
+        {
+            SwitchTo(hiveCreationScreen);
+        }
+
+        public void ShowEditHiveScreen()
+        {
+            SwitchTo(hiveEditScreen);
+        }
 
         private void SwitchTo(ScreenUI target)
         {

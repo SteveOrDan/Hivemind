@@ -12,12 +12,12 @@ namespace EditSystem.WorkbenchEditMode
         [SerializeField] private Transform buffsParent;
         [SerializeField] private BuffIconUI buffPrefab;
         [SerializeField] private int defaultWorkDurationTicks = DefaultWorkDurationTicks;
-        
-        public WorkbenchDefinitionScrObj Definition { get; private set; }
+        private readonly int[] _remainingWorkTicks = new int[MaxWorkers];
+        private readonly Bee.Bee[] _workerSlots = new Bee.Bee[MaxWorkers];
 
         private Stat _productionSpeed;
-        private readonly Bee[] _workerSlots = new Bee[MaxWorkers];
-        private readonly int[] _remainingWorkTicks = new int[MaxWorkers];
+
+        public WorkbenchDefinitionScrObj Definition { get; private set; }
 
         private void Awake()
         {
@@ -39,13 +39,14 @@ namespace EditSystem.WorkbenchEditMode
                 TimeManager.Instance.OnTickPassed -= HandleTickPassed;
         }
 
-        public void Init(WorkbenchDefinitionScrObj definition, Vector3 position, int rotation, bool mirrored, Sprite sprite)
+        public void Init(WorkbenchDefinitionScrObj definition, Vector3 position, int rotation, bool mirrored,
+            Sprite sprite)
         {
             Definition = definition;
             _productionSpeed = new Stat(definition.productionPerSecond);
-            
+
             WorkbenchesRegistry.Instance.PlacedWorkbenches.Add(this);
-            
+
             gameObject.SetActive(true);
             transform.position = position;
             gameObject.transform.rotation = Quaternion.Euler(0f, 0f, -rotation * 60f);
@@ -54,20 +55,17 @@ namespace EditSystem.WorkbenchEditMode
             EnsureClickSupport();
 
             foreach (var furniture in FurnitureRegistry.Instance.PlacedFurniture)
-            {
-                if (Vector3.Distance(furniture.gameObject.transform.position, gameObject.transform.position) <= furniture.Definition.buffRange)
-                {
+                if (Vector3.Distance(furniture.gameObject.transform.position, gameObject.transform.position) <=
+                    furniture.Definition.buffRange)
                     AddModifier(furniture.Definition.productionSpeedPercentageBuff, ModifierType.Percentage);
-                }
-            }
         }
 
         public void AddModifier(float value, ModifierType type)
         {
             _productionSpeed.AddModifier(value, type);
-            
+
             // Add icon?
-            BuffIconUI buff = Instantiate(buffPrefab, buffsParent);
+            var buff = Instantiate(buffPrefab, buffsParent);
             // buff.Init();
         }
 
@@ -75,11 +73,9 @@ namespace EditSystem.WorkbenchEditMode
         {
             CleanupWorkerSlots();
 
-            for (int i = 0; i < _workerSlots.Length; i++)
-            {
+            for (var i = 0; i < _workerSlots.Length; i++)
                 if (_workerSlots[i] == null)
                     return true;
-            }
 
             return false;
         }
@@ -89,21 +85,18 @@ namespace EditSystem.WorkbenchEditMode
             return defaultWorkDurationTicks;
         }
 
-        public bool TryReserveSlot(Bee bee)
+        public bool TryReserveSlot(Bee.Bee bee)
         {
             if (bee == null)
                 return false;
 
             CleanupWorkerSlots();
 
-            for (int i = 0; i < _workerSlots.Length; i++)
-            {
+            for (var i = 0; i < _workerSlots.Length; i++)
                 if (_workerSlots[i] == bee)
                     return true;
-            }
 
-            for (int i = 0; i < _workerSlots.Length; i++)
-            {
+            for (var i = 0; i < _workerSlots.Length; i++)
                 if (_workerSlots[i] == null)
                 {
                     _workerSlots[i] = bee;
@@ -111,68 +104,61 @@ namespace EditSystem.WorkbenchEditMode
                     Debug.Log("[Workbench] Un posto di lavoro e stato riservato.");
                     return true;
                 }
-            }
 
             return false;
         }
 
-        public bool StartWork(Bee bee, int workTicks)
+        public bool StartWork(Bee.Bee bee, int workTicks)
         {
             if (bee == null)
                 return false;
 
-            int clampedTicks = Mathf.Max(1, workTicks);
+            var clampedTicks = Mathf.Max(1, workTicks);
 
-            for (int i = 0; i < _workerSlots.Length; i++)
-            {
+            for (var i = 0; i < _workerSlots.Length; i++)
                 if (_workerSlots[i] == bee)
                 {
                     _remainingWorkTicks[i] = clampedTicks;
                     Debug.Log($"[Workbench] Un'ape ha iniziato a lavorare per {clampedTicks} tick.");
                     return true;
                 }
-            }
 
             if (!TryReserveSlot(bee))
                 return false;
 
-            for (int i = 0; i < _workerSlots.Length; i++)
-            {
+            for (var i = 0; i < _workerSlots.Length; i++)
                 if (_workerSlots[i] == bee)
                 {
                     _remainingWorkTicks[i] = clampedTicks;
                     Debug.Log($"[Workbench] Un'ape ha iniziato a lavorare per {clampedTicks} tick.");
                     return true;
                 }
-            }
 
             return false;
         }
 
-        public void ReleaseSlot(Bee bee)
+        public void ReleaseSlot(Bee.Bee bee)
         {
             if (bee == null)
                 return;
 
-            for (int i = 0; i < _workerSlots.Length; i++)
-            {
+            for (var i = 0; i < _workerSlots.Length; i++)
                 if (_workerSlots[i] == bee)
                 {
                     _workerSlots[i] = null;
                     _remainingWorkTicks[i] = 0;
                 }
-            }
         }
 
         public Vector3 GetInteractionWorldPosition(float zValue)
         {
-            Vector3 position = transform.position;
+            var position = transform.position;
             return new Vector3(position.x, position.y, zValue);
         }
 
         private void HandleTickPassed(int currentTick)
         {
-            for (int i = 0; i < _workerSlots.Length; i++)
+            for (var i = 0; i < _workerSlots.Length; i++)
             {
                 if (_workerSlots[i] == null || _remainingWorkTicks[i] <= 0)
                     continue;
@@ -183,17 +169,15 @@ namespace EditSystem.WorkbenchEditMode
 
         private void CleanupWorkerSlots()
         {
-            for (int i = 0; i < _workerSlots.Length; i++)
-            {
+            for (var i = 0; i < _workerSlots.Length; i++)
                 if (_workerSlots[i] == null)
                     _remainingWorkTicks[i] = 0;
-            }
         }
 
         private void EnsureClickSupport()
         {
-            Collider2D collider2D = GetComponent<Collider2D>();
-            BoxCollider2D boxCollider = collider2D as BoxCollider2D;
+            var collider2D = GetComponent<Collider2D>();
+            var boxCollider = collider2D as BoxCollider2D;
 
             if (boxCollider == null)
                 boxCollider = gameObject.AddComponent<BoxCollider2D>();
@@ -203,7 +187,7 @@ namespace EditSystem.WorkbenchEditMode
             if (spriteRenderer == null || spriteRenderer.sprite == null)
                 return;
 
-            Bounds spriteBounds = spriteRenderer.sprite.bounds;
+            var spriteBounds = spriteRenderer.sprite.bounds;
             boxCollider.size = spriteBounds.size;
             boxCollider.offset = spriteBounds.center;
         }

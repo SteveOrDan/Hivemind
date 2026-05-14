@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 
 namespace Console.Database
@@ -6,8 +7,7 @@ namespace Console.Database
     [CreateAssetMenu(menuName = "Console/Command Database", fileName = "CommandDatabase")]
     public class CommandDatabaseScrObj : ScriptableObject
     {
-        [SerializeField]
-        private List<CommandEntry> entries = new();
+        [SerializeField] private List<CommandEntry> entries = new();
 
         public IReadOnlyList<CommandEntry> Entries => entries;
 
@@ -15,13 +15,13 @@ namespace Console.Database
         public void ReplaceAll(List<CommandEntry> newEntries)
         {
             entries = newEntries;
-            UnityEditor.EditorUtility.SetDirty(this);
+            EditorUtility.SetDirty(this);
         }
 
         public void Clear()
         {
             entries.Clear();
-            UnityEditor.EditorUtility.SetDirty(this);
+            EditorUtility.SetDirty(this);
         }
 #endif
     }

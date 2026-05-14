@@ -1,12 +1,13 @@
-﻿using UnityEngine;
+﻿using UnityEditor;
+using UnityEngine;
 using UnityEngine.UI;
 
 namespace UI.MainMenu.Screens
 {
     public class MainMenuScreen : ScreenUI
     {
-        [Header("Buttons")]
-        [SerializeField] private Button playButton;
+        [Header("Buttons")] [SerializeField] private Button playButton;
+
         [SerializeField] private Button settingsButton;
         [SerializeField] private Button quitButton;
 
@@ -24,13 +25,20 @@ namespace UI.MainMenu.Screens
             quitButton.onClick.RemoveListener(OnQuitClicked);
         }
 
-        private void OnPlayClicked() => MainMenuUIManager.Instance.ShowHiveSelectionScreen();
-        private void OnSettingsClicked() => MainMenuUIManager.Instance.ShowSettingsScreen();
+        private void OnPlayClicked()
+        {
+            MainMenuUIManager.Instance.ShowHiveSelectionScreen();
+        }
+
+        private void OnSettingsClicked()
+        {
+            MainMenuUIManager.Instance.ShowSettingsScreen();
+        }
 
         private void OnQuitClicked()
         {
 #if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
+            EditorApplication.isPlaying = false;
 #else
             Application.Quit();
 #endif

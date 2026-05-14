@@ -13,7 +13,7 @@ namespace SaveAndLoad
     {
         public List<HiveRoomData> rooms;
 
-        public HiveData (List<HiveRoomData> rooms = null)
+        public HiveData(List<HiveRoomData> rooms = null)
         {
             this.rooms = rooms ?? new List<HiveRoomData>();
         }
@@ -35,8 +35,8 @@ namespace SaveAndLoad
         public void RemoveCell(Vector3Int cell)
         {
             var cell2D = new Vector2Int(cell.x, cell.y);
-            
-            for (int i = rooms.Count - 1; i >= 0; i--)
+
+            for (var i = rooms.Count - 1; i >= 0; i--)
             {
                 var room = rooms[i];
 
@@ -53,26 +53,24 @@ namespace SaveAndLoad
         public void AddFurniture(FurnitureData furnitureData, Vector2Int parentRoomCell)
         {
             foreach (var room in rooms)
-            {
                 if (room.cellPositions.Contains(parentRoomCell))
                 {
                     room.furniture.Add(furnitureData);
                     return;
                 }
-            }
+
             Debug.LogWarning($"Failed to add furniture! No room contained base grid coordinate {parentRoomCell}");
         }
 
         public void AddWorkbench(WorkbenchData workbenchData, Vector2Int parentRoomCell)
         {
             foreach (var room in rooms)
-            {
                 if (room.cellPositions.Contains(parentRoomCell))
                 {
                     room.workbenches.Add(workbenchData);
                     return;
                 }
-            }
+
             Debug.LogWarning($"Failed to add workbench! No room contained base grid coordinate {parentRoomCell}");
         }
     }
@@ -102,7 +100,7 @@ namespace SaveAndLoad
                 var cell = new Vector2Int(pos.x, pos.y);
                 cells.Add(cell);
             }
-            
+
             var furnitureData = (template.furniture ?? new List<RoomTemplate.FurnitureDataTemplate>())
                 .Select(f => new FurnitureData
                 {
@@ -130,11 +128,11 @@ namespace SaveAndLoad
                 furniture = furnitureData,
                 workbenches = workbenchData,
                 isPermaLocked = template.isPermaLocked,
-                isLocked = template.isLocked,
+                isLocked = template.isLocked
             };
         }
     }
-    
+
     [Serializable]
     public struct RoomTemplate
     {
@@ -171,7 +169,7 @@ namespace SaveAndLoad
         public int rotationAngle;
         public bool isMirrored;
     }
-    
+
     [Serializable]
     public struct WorkbenchData
     {

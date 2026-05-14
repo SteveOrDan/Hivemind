@@ -1,26 +1,26 @@
+using Bee.BeeMovement;
 using UnityEngine;
 
-namespace Bees
+namespace Bee.BeeState
 {
     /// <summary>
-    /// Agente di movimento dedicato alla regina.
-    ///
-    /// Responsabilita:
-    /// - vagare autonomamente nella NavMesh dell'alveare
-    /// - raggiungere una destinazione precisa quando la regina deve svolgere un compito
-    /// - fermarsi quando la regina dorme o entra in idle
-    /// - evitare la complessita del BeeAgent usato dalle api comuni
+    ///     Agente di movimento dedicato alla regina.
+    ///     Responsabilita:
+    ///     - vagare autonomamente nella NavMesh dell'alveare
+    ///     - raggiungere una destinazione precisa quando la regina deve svolgere un compito
+    ///     - fermarsi quando la regina dorme o entra in idle
+    ///     - evitare la complessita del BeeAgent usato dalle api comuni
     /// </summary>
-    [RequireComponent(typeof(BeeMovement))]
+    [RequireComponent(typeof(BeeMovement.BeeMovement))]
     public class QueenBeeAgent : MonoBehaviour
     {
         [SerializeField] private HiveNavMesh hiveNavMesh;
+        private bool _isInitialised;
+        private bool _isSleeping;
+        private BeeMovement.BeeMovement _movement;
 
         private BeeStateMachine _stateMachine;
         private BeeWander _wander;
-        private BeeMovement _movement;
-        private bool _isSleeping;
-        private bool _isInitialised;
 
         // True quando l'agente e pronto a ricevere comandi di movimento.
         public bool IsReady => _isInitialised && hiveNavMesh != null;
@@ -29,11 +29,12 @@ namespace Bees
         public BeeState CurrentState => _stateMachine.Current;
 
         // True quando la regina ha raggiunto la destinazione assegnata.
-        public bool HasReachedDestination => _stateMachine.Current == BeeState.MovingToTarget && _movement.HasReachedDestination;
+        public bool HasReachedDestination =>
+            _stateMachine.Current == BeeState.MovingToTarget && _movement.HasReachedDestination;
 
         private void Awake()
         {
-            _movement = GetComponent<BeeMovement>();
+            _movement = GetComponent<BeeMovement.BeeMovement>();
             _stateMachine = new BeeStateMachine();
             _wander = new BeeWander();
 
@@ -64,7 +65,7 @@ namespace Bees
 
             switch (_stateMachine.Current)
             {
-                case BeeState.Idle:   break;
+                case BeeState.Idle: break;
                 case BeeState.Wander: UpdateWander(); break;
                 case BeeState.MovingToTarget: UpdateMovingToTarget(); break;
             }
@@ -144,7 +145,7 @@ namespace Bees
         // Gestisce il wandering randomico della regina.
         private void UpdateWander()
         {
-            WanderPhase phaseBefore = _wander.Phase;
+            var phaseBefore = _wander.Phase;
             _wander.Tick(Time.deltaTime, hiveNavMesh);
 
             if (phaseBefore == WanderPhase.Idling && _wander.Phase == WanderPhase.Roaming)

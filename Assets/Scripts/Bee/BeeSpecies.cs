@@ -1,15 +1,16 @@
-using UnityEngine;
-
-public enum BeeSpecies
+namespace Bee
 {
-    HoneyBee,
-    BumbleBee,
-    CarpenterBee,
-    CuckooBee,
-    DiggerBee,
-    KillerBee,
-    JapaneseBee,
-    SweatBee,
-    Leafcutter,
-    VultureBee
+    public enum BeeSpecies
+    {
+        HoneyBee,
+        BumbleBee,
+        CarpenterBee,
+        CuckooBee,
+        DiggerBee,
+        KillerBee,
+        JapaneseBee,
+        SweatBee,
+        Leafcutter,
+        VultureBee
+    }
 }

@@ -1,22 +1,25 @@
 using UnityEngine;
 
 // Gestisce il click di un singolo esagono/azione senza mischiare l'input nella logica dell'azione.
-public class BeeActionClickHandler : MonoBehaviour
+namespace Bee
 {
-    // Azione da eseguire quando questo bottone viene cliccato.
-    [SerializeField] private ActionOption beeAction;
-
-    // Metodo richiamato dall'InputManager quando il raycast 2D colpisce questo bottone.
-    public void OnClicked()
+    public class BeeActionClickHandler : MonoBehaviour
     {
-        ActionOption targetAction = beeAction != null ? beeAction : GetComponentInParent<ActionOption>();
+        // Azione da eseguire quando questo bottone viene cliccato.
+        [SerializeField] private ActionOption beeAction;
 
-        if (targetAction == null)
+        // Metodo richiamato dall'InputManager quando il raycast 2D colpisce questo bottone.
+        public void OnClicked()
         {
-            Debug.LogWarning("BeeActionClickHandler non ha trovato una BeeAction associata.");
-            return;
-        }
+            var targetAction = beeAction != null ? beeAction : GetComponentInParent<ActionOption>();
 
-        targetAction.BeeActionClick();
+            if (targetAction == null)
+            {
+                Debug.LogWarning("BeeActionClickHandler non ha trovato una BeeAction associata.");
+                return;
+            }
+
+            targetAction.BeeActionClick();
+        }
     }
 }

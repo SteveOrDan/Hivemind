@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace EditSystem.FurnitureEditMode
 {
-    [CreateAssetMenu(menuName="Scriptable Objects/Furniture Registry")]
+    [CreateAssetMenu(menuName = "Scriptable Objects/Furniture Registry")]
     public class FurnitureRegistryScrObj : ScriptableObject
     {
         public List<FurnitureDefinitionScrObj> furnitures;

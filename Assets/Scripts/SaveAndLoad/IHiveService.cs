@@ -3,9 +3,9 @@
 namespace SaveAndLoad
 {
     /// <summary>
-    /// Contract for hive persistence operations.
-    /// Screen controllers depend on this interface, never on SaveAndLoadSystem directly.
-    /// This makes it easy to swap implementations or use a stub during development.
+    ///     Contract for hive persistence operations.
+    ///     Screen controllers depend on this interface, never on SaveAndLoadSystem directly.
+    ///     This makes it easy to swap implementations or use a stub during development.
     /// </summary>
     public interface IHiveService
     {
@@ -13,7 +13,7 @@ namespace SaveAndLoad
         List<HiveSummary> GetAllSummaries();
 
         /// <summary>
-        /// Creates a new hive: adds it to the manifest and writes an empty HiveData file.
+        ///     Creates a new hive: adds it to the manifest and writes an empty HiveData file.
         /// </summary>
         HiveSummary CreateHive(string hiveName);
 
@@ -24,8 +24,8 @@ namespace SaveAndLoad
         void DeleteHive(string id);
 
         /// <summary>
-        /// Loads the full HiveData for the given id.
-        /// Only called when entering the game scene.
+        ///     Loads the full HiveData for the given id.
+        ///     Only called when entering the game scene.
         /// </summary>
         GameData LoadGameData(string id);
 

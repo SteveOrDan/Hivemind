@@ -2,19 +2,19 @@
 
 public class RandomMover : MonoBehaviour
 {
-    [Header("Settings")]
-    [SerializeField] private float speed = 3.0f;
+    [Header("Settings")] [SerializeField] private float speed = 3.0f;
+
     [SerializeField] private float changeInterval = 2.0f;
 
     private Vector3 _currentDirection;
     private float _timer;
 
-    void Start()
+    private void Start()
     {
         PickRandomDirection();
     }
 
-    void Update()
+    private void Update()
     {
         transform.Translate(_currentDirection * (speed * Time.deltaTime));
 
@@ -26,10 +26,10 @@ public class RandomMover : MonoBehaviour
         }
     }
 
-    void PickRandomDirection()
+    private void PickRandomDirection()
     {
         _currentDirection = Random.onUnitSphere;
 
-        _currentDirection.z = 0; 
+        _currentDirection.z = 0;
     }
 }

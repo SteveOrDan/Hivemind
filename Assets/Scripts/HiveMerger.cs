@@ -9,12 +9,12 @@ public static class HiveMerger
     // Axial directions, valid in axial space only
     private static readonly Vector2Int[] Directions =
     {
-        new ( 1,  0), // SE
-        new (-1,  0), // NW
-        new ( 0,  1), // S
-        new ( 0, -1), // N
-        new ( 1, -1), // NE
-        new (-1,  1), // SW
+        new(1, 0), // SE
+        new(-1, 0), // NW
+        new(0, 1), // S
+        new(0, -1), // N
+        new(1, -1), // NE
+        new(-1, 1) // SW
     };
 
     public static Vector2Int FindTranslation(HiveData hiveA, HiveData hiveB)
@@ -30,29 +30,28 @@ public static class HiveMerger
 
         var (bestT, bestScore) = FindBestTranslation(cellsA, cellsB);
 
-        Debug.Log($"[HiveMerger] Best translation: {bestT}, touching edges: {bestScore}, total cells: {cellsA.Count + cellsB.Count}");
+        Debug.Log(
+            $"[HiveMerger] Best translation: {bestT}, touching edges: {bestScore}, total cells: {cellsA.Count + cellsB.Count}");
 
         return bestT;
     }
-    
+
     public static HiveData FlattenHives(List<(HiveData hiveData, Vector2Int axialOffset)> hives)
     {
         var mergedRooms = new List<HiveRoomData>();
 
         foreach (var (hiveData, axialOffset) in hives)
+        foreach (var room in hiveData.rooms)
         {
-            foreach (var room in hiveData.rooms)
-            {
-                var offsetCells = room.cellPositions
-                    .Select(cell => HexGrid.AxialToOddQ(HexGrid.OddQToAxial(cell) + axialOffset))
-                    .ToList();
+            var offsetCells = room.cellPositions
+                .Select(cell => HexGrid.AxialToOddQ(HexGrid.OddQToAxial(cell) + axialOffset))
+                .ToList();
 
-                mergedRooms.Add(new HiveRoomData
-                {
-                    id = room.id,
-                    cellPositions = offsetCells
-                });
-            }
+            mergedRooms.Add(new HiveRoomData
+            {
+                id = room.id,
+                cellPositions = offsetCells
+            });
         }
 
         return new HiveData(mergedRooms);
@@ -67,25 +66,19 @@ public static class HiveMerger
 
         var candidates = new HashSet<Vector2Int>();
         foreach (var a in boundaryA)
-        {
-            foreach (var b in boundaryB)
-            {
-                foreach (var d in Directions)
-                {
-                    candidates.Add(a - b - d);
-                }
-            }
-        }
+        foreach (var b in boundaryB)
+        foreach (var d in Directions)
+            candidates.Add(a - b - d);
 
         var bestOffset = Vector2Int.zero;
-        int bestScore = -1;
+        var bestScore = -1;
 
         foreach (var offset in candidates)
         {
             if (HasOverlap(cellsSetA, cellsSetB, offset))
                 continue;
 
-            int score = CountContact(cellsSetA, cellsSetB, offset);
+            var score = CountContact(cellsSetA, cellsSetB, offset);
 
             if (score > bestScore)
             {
@@ -100,24 +93,19 @@ public static class HiveMerger
     private static bool HasOverlap(HashSet<Vector2Int> cellsSetA, HashSet<Vector2Int> cellsSetB, Vector2Int offset)
     {
         foreach (var b in cellsSetB)
-        {
             if (cellsSetA.Contains(b + offset))
                 return true;
-        }
         return false;
     }
 
     private static int CountContact(HashSet<Vector2Int> cellsSetA, HashSet<Vector2Int> cellsSetB, Vector2Int offset)
     {
-        int score = 0;
+        var score = 0;
         foreach (var b in cellsSetB)
-        {
-            foreach (var d in Directions)
-            {
-                if (cellsSetA.Contains(b + offset + d))
-                    score++;
-            }
-        }
+        foreach (var d in Directions)
+            if (cellsSetA.Contains(b + offset + d))
+                score++;
+
         return score;
     }
 
@@ -125,16 +113,13 @@ public static class HiveMerger
     {
         var boundary = new HashSet<Vector2Int>();
         foreach (var cell in grid)
-        {
-            foreach (var d in Directions)
+        foreach (var d in Directions)
+            if (!grid.Contains(cell + d))
             {
-                if (!grid.Contains(cell + d))
-                {
-                    boundary.Add(cell);
-                    break;
-                }
+                boundary.Add(cell);
+                break;
             }
-        }
+
         return boundary;
     }
 
@@ -142,8 +127,8 @@ public static class HiveMerger
     {
         var cells = new HashSet<Vector2Int>();
         foreach (var room in hive.rooms)
-            foreach (var cell in room.cellPositions)
-                cells.Add(HexGrid.OddQToAxial(cell));
+        foreach (var cell in room.cellPositions)
+            cells.Add(HexGrid.OddQToAxial(cell));
         return cells;
     }
 }

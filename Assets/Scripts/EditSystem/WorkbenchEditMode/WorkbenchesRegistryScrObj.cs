@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace EditSystem.WorkbenchEditMode
 {
-    [CreateAssetMenu(menuName="Scriptable Objects/Workbenches Registry")]
+    [CreateAssetMenu(menuName = "Scriptable Objects/Workbenches Registry")]
     public class WorkbenchesRegistryScrObj : ScriptableObject
     {
         public List<WorkbenchDefinitionScrObj> workbenches;

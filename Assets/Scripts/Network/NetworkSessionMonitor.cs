@@ -6,8 +6,6 @@ namespace Network
 {
     public class NetworkSessionMonitor : MonoBehaviour
     {
-        public static NetworkSessionMonitor Instance { get; private set; }
-
         // HOST only - fires when a player fully joins the NGO session
         [HideInInspector] public UnityEvent<ulong> onPlayerConnected;
 
@@ -16,6 +14,7 @@ namespace Network
 
         // CLIENT only - fires if the connection to the host is lost mid-session
         [HideInInspector] public UnityEvent onHostLost;
+        public static NetworkSessionMonitor Instance { get; private set; }
 
         // Set to true before calling NetworkManager.Shutdown() to suppress
         // disconnect callbacks that would otherwise try to kick players from

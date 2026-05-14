@@ -21,15 +21,12 @@ namespace EditSystem.FurnitureEditMode
 
         private void SetUpAllRegistry()
         {
-            foreach (var furniture in FurnitureRegistry.Instance.GetAll())
-            {
-                AddFurniture(furniture);
-            }
+            foreach (var furniture in FurnitureRegistry.Instance.GetAll()) AddFurniture(furniture);
         }
 
         public void AddFurniture(FurnitureDefinitionScrObj furniture)
         {
-            FurnitureUISlotPrefab furnitureObj = _pool.Get();
+            var furnitureObj = _pool.Get();
             furnitureObj.Init(furniture);
         }
     }

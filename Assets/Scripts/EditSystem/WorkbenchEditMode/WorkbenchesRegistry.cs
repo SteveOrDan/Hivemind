@@ -5,16 +5,18 @@ namespace EditSystem.WorkbenchEditMode
 {
     public class WorkbenchesRegistry : MonoBehaviour
     {
-        private static readonly Vector3 FirstDebugWorkbenchSpawnPosition = new Vector3(-1.4f, 2.2f, 0f);
-        private static readonly Vector3 SecondDebugWorkbenchSpawnPosition = new Vector3(2.2f, -1.2f, 0f);
+        private static readonly Vector3 FirstDebugWorkbenchSpawnPosition = new(-1.4f, 2.2f, 0f);
+        private static readonly Vector3 SecondDebugWorkbenchSpawnPosition = new(2.2f, -1.2f, 0f);
+
+        [SerializeField] private WorkbenchesRegistryScrObj registry;
+
+        [Header("Debug Spawn")] [SerializeField]
+        private bool debugSpawnTwoWorkbenches;
+
+        [SerializeField] private Workbench debugWorkbenchPrefab;
 
         public static WorkbenchesRegistry Instance { get; private set; }
 
-        [SerializeField] private WorkbenchesRegistryScrObj registry;
-        [Header("Debug Spawn")]
-        [SerializeField] private bool debugSpawnTwoWorkbenches;
-        [SerializeField] private Workbench debugWorkbenchPrefab;
-        
         public List<Workbench> PlacedWorkbenches { get; } = new();
 
         private void Awake()
@@ -24,7 +26,7 @@ namespace EditSystem.WorkbenchEditMode
                 Destroy(gameObject);
                 return;
             }
-            
+
             Instance = this;
             registry.Init();
         }
@@ -58,10 +60,11 @@ namespace EditSystem.WorkbenchEditMode
             if (PlacedWorkbenches.Count > 0)
                 return;
 
-            WorkbenchDefinitionScrObj debugWorkbenchDefinition = GetDefaultDebugWorkbenchDefinition();
+            var debugWorkbenchDefinition = GetDefaultDebugWorkbenchDefinition();
             if (debugWorkbenchDefinition == null)
             {
-                Debug.LogWarning("[WorkbenchesRegistry] Debug spawn attivo ma il registry non contiene workbench disponibili.");
+                Debug.LogWarning(
+                    "[WorkbenchesRegistry] Debug spawn attivo ma il registry non contiene workbench disponibili.");
                 return;
             }
 
@@ -71,7 +74,7 @@ namespace EditSystem.WorkbenchEditMode
 
         private WorkbenchDefinitionScrObj GetDefaultDebugWorkbenchDefinition()
         {
-            List<WorkbenchDefinitionScrObj> workbenchDefinitions = GetAll();
+            var workbenchDefinitions = GetAll();
             if (workbenchDefinitions == null || workbenchDefinitions.Count == 0)
                 return null;
 
@@ -80,7 +83,7 @@ namespace EditSystem.WorkbenchEditMode
 
         private void SpawnDebugWorkbenchAt(WorkbenchDefinitionScrObj workbenchDefinition, Vector3 worldPosition)
         {
-            Workbench workbenchInstance = Instantiate(debugWorkbenchPrefab, transform);
+            var workbenchInstance = Instantiate(debugWorkbenchPrefab, transform);
 
             workbenchInstance.Init(
                 workbenchDefinition,

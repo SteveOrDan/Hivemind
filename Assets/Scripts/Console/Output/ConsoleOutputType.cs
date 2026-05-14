@@ -2,10 +2,10 @@
 {
     public enum ConsoleOutputType
     {
-        Input, 
-        Info, 
-        Success, 
-        Error, 
+        Input,
+        Info,
+        Success,
+        Error,
         System
     }
 }

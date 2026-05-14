@@ -10,8 +10,19 @@ namespace UI
         [HideInInspector] public UnityEvent onHoverExit;
         [HideInInspector] public UnityEvent onClick;
 
-        public void OnPointerEnter(PointerEventData eventData) => onHoverEnter?.Invoke();
-        public void OnPointerExit(PointerEventData eventData) => onHoverExit?.Invoke();
-        public void OnPointerClick(PointerEventData eventData) => onClick?.Invoke();
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            onClick?.Invoke();
+        }
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            onHoverEnter?.Invoke();
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            onHoverExit?.Invoke();
+        }
     }
 }

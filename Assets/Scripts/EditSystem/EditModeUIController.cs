@@ -5,23 +5,27 @@ namespace EditSystem
 {
     public class EditModeUIController : MonoBehaviour
     {
-        [Header("References")]
-        [SerializeField] private GameObject commonPanel;
-        [SerializeField] private Animator commonPanelAnimator;
-        [Space]
-        [SerializeField] private GameObject cellPanel;
-        [SerializeField] private Animator cellPanelAnimator;
-        [Space]
-        [SerializeField] private GameObject furniturePanel;
-        [SerializeField] private Animator furniturePanelAnimator;
-        [Space]
-        [SerializeField] private GameObject workbenchPanel;
-        [SerializeField] private Animator workbenchPanelAnimator;
-
         // --- Private Variables ---------------------------------------------------------------------------------------
-        
+
         private static readonly int OpenTrigger = Animator.StringToHash("Open");
         private static readonly int CloseTrigger = Animator.StringToHash("Close");
+
+        [Header("References")] [SerializeField]
+        private GameObject commonPanel;
+
+        [SerializeField] private Animator commonPanelAnimator;
+
+        [Space] [SerializeField] private GameObject cellPanel;
+
+        [SerializeField] private Animator cellPanelAnimator;
+
+        [Space] [SerializeField] private GameObject furniturePanel;
+
+        [SerializeField] private Animator furniturePanelAnimator;
+
+        [Space] [SerializeField] private GameObject workbenchPanel;
+
+        [SerializeField] private Animator workbenchPanelAnimator;
 
         private Animator _activeSectionAnimator;
         private GameObject _activeSectionPanel;
@@ -50,7 +54,7 @@ namespace EditSystem
             commonPanel.SetActive(true);
             commonPanelAnimator.SetTrigger(OpenTrigger);
         }
-        
+
         public void OnExitEditMode()
         {
             StartCoroutine(CloseAndDeactivate());
@@ -77,9 +81,9 @@ namespace EditSystem
 
         private IEnumerator SwitchSection(EditMode mode)
         {
-            GameObject nextPanel = GetPanel(mode);
-            Animator nextAnimator = GetAnimator(mode);
-            
+            var nextPanel = GetPanel(mode);
+            var nextAnimator = GetAnimator(mode);
+
             _activeSectionAnimator.SetTrigger(CloseTrigger);
             yield return new WaitForSeconds(GetClipLength(_activeSectionAnimator, "Close"));
             _activeSectionPanel.SetActive(false);
@@ -98,20 +102,26 @@ namespace EditSystem
             return 0f;
         }
 
-        private GameObject GetPanel(EditMode mode) => mode switch
+        private GameObject GetPanel(EditMode mode)
         {
-            EditMode.Cell => cellPanel,
-            EditMode.Furniture => furniturePanel,
-            EditMode.Workbench => workbenchPanel,
-            _ => null
-        };
+            return mode switch
+            {
+                EditMode.Cell => cellPanel,
+                EditMode.Furniture => furniturePanel,
+                EditMode.Workbench => workbenchPanel,
+                _ => null
+            };
+        }
 
-        private Animator GetAnimator(EditMode mode) => mode switch
+        private Animator GetAnimator(EditMode mode)
         {
-            EditMode.Cell => cellPanelAnimator,
-            EditMode.Furniture => furniturePanelAnimator,
-            EditMode.Workbench => workbenchPanelAnimator,
-            _ => null
-        };
+            return mode switch
+            {
+                EditMode.Cell => cellPanelAnimator,
+                EditMode.Furniture => furniturePanelAnimator,
+                EditMode.Workbench => workbenchPanelAnimator,
+                _ => null
+            };
+        }
     }
 }

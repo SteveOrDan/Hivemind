@@ -5,14 +5,20 @@ using UnityEngine;
 // Questo componente si occupa solo della UI, non della logica delle risorse.
 public class DisplayedResourcesManager : MonoBehaviour
 {
-    [Header("Resource Texts")]
-    [SerializeField] private TextMeshProUGUI honeyText;
+    [Header("Resource Texts")] [SerializeField]
+    private TextMeshProUGUI honeyText;
+
     [SerializeField] private TextMeshProUGUI resinText;
     [SerializeField] private TextMeshProUGUI waterText;
     [SerializeField] private TextMeshProUGUI glueText;
     [SerializeField] private TextMeshProUGUI pollenText;
     [SerializeField] private TextMeshProUGUI nectarText;
     [SerializeField] private TextMeshProUGUI foodText;
+
+    private void Start()
+    {
+        RefreshDisplayedResources();
+    }
 
     private void OnEnable()
     {
@@ -28,11 +34,6 @@ public class DisplayedResourcesManager : MonoBehaviour
             TimeManager.Instance.OnTickPassed -= HandleTickPassed;
     }
 
-    private void Start()
-    {
-        RefreshDisplayedResources();
-    }
-
     private void HandleTickPassed(int currentTick)
     {
         RefreshDisplayedResources();
@@ -43,7 +44,7 @@ public class DisplayedResourcesManager : MonoBehaviour
         if (ResourcesManager.Instance == null)
             return;
 
-        PlayerResources resources = ResourcesManager.Instance.GetTotalResources();
+        var resources = ResourcesManager.Instance.GetTotalResources();
 
         UpdateResourceText(honeyText, resources.honey);
         UpdateResourceText(resinText, resources.resin);

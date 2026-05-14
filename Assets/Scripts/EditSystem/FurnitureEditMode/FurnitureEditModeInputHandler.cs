@@ -1,5 +1,5 @@
-﻿using Building;
-using Input;
+﻿using Input;
+using MouseInputs;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -8,21 +8,21 @@ namespace EditSystem.FurnitureEditMode
     public class FurnitureEditModeInputHandler : MonoBehaviour
     {
         // --- References ----------------------------------------------------------------------------------------------
-        
-        [Header("References")]
-        [SerializeField] private Grid subGrid;
-        
-        // --- Public API ----------------------------------------------------------------------------------------------
-        
-        public static FurnitureEditModeInputHandler Instance { get; private set; }
-        
+
+        [Header("References")] [SerializeField]
+        private Grid subGrid;
+
+        private PlayerInputActions.FurnitureEditModeActions _furnitureEditModeActions;
+
         // --- Private variables ---------------------------------------------------------------------------------------
-        
+
         private Vector3Int _hoveredCell;
         private Vector3Int _lastHoveredCell = Vector3Int.one; // Use Vector3Int.one as null value
-        
-        private PlayerInputActions.FurnitureEditModeActions _furnitureEditModeActions;
-        
+
+        // --- Public API ----------------------------------------------------------------------------------------------
+
+        public static FurnitureEditModeInputHandler Instance { get; private set; }
+
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -30,10 +30,26 @@ namespace EditSystem.FurnitureEditMode
                 Destroy(gameObject);
                 return;
             }
-            
+
             Instance = this;
         }
-        
+
+        private void Update()
+        {
+            if (EditingSystemInputHandler.Instance == null) return;
+            if (!EditingSystemInputHandler.Instance.InFurnitureEditMode ||
+                !EditingSystemInputHandler.Instance.InEditMode) return;
+
+            var screenPos = _furnitureEditModeActions.CursorPosition.ReadValue<Vector2>();
+            _hoveredCell = MouseInput.GetCell(subGrid, screenPos);
+
+            if (_hoveredCell != _lastHoveredCell)
+            {
+                _lastHoveredCell = _hoveredCell;
+                FurnitureEditModeManager.Instance.UpdatePreview(_hoveredCell);
+            }
+        }
+
         private void OnEnable()
         {
             _furnitureEditModeActions = InputManager.Instance.FurnitureEditMode;
@@ -48,22 +64,6 @@ namespace EditSystem.FurnitureEditMode
             _furnitureEditModeActions.Place.performed -= OnPlace;
             _furnitureEditModeActions.Rotate.performed -= OnRotate;
             _furnitureEditModeActions.Mirror.performed -= OnMirror;
-        }
-
-        private void Update()
-        {
-            if (EditingSystemInputHandler.Instance == null) return;
-            if (!EditingSystemInputHandler.Instance.InFurnitureEditMode || 
-                !EditingSystemInputHandler.Instance.InEditMode) return;
-
-            Vector2 screenPos = _furnitureEditModeActions.CursorPosition.ReadValue<Vector2>();
-            _hoveredCell = MouseInput.GetCell(subGrid, screenPos);
-
-            if (_hoveredCell != _lastHoveredCell)
-            {
-                _lastHoveredCell = _hoveredCell;
-                FurnitureEditModeManager.Instance.UpdatePreview(_hoveredCell);
-            }
         }
 
         #region Input Callbacks

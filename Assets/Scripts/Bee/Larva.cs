@@ -4,167 +4,169 @@ using System.Text;
 using UnityEngine;
 
 // Rappresenta una singola larva che matura e poi si trasforma in una nuova ape.
-public class Larva : MonoBehaviour
+namespace Bee
 {
-    private const int TicksPerGameHour = 6;
-    private const int HoursPerDay = 24;
-    private const int DaysToMature = 3;
-    private const int TicksToMature = TicksPerGameHour * HoursPerDay * DaysToMature;
-
-    private readonly List<BeeSpecies> dna = new List<BeeSpecies>(4);
-    private int ticksUntilHatch = TicksToMature;
-    private bool selected;
-    private Nurcery ownerNurcery;
-
-    public IReadOnlyList<BeeSpecies> Dna => dna;
-    public int TicksUntilHatch => ticksUntilHatch;
-
-    private void OnEnable()
+    public class Larva : MonoBehaviour
     {
-        if (TimeManager.Instance != null)
-            TimeManager.Instance.OnTickPassed += HandleTickPassed;
-    }
+        private const int TicksPerGameHour = 6;
+        private const int HoursPerDay = 24;
+        private const int DaysToMature = 3;
+        private const int TicksToMature = TicksPerGameHour * HoursPerDay * DaysToMature;
 
-    private void Awake()
-    {
-        if (dna.Count == 0)
-            dna.Add(BeeSpecies.HoneyBee);
-    }
+        private readonly List<BeeSpecies> _dna = new(4);
+        private Nurcery _ownerNurcery;
+        private bool _selected;
 
-    private void OnDisable()
-    {
-        if (TimeManager.Instance != null)
-            TimeManager.Instance.OnTickPassed -= HandleTickPassed;
+        public IReadOnlyList<BeeSpecies> Dna => _dna;
+        public int TicksUntilHatch { get; private set; } = TicksToMature;
 
-        if (selected)
-            LarvaClickHandler.ClearSelection();
-    }
-
-    public void SetNurceryOwner(Nurcery nurcery)
-    {
-        ownerNurcery = nurcery;
-    }
-
-    public void ReceiveSpeciesGenes(IEnumerable<BeeSpecies> speciesGenes)
-    {
-        if (speciesGenes == null)
-            return;
-
-        dna.AddRange(speciesGenes);
-    }
-
-    public void ReceiveSpeciesGenes(BeeSpecies firstSpecies, BeeSpecies secondSpecies, BeeSpecies thirdSpecies)
-    {
-        dna.Add(firstSpecies);
-        dna.Add(secondSpecies);
-        dna.Add(thirdSpecies);
-    }
-
-    public bool IsSelected()
-    {
-        return selected;
-    }
-
-    public void SetSelected(bool isSelected)
-    {
-        selected = isSelected;
-
-        if (selected)
-            RefreshSelectedLarvaInfoPanel();
-    }
-
-    public override string ToString()
-    {
-        StringBuilder builder = new StringBuilder();
-        builder.AppendLine("Larva");
-        builder.AppendLine("{");
-        builder.AppendLine($"  Selected: {selected}");
-        builder.AppendLine($"  TicksUntilHatch: {ticksUntilHatch}");
-        builder.AppendLine("  DNA:");
-
-        if (dna.Count == 0)
+        private void Awake()
         {
-            builder.AppendLine("    None");
+            if (_dna.Count == 0)
+                _dna.Add(BeeSpecies.HoneyBee);
         }
-        else
-        {
-            var groupedSpecies = dna
-                .GroupBy(species => species)
-                .OrderByDescending(group => group.Count())
-                .ThenBy(group => group.Key.ToString());
 
-            foreach (var speciesGroup in groupedSpecies)
+        private void OnEnable()
+        {
+            if (TimeManager.Instance != null)
+                TimeManager.Instance.OnTickPassed += HandleTickPassed;
+        }
+
+        private void OnDisable()
+        {
+            if (TimeManager.Instance != null)
+                TimeManager.Instance.OnTickPassed -= HandleTickPassed;
+
+            if (_selected)
+                LarvaClickHandler.ClearSelection();
+        }
+
+        public void SetNurceryOwner(Nurcery nurcery)
+        {
+            _ownerNurcery = nurcery;
+        }
+
+        public void ReceiveSpeciesGenes(IEnumerable<BeeSpecies> speciesGenes)
+        {
+            if (speciesGenes == null)
+                return;
+
+            _dna.AddRange(speciesGenes);
+        }
+
+        public void ReceiveSpeciesGenes(BeeSpecies firstSpecies, BeeSpecies secondSpecies, BeeSpecies thirdSpecies)
+        {
+            _dna.Add(firstSpecies);
+            _dna.Add(secondSpecies);
+            _dna.Add(thirdSpecies);
+        }
+
+        public bool IsSelected()
+        {
+            return _selected;
+        }
+
+        public void SetSelected(bool isSelected)
+        {
+            _selected = isSelected;
+
+            if (_selected)
+                RefreshSelectedLarvaInfoPanel();
+        }
+
+        public override string ToString()
+        {
+            var builder = new StringBuilder();
+            builder.AppendLine("Larva");
+            builder.AppendLine("{");
+            builder.AppendLine($"  Selected: {_selected}");
+            builder.AppendLine($"  TicksUntilHatch: {TicksUntilHatch}");
+            builder.AppendLine("  DNA:");
+
+            if (_dna.Count == 0)
             {
-                float percentage = (speciesGroup.Count() / (float)dna.Count) * 100f;
-                builder.AppendLine($"    {speciesGroup.Key} {percentage:0.#}%");
+                builder.AppendLine("    None");
             }
+            else
+            {
+                var groupedSpecies = _dna
+                    .GroupBy(species => species)
+                    .OrderByDescending(group => group.Count())
+                    .ThenBy(group => group.Key.ToString());
+
+                foreach (var speciesGroup in groupedSpecies)
+                {
+                    var percentage = speciesGroup.Count() / (float)_dna.Count * 100f;
+                    builder.AppendLine($"    {speciesGroup.Key} {percentage:0.#}%");
+                }
+            }
+
+            builder.Append("}");
+            return builder.ToString();
         }
 
-        builder.Append("}");
-        return builder.ToString();
-    }
-
-    private void HandleTickPassed(int currentTick)
-    {
-        if (ticksUntilHatch <= 0)
-            return;
-
-        ticksUntilHatch--;
-
-        if (ticksUntilHatch <= 0)
+        private void HandleTickPassed(int currentTick)
         {
-            Hatch();
-            return;
+            if (TicksUntilHatch <= 0)
+                return;
+
+            TicksUntilHatch--;
+
+            if (TicksUntilHatch <= 0)
+            {
+                Hatch();
+                return;
+            }
+
+            if (_selected)
+                RefreshSelectedLarvaInfoPanel();
         }
 
-        if (selected)
-            RefreshSelectedLarvaInfoPanel();
-    }
-
-    private void Hatch()
-    {
-        BeeSpecies headSpecies = RollSpeciesFromDnaDistribution();
-        BeeSpecies bodySpecies = RollSpeciesFromDnaDistribution();
-        BeeSpecies stingerSpecies = RollSpeciesFromDnaDistribution();
-        GameObject spawnedBee = null;
-
-        if (ownerNurcery != null)
+        private void Hatch()
         {
-            spawnedBee = ownerNurcery.RequestBeeSpawnFromLarva(
-                transform.position,
-                headSpecies,
-                bodySpecies,
-                stingerSpecies);
+            var headSpecies = RollSpeciesFromDnaDistribution();
+            var bodySpecies = RollSpeciesFromDnaDistribution();
+            var stingerSpecies = RollSpeciesFromDnaDistribution();
+            GameObject spawnedBee = null;
+
+            if (_ownerNurcery != null)
+            {
+                spawnedBee = _ownerNurcery.RequestBeeSpawnFromLarva(
+                    transform.position,
+                    headSpecies,
+                    bodySpecies,
+                    stingerSpecies);
+            }
+            else
+            {
+                Debug.LogWarning("[Larva] Nursery owner mancante. La schiusa e stata annullata.");
+                return;
+            }
+
+            if (spawnedBee == null)
+            {
+                Debug.LogWarning("[Larva] La nuova ape non e stata creata. La larva resta in attesa.");
+                return;
+            }
+
+            Destroy(gameObject);
         }
-        else
+
+        private BeeSpecies RollSpeciesFromDnaDistribution()
         {
-            Debug.LogWarning("[Larva] Nursery owner mancante. La schiusa e stata annullata.");
-            return;
+            if (_dna.Count == 0)
+                return BeeSpecies.HoneyBee;
+
+            var randomIndex = Random.Range(0, _dna.Count);
+            return _dna[randomIndex];
         }
 
-        if (spawnedBee == null)
+        private void RefreshSelectedLarvaInfoPanel()
         {
-            Debug.LogWarning("[Larva] La nuova ape non e stata creata. La larva resta in attesa.");
-            return;
+            if (!_selected || BeeInfoPanelManager.Instance == null)
+                return;
+
+            BeeInfoPanelManager.Instance.ShowLarvaInfo(this);
         }
-
-        Destroy(gameObject);
-    }
-
-    private BeeSpecies RollSpeciesFromDnaDistribution()
-    {
-        if (dna.Count == 0)
-            return BeeSpecies.HoneyBee;
-
-        int randomIndex = Random.Range(0, dna.Count);
-        return dna[randomIndex];
-    }
-
-    private void RefreshSelectedLarvaInfoPanel()
-    {
-        if (!selected || BeeInfoPanelManager.Instance == null)
-            return;
-
-        BeeInfoPanelManager.Instance.ShowLarvaInfo(this);
     }
 }

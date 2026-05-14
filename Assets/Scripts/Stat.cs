@@ -7,22 +7,22 @@
 public class Stat
 {
     private readonly float _baseValue;
-    
-    private float _percentageModifier;
+
     private float _flatModifier;
-        
-    private float _finalValue;
-    public float FinalValue => _finalValue;
+
+    private float _percentageModifier;
 
     public Stat(float baseValue)
     {
         _baseValue = baseValue;
         UpdateValue();
     }
-    
+
+    public float FinalValue { get; private set; }
+
     public void UpdateValue()
     {
-        _finalValue = _baseValue * (1 + _percentageModifier) + _flatModifier;
+        FinalValue = _baseValue * (1 + _percentageModifier) + _flatModifier;
     }
 
     public void AddModifier(float value, ModifierType type)
@@ -36,7 +36,7 @@ public class Stat
                 _percentageModifier += value;
                 break;
         }
-        
+
         UpdateValue();
     }
 

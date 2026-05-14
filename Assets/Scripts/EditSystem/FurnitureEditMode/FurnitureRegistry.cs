@@ -5,9 +5,8 @@ namespace EditSystem.FurnitureEditMode
 {
     public class FurnitureRegistry : MonoBehaviour
     {
-        public static FurnitureRegistry Instance { get; private set; }
-
         [SerializeField] private FurnitureRegistryScrObj registry;
+        public static FurnitureRegistry Instance { get; private set; }
 
         public List<Furniture> PlacedFurniture { get; } = new();
 
@@ -18,7 +17,7 @@ namespace EditSystem.FurnitureEditMode
                 Destroy(gameObject);
                 return;
             }
-            
+
             Instance = this;
             registry.Init();
         }

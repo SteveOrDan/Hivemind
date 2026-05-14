@@ -4,9 +4,9 @@ using UnityEngine.Tilemaps;
 namespace EditSystem
 {
     /// <summary>
-    /// Creates Tilemap GameObjects with a TilemapRenderer attached.
-    /// Used by both BuildingSystem and FurnitureSystem to avoid duplicating
-    /// the same setup code.
+    ///     Creates Tilemap GameObjects with a TilemapRenderer attached.
+    ///     Used by both BuildingSystem and FurnitureSystem to avoid duplicating
+    ///     the same setup code.
     /// </summary>
     public static class TilemapFactory
     {

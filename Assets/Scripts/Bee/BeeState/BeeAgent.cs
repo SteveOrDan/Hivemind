@@ -1,24 +1,25 @@
-﻿using UnityEngine;
+﻿using Bee.BeeMovement;
+using UnityEngine;
 
-namespace Bees
+namespace Bee.BeeState
 {
-    [RequireComponent(typeof(BeeMovement))]
+    [RequireComponent(typeof(BeeMovement.BeeMovement))]
     public class BeeAgent : MonoBehaviour
     {
         [SerializeField] private HiveNavMesh hiveNavMesh;
+        private bool _isInitialised;
+        private bool _isSleeping;
+        private BeeMovement.BeeMovement _movement;
 
         private BeeStateMachine _stateMachine;
         private BeeWander _wander;
-        private BeeMovement _movement;
-        private bool _isSleeping;
-        private bool _isInitialised;
 
         public bool IsReady => _isInitialised && hiveNavMesh != null;
         public BeeState CurrentState => _stateMachine.Current;
 
         private void Awake()
         {
-            _movement = GetComponent<BeeMovement>();
+            _movement = GetComponent<BeeMovement.BeeMovement>();
             _stateMachine = new BeeStateMachine();
             _wander = new BeeWander();
         }
@@ -90,16 +91,12 @@ namespace Bees
 
             _isSleeping = isSleeping;
 
-            if (_isSleeping)
-            {
-                _movement.Stop();
-                return;
-            }
+            if (_isSleeping) _movement.Stop();
         }
 
         private void UpdateWander()
         {
-            WanderPhase phaseBefore = _wander.Phase;
+            var phaseBefore = _wander.Phase;
             _wander.Tick(Time.deltaTime, hiveNavMesh);
 
             if (phaseBefore == WanderPhase.Idling && _wander.Phase == WanderPhase.Roaming)

@@ -26,17 +26,20 @@ public struct PlayerResources : INetworkSerializable, IEquatable<PlayerResources
     public float nectar;
     public float food;
 
-    public float Get(GameResource resource) => resource switch
+    public float Get(GameResource resource)
     {
-        GameResource.Honey => honey,
-        GameResource.Resin => resin,
-        GameResource.Water => water,
-        GameResource.Glue => glue,
-        GameResource.Pollen => pollen,
-        GameResource.Nectar => nectar,
-        GameResource.Food => food,
-        _ => 0
-    };
+        return resource switch
+        {
+            GameResource.Honey => honey,
+            GameResource.Resin => resin,
+            GameResource.Water => water,
+            GameResource.Glue => glue,
+            GameResource.Pollen => pollen,
+            GameResource.Nectar => nectar,
+            GameResource.Food => food,
+            _ => 0
+        };
+    }
 
     public void Set(GameResource resource, float value)
     {
@@ -63,34 +66,37 @@ public struct PlayerResources : INetworkSerializable, IEquatable<PlayerResources
         serializer.SerializeValue(ref food);
     }
 
-    public bool Equals(PlayerResources other) =>
-        Mathf.Approximately(honey, other.honey) &&
-        Mathf.Approximately(resin, other.resin) &&
-        Mathf.Approximately(water, other.water) &&
-        Mathf.Approximately(glue, other.glue) &&
-        Mathf.Approximately(pollen, other.pollen) &&
-        Mathf.Approximately(nectar, other.nectar) &&
-        Mathf.Approximately(food, other.food);
+    public bool Equals(PlayerResources other)
+    {
+        return Mathf.Approximately(honey, other.honey) &&
+               Mathf.Approximately(resin, other.resin) &&
+               Mathf.Approximately(water, other.water) &&
+               Mathf.Approximately(glue, other.glue) &&
+               Mathf.Approximately(pollen, other.pollen) &&
+               Mathf.Approximately(nectar, other.nectar) &&
+               Mathf.Approximately(food, other.food);
+    }
 
-    public bool IsEmpty() =>
-        Mathf.Approximately(honey, 0f) &&
-        Mathf.Approximately(resin, 0f) &&
-        Mathf.Approximately(water, 0f) &&
-        Mathf.Approximately(glue, 0f) &&
-        Mathf.Approximately(pollen, 0f) &&
-        Mathf.Approximately(nectar, 0f) &&
-        Mathf.Approximately(food, 0f);
+    public bool IsEmpty()
+    {
+        return Mathf.Approximately(honey, 0f) &&
+               Mathf.Approximately(resin, 0f) &&
+               Mathf.Approximately(water, 0f) &&
+               Mathf.Approximately(glue, 0f) &&
+               Mathf.Approximately(pollen, 0f) &&
+               Mathf.Approximately(nectar, 0f) &&
+               Mathf.Approximately(food, 0f);
+    }
 
     public override string ToString()
     {
-        return $"Honey: {honey}, Resin: {resin}, Water: {water}, Glue: {glue}, Pollen: {pollen}, Nectar: {nectar}, Food: {food}";
+        return
+            $"Honey: {honey}, Resin: {resin}, Water: {water}, Glue: {glue}, Pollen: {pollen}, Nectar: {nectar}, Food: {food}";
     }
 }
 
 public class ResourcesManager : NetworkBehaviour
 {
-    public static ResourcesManager Instance { get; private set; }
-
     [Header("Starting Resources")]
     [SerializeField] private float honey = 1000f;
     [SerializeField] private float resin = 1000f;
@@ -99,6 +105,7 @@ public class ResourcesManager : NetworkBehaviour
     [SerializeField] private float pollen = 1000f;
     [SerializeField] private float nectar = 1000f;
     [SerializeField] private float food = 1000f;
+    private readonly Dictionary<ulong, int> _clientToSlot = new();
 
     private readonly NetworkVariable<PlayerResources> _res0 = new();
     private readonly NetworkVariable<PlayerResources> _res1 = new();
@@ -106,7 +113,7 @@ public class ResourcesManager : NetworkBehaviour
     private readonly NetworkVariable<PlayerResources> _res3 = new();
 
     private NetworkVariable<PlayerResources>[] _networkedPlayerResources;
-    private readonly Dictionary<ulong, int> _clientToSlot = new();
+    public static ResourcesManager Instance { get; private set; }
 
     private void Awake()
     {
@@ -130,12 +137,12 @@ public class ResourcesManager : NetworkBehaviour
     {
         _networkedPlayerResources = new[] { _res0, _res1, _res2, _res3 };
 
-        for (int i = 0; i < _networkedPlayerResources.Length; i++)
+        for (var i = 0; i < _networkedPlayerResources.Length; i++)
         {
-            int slotIndex = i;
+            var slotIndex = i;
             _networkedPlayerResources[i].OnValueChanged += (_, next) =>
             {
-                ulong playerId = GetClientIdFromSlot(slotIndex);
+                var playerId = GetClientIdFromSlot(slotIndex);
                 OnResourceValueChange(playerId, next);
             };
         }
@@ -146,10 +153,8 @@ public class ResourcesManager : NetworkBehaviour
     private ulong GetClientIdFromSlot(int slot)
     {
         foreach (var kvp in _clientToSlot)
-        {
             if (kvp.Value == slot)
                 return kvp.Key;
-        }
         return 0;
     }
 
@@ -169,7 +174,7 @@ public class ResourcesManager : NetworkBehaviour
 
     public PlayerResources GetTotalResources()
     {
-        PlayerResources totalResources = new PlayerResources();
+        var totalResources = new PlayerResources();
 
         foreach (var resource in _networkedPlayerResources)
         {
@@ -205,13 +210,13 @@ public class ResourcesManager : NetworkBehaviour
 
         _clientToSlot[clientId] = GetNextFreeSlot();
 
-        if (!_clientToSlot.TryGetValue(clientId, out int slot))
+        if (!_clientToSlot.TryGetValue(clientId, out var slot))
         {
             Debug.LogWarning($"[ResourcesManager] RegisterPlayer: failed to get slot for client {clientId}");
             return;
         }
 
-        PlayerResources resourcesToAssign = resources.IsEmpty() ? GetStartingResources() : resources;
+        var resourcesToAssign = resources.IsEmpty() ? GetStartingResources() : resources;
 
         Debug.Log($"[Risorse] Risorse del giocatore {clientId} caricate.");
 
@@ -221,15 +226,16 @@ public class ResourcesManager : NetworkBehaviour
     private int GetNextFreeSlot()
     {
         var usedSlots = new HashSet<int>(_clientToSlot.Values);
-        for (int i = 0; i < 4; i++)
-            if (!usedSlots.Contains(i)) return i;
+        for (var i = 0; i < 4; i++)
+            if (!usedSlots.Contains(i))
+                return i;
 
         throw new Exception("Session is full");
     }
 
     public float GetResource(ulong clientId, GameResource resource)
     {
-        if (!_clientToSlot.TryGetValue(clientId, out int slot)) return 0;
+        if (!_clientToSlot.TryGetValue(clientId, out var slot)) return 0;
         return _networkedPlayerResources[slot].Value.Get(resource);
     }
 
@@ -260,7 +266,7 @@ public class ResourcesManager : NetworkBehaviour
 
         foreach (var slot in _clientToSlot.Values)
         {
-            PlayerResources current = _networkedPlayerResources[slot].Value;
+            var current = _networkedPlayerResources[slot].Value;
             current.Set(resource, current.Get(resource) + amount / _clientToSlot.Count);
             _networkedPlayerResources[slot].Value = current;
         }
@@ -276,7 +282,8 @@ public class ResourcesManager : NetworkBehaviour
 
         if (GetTotalResource(resource) < amount)
         {
-            Debug.LogWarning($"[ResourcesManager] Consume: not enough {resource}. Required: {amount}, Available: {GetTotalResource(resource)}");
+            Debug.LogWarning(
+                $"[ResourcesManager] Consume: not enough {resource}. Required: {amount}, Available: {GetTotalResource(resource)}");
             return false;
         }
 
@@ -300,8 +307,8 @@ public class ResourcesManager : NetworkBehaviour
 
         foreach (var slot in availablePlayerSlots)
         {
-            PlayerResources current = _networkedPlayerResources[slot].Value;
-            float newValue = current.Get(resource) - amount / _clientToSlot.Count;
+            var current = _networkedPlayerResources[slot].Value;
+            var newValue = current.Get(resource) - amount / _clientToSlot.Count;
 
             if (newValue < 0)
             {

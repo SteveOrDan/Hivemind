@@ -14,27 +14,24 @@ namespace EditSystem.WorkbenchEditMode
             Init();
         }
 
-        private void Init()
-        {
-            _pool = new ObjectPooler<WorkbenchUISlotPrefab>(workbenchSlotPrefab, workbenchPanelParent, 5);
-        }
-
         private void Start()
         {
             SetUpAllRegistry();
         }
 
+        private void Init()
+        {
+            _pool = new ObjectPooler<WorkbenchUISlotPrefab>(workbenchSlotPrefab, workbenchPanelParent, 5);
+        }
+
         private void SetUpAllRegistry()
         {
-            foreach (var workbench in WorkbenchesRegistry.Instance.GetAll())
-            {
-                AddFurniture(workbench);
-            }
+            foreach (var workbench in WorkbenchesRegistry.Instance.GetAll()) AddFurniture(workbench);
         }
 
         public void AddFurniture(WorkbenchDefinitionScrObj workbench)
         {
-            WorkbenchUISlotPrefab furnitureObj = _pool.Get();
+            var furnitureObj = _pool.Get();
             furnitureObj.Init(workbench);
         }
     }

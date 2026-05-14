@@ -8,13 +8,13 @@ namespace Console
 {
     public class ConsoleController : IConsoleCommandTarget
     {
-        public readonly UnityEvent<ConsoleOutputData> OnOutput = new();
-        public readonly UnityEvent OnClear = new();
+        private readonly CommandExecutor _executor;
 
         private readonly CommandRegistry _registry;
-        private readonly CommandExecutor _executor;
-        
+
         public readonly ChatHistory History = new();
+        public readonly UnityEvent OnClear = new();
+        public readonly UnityEvent<ConsoleOutputData> OnOutput = new();
 
         public ConsoleController(CommandDatabaseScrObj database)
         {
@@ -22,7 +22,7 @@ namespace Console
             _executor = new CommandExecutor(_registry);
 
             _registry.LoadFromDatabase(database);
-            
+
             var builtIns = new ConsoleBuiltInCommands(_registry, () => OnClear?.Invoke());
             _registry.RegisterTarget(builtIns);
         }
@@ -37,11 +37,18 @@ namespace Console
         }
 
         public IEnumerable<string> GetCompletions(string prefix)
-            => _registry.GetCompletions(prefix);
+        {
+            return _registry.GetCompletions(prefix);
+        }
 
         public void SetPermission(CommandPermission level)
-            => _executor.SetPermission(level);
+        {
+            _executor.SetPermission(level);
+        }
 
-        private void Emit(ConsoleOutputData data) => OnOutput?.Invoke(data);
+        private void Emit(ConsoleOutputData data)
+        {
+            OnOutput?.Invoke(data);
+        }
     }
 }

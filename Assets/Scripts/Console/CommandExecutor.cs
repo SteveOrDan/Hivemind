@@ -10,9 +10,15 @@ namespace Console
         private readonly CommandRegistry _registry;
         private CommandPermission _currentPermission = CommandPermission.Default;
 
-        public CommandExecutor(CommandRegistry registry) => _registry = registry;
+        public CommandExecutor(CommandRegistry registry)
+        {
+            _registry = registry;
+        }
 
-        public void SetPermission(CommandPermission level) => _currentPermission = level;
+        public void SetPermission(CommandPermission level)
+        {
+            _currentPermission = level;
+        }
 
         public ConsoleOutputData Execute(string rawInput)
         {

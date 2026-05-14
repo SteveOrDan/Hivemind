@@ -4,17 +4,15 @@ using UnityEngine;
 namespace EditSystem
 {
     /// <summary>
-    /// Pure hex grid math. No state, no MonoBehaviour — just geometry.
-    ///
-    /// Designed for a flat-top hex grid with Cell Swizzle = YXZ, where:
-    ///   cell.x = visual row, cell.y = visual column
-    ///
-    /// Two coordinate systems are used:
-    ///   Offset (odd-q): what Unity's Grid returns from WorldToCell.
-    ///                   Parity-dependent arithmetic — neighbour offsets differ
-    ///                   between even and odd columns.
-    ///   Axial (q, r):   column-and-diagonal system where arithmetic is linear.
-    ///                   Used for footprint offsets and rotation/mirror math.
+    ///     Pure hex grid math. No state, no MonoBehaviour — just geometry.
+    ///     Designed for a flat-top hex grid with Cell Swizzle = YXZ, where:
+    ///     cell.x = visual row, cell.y = visual column
+    ///     Two coordinate systems are used:
+    ///     Offset (odd-q): what Unity's Grid returns from WorldToCell.
+    ///     Parity-dependent arithmetic — neighbour offsets differ
+    ///     between even and odd columns.
+    ///     Axial (q, r):   column-and-diagonal system where arithmetic is linear.
+    ///     Used for footprint offsets and rotation/mirror math.
     /// </summary>
     public static class HexGrid
     {
@@ -25,45 +23,45 @@ namespace EditSystem
         {
             new[] // even column
             {
-                new Vector2Int( 0, +1), // N
-                new Vector2Int( 0, -1), // S
-                new Vector2Int(+1,  0), // NE
-                new Vector2Int(-1,  0), // NW
+                new Vector2Int(0, +1), // N
+                new Vector2Int(0, -1), // S
+                new Vector2Int(+1, 0), // NE
+                new Vector2Int(-1, 0), // NW
                 new Vector2Int(+1, -1), // SE
-                new Vector2Int(-1, -1), // SW
+                new Vector2Int(-1, -1) // SW
             },
             new[] // odd column
             {
-                new Vector2Int( 0, +1), // N
-                new Vector2Int( 0, -1), // S
+                new Vector2Int(0, +1), // N
+                new Vector2Int(0, -1), // S
                 new Vector2Int(+1, +1), // NE
                 new Vector2Int(-1, +1), // NW
-                new Vector2Int(+1,  0), // SE
-                new Vector2Int(-1,  0), // SW
-            },
+                new Vector2Int(+1, 0), // SE
+                new Vector2Int(-1, 0) // SW
+            }
         };
 
         /// <summary>Returns the 6 neighbours of a cell in offset (odd-q) coordinates.</summary>
         public static IEnumerable<Vector3Int> GetNeighbours(Vector3Int cell)
         {
-            int p = cell.y & 1;
-            foreach (Vector2Int d in OddQ[p])
+            var p = cell.y & 1;
+            foreach (var d in OddQ[p])
                 yield return new Vector3Int(cell.x + d.y, cell.y + d.x, 0);
         }
 
         // ─── Axial conversions ─────────────────────────────────────────────
-        
+
         public static Vector2Int OddQToAxial(Vector2Int oddQ)
         {
-            int q = oddQ.y;
-            int r = oddQ.x - (oddQ.y - (oddQ.y & 1)) / 2;
+            var q = oddQ.y;
+            var r = oddQ.x - (oddQ.y - (oddQ.y & 1)) / 2;
             return new Vector2Int(q, r);
         }
 
         public static Vector2Int AxialToOddQ(Vector2Int axial)
         {
-            int col = axial.x;
-            int row = axial.y + (axial.x - (axial.x & 1)) / 2;
+            var col = axial.x;
+            var row = axial.y + (axial.x - (axial.x & 1)) / 2;
             return new Vector2Int(row, col);
         }
 
@@ -82,16 +80,16 @@ namespace EditSystem
             // This exactly matches localScale.x = -1 on the sprite.
             if (mirrored)
             {
-                int newQ = -q;
-                int newR = q + r;
+                var newQ = -q;
+                var newR = q + r;
                 q = newQ;
                 r = newR;
             }
 
-            for (int i = 0; i < rotationSteps; i++)
+            for (var i = 0; i < rotationSteps; i++)
             {
-                int nq = q + r;
-                int nr = -q;
+                var nq = q + r;
+                var nr = -q;
                 q = nq;
                 r = nr;
             }

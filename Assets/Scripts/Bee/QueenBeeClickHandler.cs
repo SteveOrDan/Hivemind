@@ -1,57 +1,60 @@
 using UnityEngine;
 
 // Gestisce il click sulla regina senza aprire il menu radiale delle azioni.
-public class QueenBeeClickHandler : MonoBehaviour
+namespace Bee
 {
-    // Regina attualmente selezionata dal giocatore.
-    private static QueenBee currentSelectedQueenBee;
-
-    // Riferimento opzionale alla QueenBee associata; se nullo viene cercata sullo stesso oggetto o nei parent.
-    [SerializeField] private QueenBee queenBee;
-
-    // Metodo richiamato dall'InputManager quando il raycast 2D colpisce la regina.
-    public void OnClicked()
+    public class QueenBeeClickHandler : MonoBehaviour
     {
-        QueenBee targetQueenBee = queenBee != null ? queenBee : GetComponentInParent<QueenBee>();
+        // Regina attualmente selezionata dal giocatore.
+        private static QueenBee _currentSelectedQueenBee;
 
-        if (targetQueenBee == null)
+        // Riferimento opzionale alla QueenBee associata; se nullo viene cercata sullo stesso oggetto o nei parent.
+        [SerializeField] private QueenBee queenBee;
+
+        // Metodo richiamato dall'InputManager quando il raycast 2D colpisce la regina.
+        public void OnClicked()
         {
-            Debug.LogWarning("QueenBeeClickHandler non ha trovato una QueenBee associata.");
-            return;
+            var targetQueenBee = queenBee != null ? queenBee : GetComponentInParent<QueenBee>();
+
+            if (targetQueenBee == null)
+            {
+                Debug.LogWarning("QueenBeeClickHandler non ha trovato una QueenBee associata.");
+                return;
+            }
+
+            SelectQueenBee(targetQueenBee);
+            BeeClickHandler.CloseOpenMenu();
         }
 
-        SelectQueenBee(targetQueenBee);
-        BeeClickHandler.CloseOpenMenu();
-    }
+        // Deseleziona la regina attualmente attiva e nasconde il pannello informazioni.
+        public static void ClearSelection()
+        {
+            if (_currentSelectedQueenBee != null)
+                _currentSelectedQueenBee.SetSelected(false);
 
-    // Deseleziona la regina attualmente attiva e nasconde il pannello informazioni.
-    public static void ClearSelection()
-    {
-        if (currentSelectedQueenBee != null)
-            currentSelectedQueenBee.SetSelected(false);
+            _currentSelectedQueenBee = null;
 
-        currentSelectedQueenBee = null;
+            if (BeeInfoPanelManager.Instance != null)
+                BeeInfoPanelManager.Instance.HideBeeInfo();
+        }
 
-        if (BeeInfoPanelManager.Instance != null)
-            BeeInfoPanelManager.Instance.HideBeeInfo();
-    }
+        // Seleziona la regina e aggiorna il pannello informazioni.
+        private static void SelectQueenBee(QueenBee queenBeeToSelect)
+        {
+            if (queenBeeToSelect == null)
+                return;
 
-    // Seleziona la regina e aggiorna il pannello informazioni.
-    private static void SelectQueenBee(QueenBee queenBeeToSelect)
-    {
-        if (queenBeeToSelect == null)
-            return;
+            BeeClickHandler.ClearSelection();
+            LarvaClickHandler.ClearSelection();
 
-        BeeClickHandler.ClearSelection();
-        LarvaClickHandler.ClearSelection();
+            if (_currentSelectedQueenBee != null && _currentSelectedQueenBee != queenBeeToSelect)
+                _currentSelectedQueenBee.SetSelected(false);
 
-        if (currentSelectedQueenBee != null && currentSelectedQueenBee != queenBeeToSelect)
-            currentSelectedQueenBee.SetSelected(false);
+            _currentSelectedQueenBee = queenBeeToSelect;
+            _currentSelectedQueenBee.SetSelected(true);
 
-        currentSelectedQueenBee = queenBeeToSelect;
-        currentSelectedQueenBee.SetSelected(true);
-
-        if (BeeInfoPanelManager.Instance != null)
-            BeeInfoPanelManager.Instance.ShowQueenBeeInfo(currentSelectedQueenBee);
+            if (BeeInfoPanelManager.Instance != null)
+                BeeInfoPanelManager.Instance.ShowQueenBeeInfo(_currentSelectedQueenBee);
+        }
     }
 }

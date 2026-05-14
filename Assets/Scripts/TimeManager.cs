@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 // Gestisce il tempo globale del gioco, i tick e la pausa di gameplay.
@@ -8,24 +9,19 @@ public class TimeManager : MonoBehaviour
     private const int TicksPerDay = HoursPerDay * TicksPerGameHour;
     private const float RealSecondsPerGameHour = 60f;
 
-    public static TimeManager Instance { get; private set; }
-
-    public event System.Action<int> OnTickPassed;
-    public event System.Action<int> OnTimeScaleChanged;
-    public event System.Action<bool> OnPauseChanged;
-
     [SerializeField] private int timeScale = 1;
 
-    private int days = 1;
-    private float timer;
-    private int totalTicks;
-    private bool isPaused;
+    private float _timer;
 
-    public int TotalTicks => totalTicks;
-    public int CurrentDay => days;
-    public int TickOfDay => totalTicks % TicksPerDay;
+    public static TimeManager Instance { get; private set; }
+
+    public int TotalTicks { get; private set; }
+
+    public int CurrentDay { get; private set; } = 1;
+
+    public int TickOfDay => TotalTicks % TicksPerDay;
     public int CurrentTimeScale => timeScale;
-    public bool IsPaused => isPaused;
+    public bool IsPaused { get; private set; }
 
     private float BaseRealSecondsPerTick => RealSecondsPerGameHour / TicksPerGameHour;
 
@@ -33,32 +29,42 @@ public class TimeManager : MonoBehaviour
     {
         Instance = this;
         timeScale = Mathf.Max(1, timeScale);
-        UnityEngine.Time.timeScale = 1f;
+        Time.timeScale = 1f;
         // Debug.Log($"[TimeManager] Awake. TicksPerDay: {TicksPerDay}, TicksPerGameHour: {TicksPerGameHour}, BaseRealSecondsPerTick: {BaseRealSecondsPerTick}, TimeScale: {timeScale}");
     }
 
     private void Update()
     {
-        if (isPaused)
+        if (IsPaused)
             return;
 
-        timer += UnityEngine.Time.deltaTime * timeScale;
+        _timer += Time.deltaTime * timeScale;
 
-        while (timer >= BaseRealSecondsPerTick)
+        while (_timer >= BaseRealSecondsPerTick)
         {
-            timer -= BaseRealSecondsPerTick;
-            totalTicks++;
+            _timer -= BaseRealSecondsPerTick;
+            TotalTicks++;
 
-            if (totalTicks % TicksPerDay == 0)
-                days++;
+            if (TotalTicks % TicksPerDay == 0)
+                CurrentDay++;
 
-            OnTickPassed?.Invoke(totalTicks);
+            OnTickPassed?.Invoke(TotalTicks);
         }
     }
 
+    private void OnDestroy()
+    {
+        if (Instance == this)
+            Time.timeScale = 1f;
+    }
+
+    public event Action<int> OnTickPassed;
+    public event Action<int> OnTimeScaleChanged;
+    public event Action<bool> OnPauseChanged;
+
     public void SetTimeScale(int newTimeScale)
     {
-        int clampedTimeScale = Mathf.Max(1, newTimeScale);
+        var clampedTimeScale = Mathf.Max(1, newTimeScale);
 
         if (clampedTimeScale == timeScale)
             return;
@@ -69,22 +75,16 @@ public class TimeManager : MonoBehaviour
 
     public void TogglePause()
     {
-        SetPaused(!isPaused);
+        SetPaused(!IsPaused);
     }
 
     public void SetPaused(bool paused)
     {
-        if (isPaused == paused)
+        if (IsPaused == paused)
             return;
 
-        isPaused = paused;
-        UnityEngine.Time.timeScale = isPaused ? 0f : 1f;
-        OnPauseChanged?.Invoke(isPaused);
-    }
-
-    private void OnDestroy()
-    {
-        if (Instance == this)
-            UnityEngine.Time.timeScale = 1f;
+        IsPaused = paused;
+        Time.timeScale = IsPaused ? 0f : 1f;
+        OnPauseChanged?.Invoke(IsPaused);
     }
 }

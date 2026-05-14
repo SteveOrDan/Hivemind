@@ -3,9 +3,9 @@ using UnityEngine;
 
 public class ObjectPooler<T> where T : Component
 {
-    private readonly T _prefab;
     private readonly Transform _parent;
     private readonly Stack<T> _pool;
+    private readonly T _prefab;
 
     public ObjectPooler(T prefab, Transform parent, int initialSize = 10)
     {
@@ -13,9 +13,9 @@ public class ObjectPooler<T> where T : Component
         _parent = parent;
         _pool = new Stack<T>(initialSize);
 
-        for (int i = 0; i < initialSize; i++)
+        for (var i = 0; i < initialSize; i++)
         {
-            T obj = Object.Instantiate(_prefab, _parent);
+            var obj = Object.Instantiate(_prefab, _parent);
             obj.gameObject.SetActive(false);
             _pool.Push(obj);
         }
@@ -25,13 +25,13 @@ public class ObjectPooler<T> where T : Component
     {
         if (_pool.Count > 0)
         {
-            T obj = _pool.Pop();
+            var obj = _pool.Pop();
             obj.gameObject.SetActive(true);
             return obj;
         }
         else
         {
-            T obj = Object.Instantiate(_prefab, _parent);
+            var obj = Object.Instantiate(_prefab, _parent);
             return obj;
         }
     }

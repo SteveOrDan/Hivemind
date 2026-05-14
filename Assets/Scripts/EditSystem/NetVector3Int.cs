@@ -5,8 +5,8 @@ using UnityEngine;
 namespace EditSystem
 {
     /// <summary>
-    /// NGO-serializable wrapper for Vector3Int.
-    /// Use this in all RPC signatures instead of Vector3Int directly.
+    ///     NGO-serializable wrapper for Vector3Int.
+    ///     Use this in all RPC signatures instead of Vector3Int directly.
     /// </summary>
     public struct NetVector3Int : INetworkSerializable
     {
@@ -19,9 +19,15 @@ namespace EditSystem
             serializer.SerializeValue(ref Z);
         }
 
-        public Vector3Int ToVector3Int() => new Vector3Int(X, Y, Z);
+        public Vector3Int ToVector3Int()
+        {
+            return new Vector3Int(X, Y, Z);
+        }
 
-        public static NetVector3Int From(Vector3Int v) => new NetVector3Int { X = v.x, Y = v.y, Z = v.z };
+        public static NetVector3Int From(Vector3Int v)
+        {
+            return new NetVector3Int { X = v.x, Y = v.y, Z = v.z };
+        }
 
         public static NetVector3Int[] FromCollection(IEnumerable<Vector3Int> source)
         {
@@ -34,7 +40,7 @@ namespace EditSystem
         public static Vector3Int[] ToArray(NetVector3Int[] source)
         {
             var result = new Vector3Int[source.Length];
-            for (int i = 0; i < source.Length; i++)
+            for (var i = 0; i < source.Length; i++)
                 result[i] = source[i].ToVector3Int();
             return result;
         }

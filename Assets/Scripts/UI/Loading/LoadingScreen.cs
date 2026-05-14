@@ -8,25 +8,24 @@ namespace UI.Loading
 {
     public class LoadingScreen : MonoBehaviour
     {
-        public static LoadingScreen Instance { get; private set; }
+        [Header("UI References")] [SerializeField]
+        private Image progressBar;
 
-        [Header("UI References")]
-        [SerializeField] private Image progressBar;
         [SerializeField] private TextMeshProUGUI tipLabel;
 
-        [Header("Tips")]
-        [SerializeField] private LoadingTipsData tipsData;
+        [Header("Tips")] [SerializeField] private LoadingTipsData tipsData;
 
-        [Header("Timing")]
-        [SerializeField] private float minimumDisplayTime = 1.5f;
+        [Header("Timing")] [SerializeField] private float minimumDisplayTime = 1.5f;
+
         [SerializeField] private float fadeDuration = 0.5f;
         [SerializeField] private float progressSpeed = 2f;
 
         private CanvasGroup _canvasGroup;
         private bool _isShowing;
 
-        private List<ILoadingTask> _tasks = new();
+        private readonly List<ILoadingTask> _tasks = new();
         private float _visualProgress;
+        public static LoadingScreen Instance { get; private set; }
 
         private void Awake()
         {
@@ -49,15 +48,9 @@ namespace UI.Loading
             _visualProgress = 0f;
             progressBar.fillAmount = 0f;
 
-            if (initialTasks != null)
-            {
-                _tasks.AddRange(initialTasks);
-            }
+            if (initialTasks != null) _tasks.AddRange(initialTasks);
 
-            if (!_isShowing)
-            {
-                StartCoroutine(ShowCoroutine());
-            }
+            if (!_isShowing) StartCoroutine(ShowCoroutine());
         }
 
         private IEnumerator ShowCoroutine()
@@ -69,17 +62,15 @@ namespace UI.Loading
 
             yield return StartCoroutine(Fade(0f, 1f));
 
-            float startTime = Time.time;
+            var startTime = Time.time;
 
             while (!AllDone() || _visualProgress < 1f)
             {
-                float realProgress = CalculateProgress();
-                
+                var realProgress = CalculateProgress();
+
                 if (realProgress > _visualProgress)
-                {
                     _visualProgress = Mathf.MoveTowards(_visualProgress, realProgress, Time.deltaTime * progressSpeed);
-                }
-                
+
                 progressBar.fillAmount = _visualProgress;
                 yield return null;
             }
@@ -87,7 +78,7 @@ namespace UI.Loading
             progressBar.fillAmount = 1f;
             _visualProgress = 1f;
 
-            float elapsed = Time.time - startTime;
+            var elapsed = Time.time - startTime;
             if (elapsed < minimumDisplayTime)
                 yield return new WaitForSeconds(minimumDisplayTime - elapsed);
 
@@ -100,11 +91,8 @@ namespace UI.Loading
         {
             if (_tasks.Count == 0) return 1f;
 
-            float progress = 0f;
-            foreach (var task in _tasks)
-            {
-                progress += task.Progress;
-            }
+            var progress = 0f;
+            foreach (var task in _tasks) progress += task.Progress;
 
             return progress / _tasks.Count;
         }
@@ -114,9 +102,8 @@ namespace UI.Loading
             if (_tasks.Count == 0) return true;
 
             foreach (var task in _tasks)
-            {
-                if (!task.IsDone) return false;
-            }
+                if (!task.IsDone)
+                    return false;
 
             return true;
         }
@@ -124,7 +111,7 @@ namespace UI.Loading
         private IEnumerator Fade(float from, float to)
         {
             _canvasGroup.blocksRaycasts = true;
-            float elapsed = 0f;
+            var elapsed = 0f;
 
             while (elapsed < fadeDuration)
             {

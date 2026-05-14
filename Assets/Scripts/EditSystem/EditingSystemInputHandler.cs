@@ -16,21 +16,22 @@ namespace EditSystem
 
     public class EditingSystemInputHandler : MonoBehaviour
     {
-        [Header("References")]
-        [SerializeField] private SimpleEditModeUIController uiController;
+        [Header("References")] [SerializeField]
+        private SimpleEditModeUIController uiController;
+
+        private IEditModeManager _activeEditModeManager;
+        private PlayerInputActions.EditModeActions _editModeActions;
+
+        private PlayerInputActions.GameActions _gameActions;
+
+        private EditMode _lastOpenedEditMode = EditMode.Cell;
 
         public static EditingSystemInputHandler Instance { get; private set; }
 
-        public bool InEditMode          { get; private set; }
-        public bool InCellEditMode      { get; private set; }
+        public bool InEditMode { get; private set; }
+        public bool InCellEditMode { get; private set; }
         public bool InFurnitureEditMode { get; private set; }
         public bool InWorkBenchEditMode { get; private set; }
-
-        private EditMode         _lastOpenedEditMode = EditMode.Cell;
-        private IEditModeManager _activeEditModeManager;
-
-        private PlayerInputActions.GameActions     _gameActions;
-        private PlayerInputActions.EditModeActions _editModeActions;
 
         private void Awake()
         {
@@ -39,30 +40,41 @@ namespace EditSystem
                 Destroy(gameObject);
                 return;
             }
+
             Instance = this;
         }
 
         private void OnEnable()
         {
-            _gameActions     = InputManager.Instance.Game;
+            _gameActions = InputManager.Instance.Game;
             _editModeActions = InputManager.Instance.EditMode;
 
-            _gameActions.EnterEditMode.performed    += OnEnterEditModeInput;
+            _gameActions.EnterEditMode.performed += OnEnterEditModeInput;
             _editModeActions.ExitEditMode.performed += OnExitEditModeInput;
         }
 
         private void OnDisable()
         {
-            _gameActions.EnterEditMode.performed    -= OnEnterEditModeInput;
+            _gameActions.EnterEditMode.performed -= OnEnterEditModeInput;
             _editModeActions.ExitEditMode.performed -= OnExitEditModeInput;
         }
 
-        private void OnEnterEditModeInput(InputAction.CallbackContext ctx) => EnterEditMode();
-        private void OnExitEditModeInput (InputAction.CallbackContext ctx) => ExitEditMode();
+        private void OnEnterEditModeInput(InputAction.CallbackContext ctx)
+        {
+            EnterEditMode();
+        }
+
+        private void OnExitEditModeInput(InputAction.CallbackContext ctx)
+        {
+            ExitEditMode();
+        }
 
         // --- Public API ---
 
-        public void EnterEditMode() => EnterEditMode(_lastOpenedEditMode);
+        public void EnterEditMode()
+        {
+            EnterEditMode(_lastOpenedEditMode);
+        }
 
         public void EnterEditMode(EditMode mode)
         {
@@ -90,7 +102,7 @@ namespace EditSystem
         public void ToggleEditMode()
         {
             if (InEditMode) ExitEditMode();
-            else            EnterEditMode();
+            else EnterEditMode();
         }
 
         public void ActivateMode(EditMode mode)
@@ -144,7 +156,7 @@ namespace EditSystem
 
         private void DisableAllModes()
         {
-            InCellEditMode      = false;
+            InCellEditMode = false;
             InFurnitureEditMode = false;
             InWorkBenchEditMode = false;
         }

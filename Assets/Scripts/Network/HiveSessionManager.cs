@@ -10,11 +10,10 @@ namespace Network
 {
     public class HiveSessionManager : NetworkBehaviour
     {
-        public static HiveSessionManager Instance { get; private set; }
-        
         [HideInInspector] public UnityEvent onClientReadyToPlay;
-        
+
         private bool _pendingHiveSubmit;
+        public static HiveSessionManager Instance { get; private set; }
 
         private void Awake()
         {
@@ -43,7 +42,7 @@ namespace Network
             GameLobby.Instance.onJoinAccepted.RemoveListener(OnJoinAccepted);
             NetworkSessionMonitor.Instance.onPlayerConnected.RemoveListener(OnPlayerConnected);
         }
-        
+
         public override void OnNetworkSpawn()
         {
             if (_pendingHiveSubmit)
@@ -57,14 +56,14 @@ namespace Network
 
         private void OnSessionStarted() // Used in: Start game as host
         {
-            GameData gameData = GameManager.Instance.currentGameData;
+            var gameData = GameManager.Instance.currentGameData;
 
             if (gameData == null)
             {
                 Debug.LogError("[HiveSessionManager] No hive data in GameManager.");
                 return;
             }
-            
+
             HiveLoader.Instance.Load(new NetworkHiveData
             {
                 playerId = NetworkManager.Singleton.LocalClientId,
@@ -75,7 +74,7 @@ namespace Network
         }
 
         // CLIENT - send hive to host after being accepted
-        
+
         private void OnJoinAccepted()
         {
             if (!IsSpawned)
@@ -90,17 +89,17 @@ namespace Network
         private void SubmitHive()
         {
             RegisterAuthIdServerRpc(AuthenticationService.Instance.PlayerId);
-            
-            HiveData hiveData = GameManager.Instance.currentGameData.hiveData;
 
-            string json = JsonUtility.ToJson(hiveData);
+            var hiveData = GameManager.Instance.currentGameData.hiveData;
+
+            var json = JsonUtility.ToJson(hiveData);
 
             if (string.IsNullOrEmpty(json))
             {
                 Debug.LogError("[HiveSessionManager] Failed to serialize HiveData.");
                 return;
             }
-            
+
             HiveLoader.Instance.DestroyAllHives();
             HiveRegistry.Clear();
 
@@ -118,7 +117,7 @@ namespace Network
             //     isDone: () => mergeDone
             // );
         }
-        
+
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
         private void RegisterAuthIdServerRpc(string authId, RpcParams rpcParams = default)
         {
@@ -128,9 +127,10 @@ namespace Network
         // HOST - receives client hive
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        private void SubmitHiveServerRpc(string clientHiveDataJson, PlayerResources playerResources, RpcParams rpcParams = default)
+        private void SubmitHiveServerRpc(string clientHiveDataJson, PlayerResources playerResources,
+            RpcParams rpcParams = default)
         {
-            ulong clientSenderId = rpcParams.Receive.SenderClientId;
+            var clientSenderId = rpcParams.Receive.SenderClientId;
 
             HiveData clientHive;
             try
@@ -139,17 +139,18 @@ namespace Network
             }
             catch (Exception e)
             {
-                Debug.LogError($"[HiveSessionManager] Failed to deserialize HiveData from {clientSenderId}: {e.Message}");
+                Debug.LogError(
+                    $"[HiveSessionManager] Failed to deserialize HiveData from {clientSenderId}: {e.Message}");
                 return;
             }
 
             Debug.Log($"[HiveSessionManager.SubmitHiveServerRpc] Received hive from client {clientSenderId}.");
-            
-            IReadOnlyDictionary<ulong, HiveRegistry.HiveEntry> entries = HiveRegistry.GetRegistry();
-            
-            List<NetworkHiveData> otherHives = new List<NetworkHiveData>(); // host and other clients
-            List<(HiveData, Vector2Int)> hivesToFlatten = new List<(HiveData, Vector2Int)>();
-            
+
+            var entries = HiveRegistry.GetRegistry();
+
+            var otherHives = new List<NetworkHiveData>(); // host and other clients
+            var hivesToFlatten = new List<(HiveData, Vector2Int)>();
+
             foreach (var entry in entries)
             {
                 otherHives.Add(new NetworkHiveData
@@ -158,32 +159,32 @@ namespace Network
                     hiveData = entry.Value.HiveData,
                     axialOffset = entry.Value.AxialOffset
                 });
-                
+
                 hivesToFlatten.Add((entry.Value.HiveData, entry.Value.AxialOffset));
             }
 
-            HiveData allHivesFlattened = HiveMerger.FlattenHives(hivesToFlatten);
-            
+            var allHivesFlattened = HiveMerger.FlattenHives(hivesToFlatten);
+
             // Find the client's offset given the flattened hives of all players (client itself excluded)
-            Vector2Int cellOffset = HiveMerger.FindTranslation(allHivesFlattened, clientHive);
-            
-            NetworkHiveDataListWrapper wrapper = new NetworkHiveDataListWrapper
+            var cellOffset = HiveMerger.FindTranslation(allHivesFlattened, clientHive);
+
+            var wrapper = new NetworkHiveDataListWrapper
             {
                 dataList = otherHives
             };
-            string otherPlayersJson = JsonUtility.ToJson(wrapper);
+            var otherPlayersJson = JsonUtility.ToJson(wrapper);
             DeliverHivesDataClientRpc(otherPlayersJson, cellOffset, clientSenderId);
 
-            NetworkHiveData clientNetworkHiveData = new NetworkHiveData
+            var clientNetworkHiveData = new NetworkHiveData
             {
                 hiveData = clientHive,
                 playerId = clientSenderId,
                 axialOffset = cellOffset,
                 playerResources = playerResources
             };
-            string clientNetworkHiveDataJson = JsonUtility.ToJson(clientNetworkHiveData);
+            var clientNetworkHiveDataJson = JsonUtility.ToJson(clientNetworkHiveData);
             NotifyExistingClientsClientRpc(clientNetworkHiveDataJson, clientSenderId);
-            
+
             HiveLoader.Instance.Load(clientNetworkHiveData);
         }
 
@@ -196,25 +197,19 @@ namespace Network
             ulong targetClientId)
         {
             if (NetworkManager.LocalClientId != targetClientId) return;
-            
-            Debug.Log("[HiveSessionManager.DeliverHivesDataClientRpc] Received back other hives");
-            
-            if (HiveRegistry.TryGet(targetClientId, out HiveRegistry.HiveEntry clientEntry))
-            {
-                clientEntry.AxialOffset = ownAxialOffset;
-            }
-            else
-            {
-                HiveRegistry.Register(targetClientId, new HiveRegistry.HiveEntry(axialOffset: ownAxialOffset));
-            }
 
-            NetworkHiveDataListWrapper listWrapper =
+            Debug.Log("[HiveSessionManager.DeliverHivesDataClientRpc] Received back other hives");
+
+            if (HiveRegistry.TryGet(targetClientId, out var clientEntry))
+                clientEntry.AxialOffset = ownAxialOffset;
+            else
+                HiveRegistry.Register(targetClientId, new HiveRegistry.HiveEntry(axialOffset: ownAxialOffset));
+
+            var listWrapper =
                 JsonUtility.FromJson<NetworkHiveDataListWrapper>(otherPlayersJson);
 
             foreach (var data in listWrapper.dataList)
-            {
                 Debug.Log($"[HiveSessionManager] Received data: playerID {data.playerId} - offset {data.axialOffset}");
-            }
 
             // Load host and other clients
             HiveLoader.Instance.LoadMultiple(listWrapper.dataList);
@@ -228,7 +223,7 @@ namespace Network
 
             onClientReadyToPlay?.Invoke();
         }
-        
+
         // HOST - after computing offset, broadcast new client's hive to existing players
 
         [Rpc(SendTo.ClientsAndHost)]
@@ -236,10 +231,8 @@ namespace Network
         {
             if (NetworkManager.Singleton.LocalClientId == newClientId ||
                 NetworkManager.Singleton.IsHost)
-            {
                 return;
-            }
-            
+
             NetworkHiveData networkHiveData;
             try
             {
@@ -250,7 +243,7 @@ namespace Network
                 Debug.LogError($"[HiveSessionManager] Failed to deserialize network data: {e.Message}");
                 return;
             }
-            
+
             // Existing clients load the new hive and offset its root
             HiveLoader.Instance.Load(networkHiveData);
         }

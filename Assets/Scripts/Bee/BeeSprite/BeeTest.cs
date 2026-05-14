@@ -1,16 +1,16 @@
 using UnityEngine;
-using UnityEngine.U2D.Animation;
 using UnityEngine.InputSystem;
+using UnityEngine.U2D.Animation;
 
-public class BeeTest : MonoBehaviour
+namespace Bee.BeeSprite
 {
-    [SerializeField] private SpriteResolver headResolver;
-
-    void Update()
+    public class BeeTest : MonoBehaviour
     {
-        if (Keyboard.current.spaceKey.wasPressedThisFrame)
+        [SerializeField] private SpriteResolver headResolver;
+
+        private void Update()
         {
-            headResolver.SetCategoryAndLabel("Head", "alt_honeybee");
+            if (Keyboard.current.spaceKey.wasPressedThisFrame) headResolver.SetCategoryAndLabel("Head", "alt_honeybee");
         }
     }
 }

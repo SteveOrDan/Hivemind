@@ -5,8 +5,8 @@ namespace UI.MainMenu.Screens
 {
     public class SettingsScreen : ScreenUI
     {
-        [Header("Buttons")]
-        [SerializeField] private Button saveButton;
+        [Header("Buttons")] [SerializeField] private Button saveButton;
+
         [SerializeField] private Button backButton;
 
         private void Awake()
@@ -27,7 +27,7 @@ namespace UI.MainMenu.Screens
         private void OnBackClicked()
         {
             SaveSettings();
-            
+
             MainMenuUIManager.Instance.ShowMainMenuScreen();
         }
 

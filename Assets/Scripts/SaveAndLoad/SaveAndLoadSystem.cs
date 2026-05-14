@@ -8,23 +8,22 @@ namespace SaveAndLoad
 {
     public class SaveAndLoadSystem : MonoBehaviour, IHiveService
     {
-        public static IHiveService Service { get; private set; }
-        
         [SerializeField] private List<RoomTemplate> startingRooms;
         [SerializeField] private PlayerResources startingResources;
 
-        [Header("Autosave")]
-        [SerializeField] private bool autosaveEnabled;
+        [Header("Autosave")] [SerializeField] private bool autosaveEnabled;
+
         [SerializeField] private float autosaveIntervalSeconds = 120f;
 
         public bool continueAutosaving = true; // To change when interrupting autosave
 
-        private string _hivesDirectory;
-        private string _manifestPath;
-
         private GameData _activeGameData;
 
         private Coroutine _autosaveCoroutine;
+
+        private string _hivesDirectory;
+        private string _manifestPath;
+        public static IHiveService Service { get; private set; }
 
         private void Awake()
         {
@@ -41,7 +40,7 @@ namespace SaveAndLoad
             _manifestPath = Path.Combine(_hivesDirectory, "manifest.json");
 
             EnsureDirectoryExists();
-        
+
             Debug.Log($"[SaveAndLoadSystem] Hives directory: {_hivesDirectory}");
         }
 
@@ -52,7 +51,7 @@ namespace SaveAndLoad
 
             try
             {
-                string json = File.ReadAllText(_manifestPath);
+                var json = File.ReadAllText(_manifestPath);
                 var wrapper = JsonUtility.FromJson<ManifestWrapper>(json);
                 return wrapper?.summaries ?? new List<HiveSummary>();
             }
@@ -69,16 +68,13 @@ namespace SaveAndLoad
 
             // Create starting rooms
             List<HiveRoomData> hiveRoomsData = new();
-            foreach (var roomTemplate in startingRooms)
-            {
-                hiveRoomsData.Add(HiveRoomData.Create(roomTemplate));
-            }
-            
+            foreach (var roomTemplate in startingRooms) hiveRoomsData.Add(HiveRoomData.Create(roomTemplate));
+
             // Write an empty HiveData file for this hive
             var newHiveData = new HiveData(hiveRoomsData);
 
             var newGameData = GameData.Create(summary.id, hiveName, newHiveData, startingResources);
-            
+
             WriteGameDataFile(newGameData);
 
             // Add the summary to the manifest
@@ -92,7 +88,7 @@ namespace SaveAndLoad
         public void UpdateSummary(HiveSummary updated)
         {
             var summaries = GetAllSummaries();
-            int index = summaries.FindIndex(s => s.id == updated.id);
+            var index = summaries.FindIndex(s => s.id == updated.id);
 
             if (index < 0)
             {
@@ -112,14 +108,14 @@ namespace SaveAndLoad
             WriteManifest(summaries);
 
             // Delete the data file
-            string filePath = GameDataFilePath(id);
+            var filePath = GameDataFilePath(id);
             if (File.Exists(filePath))
                 File.Delete(filePath);
         }
 
         public GameData LoadGameData(string id)
         {
-            string filePath = GameDataFilePath(id);
+            var filePath = GameDataFilePath(id);
 
             if (!File.Exists(filePath))
             {
@@ -129,11 +125,11 @@ namespace SaveAndLoad
 
             try
             {
-                string json = File.ReadAllText(filePath);
+                var json = File.ReadAllText(filePath);
                 _activeGameData = JsonUtility.FromJson<GameData>(json);
-                
+
                 if (autosaveEnabled) StartAutosave();
-                
+
                 return _activeGameData;
             }
             catch (Exception e)
@@ -168,10 +164,10 @@ namespace SaveAndLoad
             while (continueAutosaving)
             {
                 if (_activeGameData == null) continue;
-            
+
                 SaveGameData(_activeGameData);
                 Debug.Log($"[SaveAndLoadSystem] Autosaved hive {_activeGameData.id}");
-                
+
                 yield return new WaitForSeconds(autosaveIntervalSeconds);
             }
         }
@@ -181,7 +177,7 @@ namespace SaveAndLoad
             try
             {
                 var wrapper = new ManifestWrapper { summaries = summaries };
-                string json = JsonUtility.ToJson(wrapper, prettyPrint: true);
+                var json = JsonUtility.ToJson(wrapper, true);
                 File.WriteAllText(_manifestPath, json);
             }
             catch (Exception e)
@@ -194,8 +190,8 @@ namespace SaveAndLoad
         {
             try
             {
-                string json = JsonUtility.ToJson(data, prettyPrint: true);
-                string filePath = GameDataFilePath(data.id);
+                var json = JsonUtility.ToJson(data, true);
+                var filePath = GameDataFilePath(data.id);
                 File.WriteAllText(filePath, json);
             }
             catch (Exception e)

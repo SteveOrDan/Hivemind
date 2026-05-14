@@ -1,5 +1,5 @@
-﻿using Building;
-using Input;
+﻿using Input;
+using MouseInputs;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -8,21 +8,21 @@ namespace EditSystem.WorkbenchEditMode
     public class WorkbenchEditModeInputHandler : MonoBehaviour
     {
         // --- References ----------------------------------------------------------------------------------------------
-        
-        [Header("References")]
-        [SerializeField] private Grid subGrid;
-        
-        // --- Public API ----------------------------------------------------------------------------------------------
-        
-        public static WorkbenchEditModeInputHandler Instance { get; private set; }
-        
+
+        [Header("References")] [SerializeField]
+        private Grid subGrid;
+
         // --- Private variables ---------------------------------------------------------------------------------------
-        
+
         private Vector3Int _hoveredCell;
         private Vector3Int _lastHoveredCell = Vector3Int.one; // Use Vector3Int.one as null value
-        
+
         private PlayerInputActions.WorkbenchEditModeActions _workbenchEditModeActions;
-        
+
+        // --- Public API ----------------------------------------------------------------------------------------------
+
+        public static WorkbenchEditModeInputHandler Instance { get; private set; }
+
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -30,10 +30,26 @@ namespace EditSystem.WorkbenchEditMode
                 Destroy(gameObject);
                 return;
             }
-            
+
             Instance = this;
         }
-        
+
+        private void Update()
+        {
+            if (EditingSystemInputHandler.Instance == null) return;
+            if (!EditingSystemInputHandler.Instance.InWorkBenchEditMode ||
+                !EditingSystemInputHandler.Instance.InEditMode) return;
+
+            var screenPos = _workbenchEditModeActions.CursorPosition.ReadValue<Vector2>();
+            _hoveredCell = MouseInput.GetCell(subGrid, screenPos);
+
+            if (_hoveredCell != _lastHoveredCell)
+            {
+                _lastHoveredCell = _hoveredCell;
+                WorkbenchEditModeManager.Instance.UpdatePreview(_hoveredCell);
+            }
+        }
+
         private void OnEnable()
         {
             _workbenchEditModeActions = InputManager.Instance.WorkbenchEditMode;
@@ -48,22 +64,6 @@ namespace EditSystem.WorkbenchEditMode
             _workbenchEditModeActions.Place.performed -= OnPlace;
             _workbenchEditModeActions.Rotate.performed -= OnRotate;
             _workbenchEditModeActions.Mirror.performed -= OnMirror;
-        }
-
-        private void Update()
-        {
-            if (EditingSystemInputHandler.Instance == null) return;
-            if (!EditingSystemInputHandler.Instance.InWorkBenchEditMode || 
-                !EditingSystemInputHandler.Instance.InEditMode) return;
-
-            Vector2 screenPos = _workbenchEditModeActions.CursorPosition.ReadValue<Vector2>();
-            _hoveredCell = MouseInput.GetCell(subGrid, screenPos);
-
-            if (_hoveredCell != _lastHoveredCell)
-            {
-                _lastHoveredCell = _hoveredCell;
-                WorkbenchEditModeManager.Instance.UpdatePreview(_hoveredCell);
-            }
         }
 
         #region Input Callbacks

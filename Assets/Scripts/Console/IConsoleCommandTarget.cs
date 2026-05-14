@@ -1,4 +1,6 @@
 ﻿namespace Console
 {
-    public interface IConsoleCommandTarget { }
+    public interface IConsoleCommandTarget
+    {
+    }
 }

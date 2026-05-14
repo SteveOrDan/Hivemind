@@ -1,4 +1,4 @@
-using Building;
+using MouseInputs;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -9,7 +9,7 @@ namespace UI
     {
         [SerializeField] private Grid roomGrid;
         [SerializeField] private Grid subGrid;
-        
+
         [SerializeField] private TextMeshProUGUI roomCellText;
         [SerializeField] private TextMeshProUGUI furnitureCellText;
 

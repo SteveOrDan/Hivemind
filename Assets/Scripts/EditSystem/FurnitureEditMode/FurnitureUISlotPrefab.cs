@@ -7,15 +7,15 @@ namespace EditSystem.FurnitureEditMode
     {
         [SerializeField] private Button selectButton;
         [SerializeField] private Image icon;
-        
+
         private FurnitureDefinitionScrObj _furnitureDefinitionScrObj;
 
         public void Init(FurnitureDefinitionScrObj furnitureDefinitionScrObj)
         {
             _furnitureDefinitionScrObj = furnitureDefinitionScrObj;
-            
+
             icon.sprite = furnitureDefinitionScrObj.sprite;
-            
+
             selectButton.onClick.AddListener(OnClick);
         }
 

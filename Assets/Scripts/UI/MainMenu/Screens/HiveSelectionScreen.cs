@@ -10,25 +10,25 @@ namespace UI.MainMenu.Screens
 {
     public class HiveSelectionScreen : ScreenUI
     {
-        [Header("List")]
-        [SerializeField] private Transform listContainer;
+        [Header("List")] [SerializeField] private Transform listContainer;
+
         [SerializeField] private GameObject hiveItemPrefab;
 
-        [Header("Buttons")]
-        [SerializeField] private Button playSelectedButton;
+        [Header("Buttons")] [SerializeField] private Button playSelectedButton;
+
         [SerializeField] private Button createNewButton;
         [SerializeField] private Button editButton;
         [SerializeField] private Button deleteButton;
         [SerializeField] private Button backButton;
+        private readonly List<HiveListItem> _listItems = new();
 
         private IHiveService _hiveService;
-        private readonly List<HiveListItem> _listItems = new ();
         private HiveListItem _selectedItem;
 
         private void Awake()
         {
             _hiveService = SaveAndLoadSystem.Service;
-            
+
             playSelectedButton.onClick.AddListener(OnPlaySelected);
             createNewButton.onClick.AddListener(OnCreateNew);
             editButton.onClick.AddListener(OnEdit);
@@ -48,7 +48,7 @@ namespace UI.MainMenu.Screens
         public override void Open()
         {
             base.Open();
-            
+
             Refresh();
         }
 
@@ -61,20 +61,20 @@ namespace UI.MainMenu.Screens
 
         private async void PlayGameWithHive(HiveSummary hive)
         {
-            List<ILoadingTask> tasks = new List<ILoadingTask>
+            var tasks = new List<ILoadingTask>
             {
                 new LoadableTask(HiveLoader.Instance),
                 new EventTask(GameLobby.Instance.onRelayCreated),
                 new EventTask(GameLobby.Instance.onLobbyCreated),
                 new EventTask(GameLobby.Instance.onHostStarted)
             };
-            
+
             LoadingScreen.Instance.BeginLoadingProcess(tasks);
-            
-            GameData gameData = SaveAndLoadSystem.Service.LoadGameData(hive.id);
+
+            var gameData = SaveAndLoadSystem.Service.LoadGameData(hive.id);
 
             await GameManager.Instance.StartHostSession(gameData);
-            
+
             InputManager.Instance.SwitchContext(InputContext.Game);
         }
 
@@ -94,34 +94,34 @@ namespace UI.MainMenu.Screens
             if (_selectedItem == null) return;
 
             // TODO: Add confirmation dialog before deletion
-            
+
             _hiveService.DeleteHive(_selectedItem.Data.id);
             Refresh();
         }
 
-        private void OnBack() => MainMenuUIManager.Instance.ShowMainMenuScreen();
+        private void OnBack()
+        {
+            MainMenuUIManager.Instance.ShowMainMenuScreen();
+        }
 
         private void SpawnListItem(HiveSummary data)
         {
             var go = Instantiate(hiveItemPrefab, listContainer);
             var item = go.GetComponent<HiveListItem>();
-            
+
             item.Initialise(data, OnItemSelected, PlayGameWithHive);
             _listItems.Add(item);
         }
 
         private void OnItemSelected(HiveListItem item)
         {
-            if (_selectedItem != null)
-            {
-                _selectedItem.SetSelected(false);
-            }
+            if (_selectedItem != null) _selectedItem.SetSelected(false);
 
             _selectedItem = item;
             _selectedItem.SetSelected(true);
             UpdateButtonStates();
         }
-        
+
         private void Refresh()
         {
             ClearList();
@@ -129,29 +129,22 @@ namespace UI.MainMenu.Screens
             UpdateButtonStates();
 
             var hives = _hiveService.GetAllSummaries();
-            
-            foreach (var hive in hives)
-            {
-                SpawnListItem(hive);
-            }
+
+            foreach (var hive in hives) SpawnListItem(hive);
         }
 
         private void ClearList()
         {
             foreach (var item in _listItems)
-            {
                 if (item != null)
-                {
                     Destroy(item.gameObject);
-                }
-            }
-            
+
             _listItems.Clear();
         }
 
         private void UpdateButtonStates()
         {
-            bool hasSelection = _selectedItem != null;
+            var hasSelection = _selectedItem != null;
             playSelectedButton.interactable = hasSelection;
             editButton.interactable = hasSelection;
             deleteButton.interactable = hasSelection;

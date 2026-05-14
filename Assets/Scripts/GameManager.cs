@@ -1,4 +1,5 @@
-﻿using System.Threading.Tasks;
+﻿using System.Collections.Generic;
+using System.Threading.Tasks;
 using Network;
 using SaveAndLoad;
 using UI.Loading;
@@ -9,21 +10,14 @@ using UnityEngine.SceneManagement;
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance;
-
-    // ─── SANDBOX SUPPORT ───────────────────────────────────────────────
-    // When true, GameManager skips the additive load of the game scene
-    // (because we're already in a self-contained sandbox/test scene).
-    // Set this to true from a bootstrapper that runs BEFORE GameManager.Awake()
-    // (use [DefaultExecutionOrder(-200)] on the bootstrapper).
-    public static bool IsSandboxMode { get; set; }
     // ───────────────────────────────────────────────────────────────────
 
     [HideInInspector] public GameData currentGameData;
 
     [SerializeField] private string gameSceneName = "TestGame";
 
-    [Header("UI Roots")]
-    [SerializeField] private GameObject mainMenuRoot;
+    [Header("UI Roots")] [SerializeField] private GameObject mainMenuRoot;
+
     [HideInInspector] public GameObject gameRoot;
 
     // Fires on both HOST and CLIENT when the session is fully ready
@@ -34,9 +28,16 @@ public class GameManager : MonoBehaviour
 
     // Fires when JoinFriendSession is blocked because the player has guests
     [HideInInspector] public UnityEvent onJoinBlockedByGuests;
-    
+
     // Fires when JoinFriendSession fails (wrong code, lobby full, network error...)
     [HideInInspector] public UnityEvent onJoinFailed;
+
+    // ─── SANDBOX SUPPORT ───────────────────────────────────────────────
+    // When true, GameManager skips the additive load of the game scene
+    // (because we're already in a self-contained sandbox/test scene).
+    // Set this to true from a bootstrapper that runs BEFORE GameManager.Awake()
+    // (use [DefaultExecutionOrder(-200)] on the bootstrapper).
+    public static bool IsSandboxMode { get; set; }
 
     private void Awake()
     {
@@ -51,10 +52,7 @@ public class GameManager : MonoBehaviour
 
         // In sandbox mode the game scene is already the active scene -
         // skip the additive load that the main menu flow normally needs.
-        if (!IsSandboxMode)
-        {
-            SceneManager.LoadSceneAsync(gameSceneName, LoadSceneMode.Additive);
-        }
+        if (!IsSandboxMode) SceneManager.LoadSceneAsync(gameSceneName, LoadSceneMode.Additive);
     }
 
     private void Start()
@@ -77,7 +75,7 @@ public class GameManager : MonoBehaviour
     {
         currentGameData = gameData;
 
-        string lobbyName = string.IsNullOrWhiteSpace(gameData.name) ? "Unnamed Hive" : gameData.name;
+        var lobbyName = string.IsNullOrWhiteSpace(gameData.name) ? "Unnamed Hive" : gameData.name;
         await GameLobby.Instance.CreateLobby(lobbyName);
 
         SwitchToGame();
@@ -96,13 +94,13 @@ public class GameManager : MonoBehaviour
             onJoinBlockedByGuests?.Invoke();
             return;
         }
-        
+
         await GameLobby.Instance.ShutdownSession();
 
         // Wait one frame for NGO to fully shut down before starting a new session
         await Task.Yield();
 
-        bool joined = await GameLobby.Instance.RequestToJoin(roomCode);
+        var joined = await GameLobby.Instance.RequestToJoin(roomCode);
 
         if (joined)
         {
@@ -111,14 +109,14 @@ public class GameManager : MonoBehaviour
         else
         {
             Debug.Log("[GameManager] Join request failed. Reconnecting...");
-            
+
             await RestartHostSilently();
         }
     }
 
     private async Task RestartHostSilently()
     {
-        string lobbyName = string.IsNullOrWhiteSpace(currentGameData.name) ? "Unnamed Hive" : currentGameData.name;
+        var lobbyName = string.IsNullOrWhiteSpace(currentGameData.name) ? "Unnamed Hive" : currentGameData.name;
         await GameLobby.Instance.CreateLobby(lobbyName);
 
         SwitchToGame();
@@ -132,11 +130,11 @@ public class GameManager : MonoBehaviour
     private void OnJoinAccepted()
     {
         Debug.Log("[GameManager] Accepted by host, hive sync in progress...");
-        
+
         var syncTask = new EventTask(HiveSessionManager.Instance.onClientReadyToPlay);
         var mergingTask = new LoadableTask(HiveLoader.Instance);
-        
-        LoadingScreen.Instance.BeginLoadingProcess(new System.Collections.Generic.List<ILoadingTask> { syncTask, mergingTask });
+
+        LoadingScreen.Instance.BeginLoadingProcess(new List<ILoadingTask> { syncTask, mergingTask });
     }
 
     // CLIENT - fires when merged hive is built and ready to display
