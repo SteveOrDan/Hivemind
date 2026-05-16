@@ -1,4 +1,5 @@
 ﻿using Bee.BeeState;
+using EditSystem.NurseryEditMode;
 using UnityEngine;
 
 // Gestisce il comportamento dell'ape regina.
@@ -45,7 +46,7 @@ namespace Bee
         [SerializeField] private int layLarvaeIntervalTicksOverride;
 
         // Nursery attualmente assegnata alla regina per la deposizione in corso.
-        private Nurcery _assignedNurcery;
+        private Nursery _assignedNursery;
 
         // Colore originale da ripristinare quando la regina si sveglia.
         private Color _awakeColor;
@@ -243,7 +244,7 @@ namespace Bee
                 $"  GoingToNursery: {_isGoingToNurseryToLayLarva}\n" +
                 $"  IsLayingLarva: {_isLayingLarva}\n" +
                 $"  NurseryPosition: {GetNurserySourcePosition()}\n" +
-                $"  AssignedNurceryId: {(_assignedNurcery != null ? _assignedNurcery.Id.ToString() : "None")}\n" +
+                $"  AssignedNurceryId: {(_assignedNursery != null ? _assignedNursery.Id.ToString() : "None")}\n" +
                 "}";
         }
 
@@ -308,8 +309,8 @@ namespace Bee
                 return;
             }
 
-            var availableNurcery = MinistryOfNatality.Instance != null
-                ? MinistryOfNatality.Instance.GetFirstAvailableNurcery()
+            var availableNurcery = NurseriesManager.Instance != null
+                ? NurseriesManager.Instance.GetFirstAvailableNursery()
                 : null;
 
             if (availableNurcery == null)
@@ -319,7 +320,7 @@ namespace Bee
                 return;
             }
 
-            _assignedNurcery = availableNurcery;
+            _assignedNursery = availableNurcery;
             _isGoingToNurseryToLayLarva = true;
             var nurseryWorldPosition = GetNurseryWorldPosition();
             _currentAction = new BeeAction(ActionType.Fertilizing, nurseryWorldPosition, LegacyTickMultiplier);
@@ -352,8 +353,8 @@ namespace Bee
             if (queenSpriteRenderer != null)
                 queenSpriteRenderer.color = layingLarvaColor;
 
-            if (_assignedNurcery != null)
-                _assignedNurcery.TryCreateLarva();
+            if (_assignedNursery != null)
+                _assignedNursery.TryCreateLarva();
 
             Debug.Log("[Regina] La regina ha iniziato a deporre una larva.");
         }
@@ -363,7 +364,7 @@ namespace Bee
         {
             _isLayingLarva = false;
             _layLarvaTicksRemaining = 0;
-            _assignedNurcery = null;
+            _assignedNursery = null;
 
             if (queenSpriteRenderer != null)
                 queenSpriteRenderer.color = _awakeColor;
@@ -404,7 +405,7 @@ namespace Bee
         // Restituisce la posizione sorgente della nursery, privilegiando la Nurcery reale se assegnata.
         private Vector3 GetNurserySourcePosition()
         {
-            return _assignedNurcery != null ? _assignedNurcery.transform.position : Vector3.zero;
+            return _assignedNursery != null ? _assignedNursery.transform.position : Vector3.zero;
         }
 
         // Calcola la distanza 2D tra regina e nursery ignorando la differenza sull'asse z.

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using EditSystem.FurnitureEditMode;
+using EditSystem.NurseryEditMode;
 using EditSystem.WorkbenchEditMode;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -82,6 +83,7 @@ namespace SaveAndLoad
         public List<Vector2Int> cellPositions;
         public List<FurnitureData> furniture;
         public List<WorkbenchData> workbenches;
+        public List<NurseryData> nurseries;
         public bool isPermaLocked;
         public bool isLocked;
 
@@ -120,6 +122,14 @@ namespace SaveAndLoad
                     isMirrored = w.isMirrored
                 })
                 .ToList();
+            
+            var nurseryData = (template.nurseries ?? new List<RoomTemplate.NurseryDataTemplate>())
+                .Select(w => new NurseryData
+                {
+                    id = w.definition.id,
+                    pivotCellPosition = w.pivotCellPosition
+                })
+                .ToList();
 
             return new HiveRoomData
             {
@@ -127,6 +137,7 @@ namespace SaveAndLoad
                 cellPositions = cells,
                 furniture = furnitureData,
                 workbenches = workbenchData,
+                nurseries = nurseryData,
                 isPermaLocked = template.isPermaLocked,
                 isLocked = template.isLocked
             };
@@ -141,6 +152,7 @@ namespace SaveAndLoad
         public bool isLocked;
         public List<FurnitureDataTemplate> furniture;
         public List<WorkbenchDataTemplate> workbenches;
+        public List<NurseryDataTemplate> nurseries;
 
         [Serializable]
         public struct FurnitureDataTemplate
@@ -158,6 +170,13 @@ namespace SaveAndLoad
             public Vector2Int pivotCellPosition;
             public int rotationAngle;
             public bool isMirrored;
+        }
+
+        [Serializable]
+        public struct NurseryDataTemplate
+        {
+            public NurseryDefinitionScrObj definition;
+            public Vector2Int pivotCellPosition;
         }
     }
 
@@ -177,5 +196,12 @@ namespace SaveAndLoad
         public Vector2Int pivotCellPosition;
         public int rotationAngle;
         public bool isMirrored;
+    }
+    
+    [Serializable]
+    public struct NurseryData
+    {
+        public string id;
+        public Vector2Int pivotCellPosition;
     }
 }

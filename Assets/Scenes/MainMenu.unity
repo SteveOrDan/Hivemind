@@ -2582,13 +2582,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResourcesManager
   ShowTopMostFoldoutHeaderGroup: 1
-  honey: 1000
-  resin: 1000
-  water: 1000
-  glue: 1000
-  pollen: 1000
-  nectar: 1000
-  food: 1000
 --- !u!114 &311978816
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3302,7 +3295,14 @@ MonoBehaviour:
     isPermaLocked: 1
     isLocked: 0
     furniture: []
-    workbenches: []
+    workbenches:
+    - definition: {fileID: 11400000, guid: a69815e7a49b7e7408f76c41c2b3259e, type: 2}
+      pivotCellPosition: {x: 2, y: 2}
+      rotationAngle: 0
+      isMirrored: 0
+    nurseries:
+    - definition: {fileID: 11400000, guid: 3048f90c56d3a394baff0743c90de6b7, type: 2}
+      pivotCellPosition: {x: 0, y: 0}
   startingResources:
     honey: 1000
     resin: 1000

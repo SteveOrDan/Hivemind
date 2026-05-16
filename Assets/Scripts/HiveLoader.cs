@@ -4,6 +4,7 @@ using System.Linq;
 using EditSystem;
 using EditSystem.CellEditMode;
 using EditSystem.FurnitureEditMode;
+using EditSystem.NurseryEditMode;
 using EditSystem.WorkbenchEditMode;
 using SaveAndLoad;
 using UI.Loading;
@@ -22,15 +23,19 @@ public class HiveLoader : MonoBehaviour, ILoadable
     [SerializeField] private PlayerHive playerHivePrefab;
     [SerializeField] private Tilemap tilemapPrefab;
 
-    [Header("Furniture")] [SerializeField] private Grid subGrid;
+    [Header("Furniture")] 
+    [SerializeField] private Grid subGrid;
 
     [SerializeField] private Furniture furniturePrefab;
     [SerializeField] private Transform furnitureParent;
 
-    [Header("Workbenches")] [SerializeField]
-    private Workbench workbenchesPrefab;
-
+    [Header("Workbenches")] 
+    [SerializeField] private Workbench workbenchesPrefab;
     [SerializeField] private Transform workbenchesParent;
+    
+    [Header("Workbenches")] 
+    [SerializeField] private Nursery nurseryPrefab;
+    [SerializeField] private Transform nurseryParent;
 
     [HideInInspector] public UnityEvent<List<ulong>> onHivesLoaded;
     public static HiveLoader Instance { get; private set; }
@@ -135,7 +140,8 @@ public class HiveLoader : MonoBehaviour, ILoadable
                 // Place workbenches
                 foreach (var workbench in room.workbenches) PlaceWorkbench(workbench, playerData.axialOffset);
 
-                // TODO: Evaluate buffs for the room and apply them
+                // Place nurseries
+                foreach (var nursery in room.nurseries) PlaceNursery(nursery, playerData.axialOffset);
             }
 
             // Set resources
@@ -209,6 +215,30 @@ public class HiveLoader : MonoBehaviour, ILoadable
             workbench.rotationAngle,
             workbench.isMirrored,
             WorkbenchesRegistry.Instance.Get(workbench.id).sprite
+        );
+    }
+    
+    private void PlaceNursery(NurseryData nursery, Vector2Int axialOffset)
+    {
+        var cells = NurseriesManager.Instance.GetFootprintSubCells(
+            nursery.id,
+            new Vector3Int(nursery.pivotCellPosition.x, nursery.pivotCellPosition.y));
+
+        foreach (var cell in cells)
+            SubGridManager.OccupiedSubCells.Add(cell);
+
+        var cellPosition = HexGrid.AxialToOddQ(
+            HexGrid.OddQToAxial(nursery.pivotCellPosition) + axialOffset);
+        var finalTargetCell = new Vector3Int(cellPosition.x, cellPosition.y, 0);
+
+        var finalPos = subGrid.GetCellCenterWorld(finalTargetCell);
+
+        var placedNursery = Instantiate(nurseryPrefab, nurseryParent);
+
+        placedNursery.Init(
+            NurseriesRegistry.Instance.Get(nursery.id),
+            finalPos,
+            NurseriesRegistry.Instance.Get(nursery.id).sprite
         );
     }
 

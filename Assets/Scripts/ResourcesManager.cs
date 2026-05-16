@@ -97,14 +97,6 @@ public struct PlayerResources : INetworkSerializable, IEquatable<PlayerResources
 
 public class ResourcesManager : NetworkBehaviour
 {
-    [Header("Starting Resources")]
-    [SerializeField] private float honey = 1000f;
-    [SerializeField] private float resin = 1000f;
-    [SerializeField] private float water = 1000f;
-    [SerializeField] private float glue = 1000f;
-    [SerializeField] private float pollen = 1000f;
-    [SerializeField] private float nectar = 1000f;
-    [SerializeField] private float food = 1000f;
     private readonly Dictionary<ulong, int> _clientToSlot = new();
 
     private readonly NetworkVariable<PlayerResources> _res0 = new();
@@ -146,8 +138,6 @@ public class ResourcesManager : NetworkBehaviour
                 OnResourceValueChange(playerId, next);
             };
         }
-
-        // Debug.Log("[Resources Manager] Initialized resources");
     }
 
     private ulong GetClientIdFromSlot(int slot)
@@ -190,20 +180,6 @@ public class ResourcesManager : NetworkBehaviour
         return totalResources;
     }
 
-    private PlayerResources GetStartingResources()
-    {
-        return new PlayerResources
-        {
-            honey = honey,
-            resin = resin,
-            water = water,
-            glue = glue,
-            pollen = pollen,
-            nectar = nectar,
-            food = food
-        };
-    }
-
     public void RegisterPlayer(ulong clientId, PlayerResources resources)
     {
         if (!IsServer) return;
@@ -216,7 +192,7 @@ public class ResourcesManager : NetworkBehaviour
             return;
         }
 
-        var resourcesToAssign = resources.IsEmpty() ? GetStartingResources() : resources;
+        var resourcesToAssign = resources.IsEmpty() ? default : resources;
 
         Debug.Log($"[Risorse] Risorse del giocatore {clientId} caricate.");
 

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Bee.BeeState;
 using Bee.Species;
+using EditSystem.NurseryEditMode;
 using EditSystem.WorkbenchEditMode;
 using UnityEngine;
 
@@ -645,10 +646,10 @@ namespace Bee
             if (HasQueuedOrActiveFertilizationAction())
                 return false;
 
-            if (MinistryOfNatality.Instance == null)
+            if (NurseriesManager.Instance == null)
                 return false;
 
-            var larvaToFertilize = MinistryOfNatality.Instance.GetRandomLarvaToFertilize();
+            var larvaToFertilize = NurseriesManager.Instance.GetRandomLarvaToFertilize();
             if (larvaToFertilize == null)
                 return false;
 

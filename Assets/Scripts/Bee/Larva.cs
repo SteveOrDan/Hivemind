@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using EditSystem.NurseryEditMode;
 using UnityEngine;
 
 // Rappresenta una singola larva che matura e poi si trasforma in una nuova ape.
@@ -14,7 +15,7 @@ namespace Bee
         private const int TicksToMature = TicksPerGameHour * HoursPerDay * DaysToMature;
 
         private readonly List<BeeSpecies> _dna = new(4);
-        private Nurcery _ownerNurcery;
+        private Nursery _ownerNursery;
         private bool _selected;
 
         public IReadOnlyList<BeeSpecies> Dna => _dna;
@@ -41,9 +42,9 @@ namespace Bee
                 LarvaClickHandler.ClearSelection();
         }
 
-        public void SetNurceryOwner(Nurcery nurcery)
+        public void SetNurceryOwner(Nursery nursery)
         {
-            _ownerNurcery = nurcery;
+            _ownerNursery = nursery;
         }
 
         public void ReceiveSpeciesGenes(IEnumerable<BeeSpecies> speciesGenes)
@@ -129,9 +130,9 @@ namespace Bee
             var stingerSpecies = RollSpeciesFromDnaDistribution();
             GameObject spawnedBee = null;
 
-            if (_ownerNurcery != null)
+            if (_ownerNursery != null)
             {
-                spawnedBee = _ownerNurcery.RequestBeeSpawnFromLarva(
+                spawnedBee = _ownerNursery.RequestBeeSpawnFromLarva(
                     transform.position,
                     headSpecies,
                     bodySpecies,

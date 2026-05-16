@@ -1,26 +1,32 @@
+using System;
 using System.Collections.Generic;
+using Bee;
 using UnityEngine;
 
-namespace Bee
+namespace EditSystem.NurseryEditMode
 {
-    public class Nurcery : MonoBehaviour
+    public class Nursery : MonoBehaviour
     {
         private const int MaxLarvaeCapacity = 4;
 
-        [SerializeField] private int id;
+        [SerializeField] private string id;
         [SerializeField] private Transform larvaSpawnRoot;
         [SerializeField] private GameObject larvaPrefab;
         [SerializeField] private Vector2 larvaSlotOffset = new(0.2f, 0.2f);
         [SerializeField] private Vector3 larvaLocalScale = new(0.35f, 0.35f, 1f);
 
         private readonly List<Larva> _larvae = new(MaxLarvaeCapacity);
+        [SerializeField] private SpriteRenderer spriteRenderer;
 
-        public int Id => id;
+        public String Id => id;
 
-        public void SetId(int newId)
+        public void Init(NurseryDefinitionScrObj definition, Vector3 position, Sprite sprite)
         {
-            id = newId;
-            gameObject.name = $"Nurcery_{id}";
+            id = definition.id;
+            transform.position = position;
+            spriteRenderer.sprite = sprite;
+            
+            NurseriesManager.Instance.Nurseries.Add(this);
         }
 
         public bool HasFreeSlots()
@@ -83,13 +89,13 @@ namespace Bee
         public GameObject RequestBeeSpawnFromLarva(Vector3 worldPosition, BeeSpecies headSpecies,
             BeeSpecies bodySpecies, BeeSpecies stingerSpecies)
         {
-            if (MinistryOfNatality.Instance == null)
+            if (NurseriesManager.Instance == null)
             {
                 Debug.LogWarning("[Nurcery] Ministero della natalita non trovato. Impossibile completare la schiusa.");
                 return null;
             }
 
-            return MinistryOfNatality.Instance.RequestBeeSpawnFromNurcery(
+            return NurseriesManager.Instance.RequestBeeSpawnFromNursery(
                 this,
                 worldPosition,
                 headSpecies,

@@ -23,8 +23,6 @@ namespace EditSystem.WorkbenchEditMode
         {
             if (spriteRenderer == null)
                 spriteRenderer = GetComponent<SpriteRenderer>();
-
-            EnsureClickSupport();
         }
 
         private void OnEnable()
@@ -52,7 +50,6 @@ namespace EditSystem.WorkbenchEditMode
             gameObject.transform.rotation = Quaternion.Euler(0f, 0f, -rotation * 60f);
             gameObject.transform.localScale = new Vector3(mirrored ? -1f : 1f, 1f, 1f);
             spriteRenderer.sprite = sprite;
-            EnsureClickSupport();
 
             foreach (var furniture in FurnitureRegistry.Instance.PlacedFurniture)
                 if (Vector3.Distance(furniture.gameObject.transform.position, gameObject.transform.position) <=
@@ -172,24 +169,6 @@ namespace EditSystem.WorkbenchEditMode
             for (var i = 0; i < _workerSlots.Length; i++)
                 if (_workerSlots[i] == null)
                     _remainingWorkTicks[i] = 0;
-        }
-
-        private void EnsureClickSupport()
-        {
-            var collider2D = GetComponent<Collider2D>();
-            var boxCollider = collider2D as BoxCollider2D;
-
-            if (boxCollider == null)
-                boxCollider = gameObject.AddComponent<BoxCollider2D>();
-
-            boxCollider.isTrigger = true;
-
-            if (spriteRenderer == null || spriteRenderer.sprite == null)
-                return;
-
-            var spriteBounds = spriteRenderer.sprite.bounds;
-            boxCollider.size = spriteBounds.size;
-            boxCollider.offset = spriteBounds.center;
         }
     }
 }
