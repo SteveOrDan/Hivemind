@@ -25,11 +25,18 @@ namespace Input
         [SerializeField] private float toFollowTargetTime;
         [SerializeField] private AnimationCurve blendToFollowCurve;
 
+        [Header("Zoom settings")] 
+        [SerializeField] private float zoomSpeed;
+        [SerializeField] private float minCameraFOV;
+        [SerializeField] private float maxCameraFOV;
+        
         private PlayerInputActions.CameraActions _cameraActions;
 
         private bool _inFreeRoam;
 
         private Transform _spawnedBackground;
+
+        private bool _ctrlPressed;
 
         private void Awake()
         {
@@ -50,11 +57,30 @@ namespace Input
             _cameraActions = InputManager.Instance.Camera;
 
             CinemachineCore.GetBlendOverride = BlendOverrideHandler;
+            
+            _ctrlPressed = false;
+            
+            _cameraActions.Ctrl.started += _ => _ctrlPressed = true;
+            _cameraActions.Ctrl.canceled += _ => _ctrlPressed = false;
         }
 
         private void Update()
         {
             if (!_inFreeRoam) return;
+
+            if (_ctrlPressed)
+            {
+                float zoomValue = _cameraActions.Zoom.ReadValue<float>();
+            
+                if (zoomValue > 0.1f && freeRoamCinemachine.Lens.OrthographicSize > minCameraFOV)
+                {
+                    freeRoamCinemachine.Lens.OrthographicSize -= zoomValue * (zoomSpeed * Time.deltaTime);
+                }
+                else if (zoomValue < -0.1f && freeRoamCinemachine.Lens.OrthographicSize < maxCameraFOV)
+                {
+                    freeRoamCinemachine.Lens.OrthographicSize -= zoomValue * (zoomSpeed * Time.deltaTime);
+                }
+            }
 
             var moveDir = _cameraActions.Movement.ReadValue<Vector2>();
 

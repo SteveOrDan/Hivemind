@@ -32,7 +32,6 @@ namespace EditSystem.FurnitureEditMode
             var workbenchesInRange =
                 Physics2D.OverlapCircleAll(position, definition.buffRange, LayerMask.GetMask("Workbench"));
 
-            Debug.Log($"Furniture Init. Found {workbenchesInRange.Length} workbenches");
             foreach (var w in workbenchesInRange)
                 w.gameObject.GetComponent<Workbench>()
                     .AddModifier(definition.productionSpeedPercentageBuff, ModifierType.Percentage);

@@ -5099,7 +5099,7 @@ MonoBehaviour:
     CustomLookAtTarget: 0
   Lens:
     FieldOfView: 60
-    OrthographicSize: 5
+    OrthographicSize: 18
     NearClipPlane: 0.3
     FarClipPlane: 1000
     Dutch: 0
@@ -6538,7 +6538,7 @@ Grid:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1141161633}
   m_Enabled: 1
-  m_CellSize: {x: 0.866, y: 1, z: 1}
+  m_CellSize: {x: 3.464, y: 4, z: 1}
   m_CellGap: {x: 0, y: 0, z: 0}
   m_CellLayout: 1
   m_CellSwizzle: 2
@@ -6875,7 +6875,7 @@ MonoBehaviour:
     CustomLookAtTarget: 0
   Lens:
     FieldOfView: 60
-    OrthographicSize: 2
+    OrthographicSize: 8
     NearClipPlane: 0.3
     FarClipPlane: 1000
     Dutch: 0
@@ -9685,7 +9685,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Input.CameraController
   freeRoamCinemachine: {fileID: 865137825}
-  moveSpeed: 5
+  moveSpeed: 10
   freeRoamTarget: {fileID: 1734465595}
   backgroundPrefab: {fileID: 5588216796312205268, guid: dca82a0031e90574b931daf1662561bd, type: 3}
   toFreeRoamTime: 1
@@ -9739,6 +9739,9 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+  zoomSpeed: 10
+  minCameraFOV: 8
+  maxCameraFOV: 22
 --- !u!4 &1617032044
 Transform:
   m_ObjectHideFlags: 0
@@ -11220,7 +11223,7 @@ Camera:
   far clip plane: 1000
   field of view: 60
   orthographic: 1
-  orthographic size: 5
+  orthographic size: 18
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
@@ -16432,7 +16435,7 @@ Grid:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9128780923600198214}
   m_Enabled: 1
-  m_CellSize: {x: 0.866, y: 1, z: 1}
+  m_CellSize: {x: 3.464, y: 4, z: 1}
   m_CellGap: {x: 0, y: 0, z: 0}
   m_CellLayout: 1
   m_CellSwizzle: 2
