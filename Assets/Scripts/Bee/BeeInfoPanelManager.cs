@@ -1,88 +1,126 @@
 using System.Collections.Generic;
+using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Gestisce il pannello UI che mostra le informazioni dell'ape attualmente selezionata.
-// Il pannello resta nascosto finche non esiste una selezione attiva.
+// Gestisce il pannello UI in stile Sims 4 (bottom-right) che mostra le informazioni
+// dell'ape / regina / larva attualmente selezionata.
+//
+// Struttura del pannello:
+//   - In cima: header con i tre tratti dell'ape (Head, Body, Stinger).
+//   - Sotto: tutte le altre informazioni distribuite automaticamente fra
+//     una o piu colonne configurate in editor (per default 2).
+//
+// Sopra il pannello, impilata verticalmente, sta la coda delle azioni:
+//   - L'azione corrente sta in basso, attaccata al pannello, ed e la piu grande.
+//   - Le 4 azioni in coda stanno sopra, sempre piu piccole salendo
+//     (current > posizione 0 > 1 > 2 > 3).
 namespace Bee
 {
     public class BeeInfoPanelManager : MonoBehaviour
     {
-        // Spessore di default del bordo di avanzamento.
+        // ============================================================
+        //  Costanti
+        // ============================================================
+
+        // Numero massimo di azioni in coda mostrate, oltre a quella corrente.
+        private const int MaxQueuedActionsShown = 4;
+
+        // Spessore di default del bordo di avanzamento attorno all'azione corrente.
         private const float DefaultCurrentActionProgressThickness = 12f;
 
-        // Minima percentuale visiva del bordo progresso, cosi il caricamento non parte da zero assoluto.
+        // Minima frazione visibile del bordo progresso (cosi non parte da zero assoluto).
         private const float MinimumVisibleProgress = 0.035f;
 
-        // Colore ocra/oro usato per il bordo di avanzamento dell'azione corrente.
+        // Palette del bordo di avanzamento e della traccia base.
         private static readonly Color DefaultCurrentActionProgressColor = new(0.82f, 0.65f, 0.16f, 1f);
-
-        // Colori usati per l'effetto glow animato del bordo di avanzamento.
         private static readonly Color ProgressGlowLightYellow = new(1f, 0.95f, 0.55f, 1f);
         private static readonly Color ProgressGlowGold = new(0.96f, 0.74f, 0.19f, 1f);
         private static readonly Color ProgressGlowLightOrange = new(1f, 0.72f, 0.36f, 1f);
+        private static readonly Color DefaultCurrentActionTrackColor = new(0.2352941f, 0.0627451f, 0.05882353f, 0.95f);
 
-        // Colore della traccia base sempre visibile lungo tutto il perimetro dell'esagono.
-        private static readonly Color DefaultCurrentActionTrackColor = new(0.32f, 0.32f, 0.32f, 0.95f);
-
-        // Sprite circolare generato a runtime per creare estremi arrotondati sui segmenti.
+        // Sprite circolare condivisa, generata a runtime, per gli estremi dei segmenti.
         private static Sprite _progressRoundCapSprite;
 
-        // GameObject radice del pannello da mostrare/nascondere.
+        // ============================================================
+        //  Riferimenti UI (da collegare in editor)
+        // ============================================================
+
+        [Header("Pannello principale")]
+        [Tooltip("Radice del pannello che viene mostrata/nascosta. Va ancorato in basso a destra in editor.")]
         [SerializeField] private GameObject panelRoot;
 
-        // Campo TextMeshPro in cui viene scritto il ToString() dell'ape selezionata.
-        [SerializeField] private TextMeshProUGUI beeInfoText;
+        [Tooltip("Header in cima al pannello: mostra i tre tratti dell'ape (Head, Body, Stinger). " +
+                 "Per regine e larve viene usato come etichetta semplice.")]
+        [SerializeField] private TextMeshProUGUI bodyPartsHeader;
 
-        // Placeholder invisibili che definiscono le posizioni fisse delle azioni nella UI.
-        // Il primo e dedicato alla currentAction; gli altri quattro alle azioni in coda.
-        [SerializeField] private GameObject currentActionSlot;
-        [SerializeField] private GameObject queuedActionSlot1;
-        [SerializeField] private GameObject queuedActionSlot2;
-        [SerializeField] private GameObject queuedActionSlot3;
-        [SerializeField] private GameObject queuedActionSlot4;
+        [Tooltip("Colonne TMP in cui ripartire automaticamente tutte le altre informazioni. " +
+                 "Per il layout Sims-like impostane 2; aumenta a 3 se hai molte info (es. regina).")]
+        [SerializeField] private TextMeshProUGUI[] infoColumns;
 
-        // Prefab visivi da usare per ciascun tipo di azione.
+        [Header("Coda delle azioni (sopra il pannello)")]
+        [Tooltip("Contenitore in cui spawnare verticalmente l'azione corrente e quelle in coda. " +
+                 "Posizionalo in editor appena sopra il pannello, con pivot/anchor sul bottom-center: " +
+                 "le icone cresceranno verso l'alto. Larghezza consigliata >= currentActionSize.")]
+        [SerializeField] private RectTransform actionQueueContainer;
+
+        [Tooltip("Dimensione in pixel dell'icona dell'azione corrente (la piu grande, attaccata al pannello).")]
+        [SerializeField] private float currentActionSize = 140f;
+
+        [Tooltip("Fattore di riduzione applicato in DUE gradini: current -> queue 0 -> queue 1, " +
+                 "poi plateau (queue 1/2/3 hanno tutte la stessa dimensione). " +
+                 "Es. con factor 0.7 e current 160: queue 0 = 112, queue 1/2/3 = 78.")]
+        [SerializeField] private float queuedActionSizeFactor = 0.7f;
+
+        [Tooltip("Dimensione minima delle icone in coda (clamp inferiore).")]
+        [SerializeField] private float queuedActionMinSize = 45f;
+
+        [Tooltip("Spazio verticale tra un'azione e quella successiva nella pila.")]
+        [SerializeField] private float actionStackSpacing = 6f;
+
+        [Header("Prefab visivi delle azioni")]
         [SerializeField] private GameObject wanderingActionPrefab;
         [SerializeField] private GameObject sleepingActionPrefab;
         [SerializeField] private GameObject workingAtBenchActionPrefab;
         [SerializeField] private GameObject onExpeditionActionPrefab;
         [SerializeField] private GameObject fertilizingActionPrefab;
 
-        // Colore e spessore della progress bar che percorre il bordo dell'esagono dell'azione corrente.
+        [Header("Bordo progressivo dell'azione corrente")]
         [SerializeField] private Color currentActionProgressColor = new(0.82f, 0.65f, 0.16f, 1f);
         [SerializeField] private float currentActionProgressThickness = 8f;
         [SerializeField] private Color currentActionTrackColor = new(0.32f, 0.32f, 0.32f, 0.95f);
 
-        // Istanze UI attualmente spawnate per rappresentare currentAction e coda.
+        // ============================================================
+        //  Stato interno
+        // ============================================================
+
         private readonly List<GameObject> _spawnedActionVisuals = new();
-
-        // Segmenti UI che compongono il bordo-progress dell'azione corrente.
         private readonly List<GameObject> _spawnedProgressSegments = new();
-
-        // Segmenti UI che compongono la traccia base scura del perimetro.
         private readonly List<GameObject> _spawnedTrackSegments = new();
 
-        // Riferimento all'ape che il pannello sta mostrando in questo momento.
+        // Riferimento all'istanza dell'azione corrente attualmente in scena:
+        // serve per disegnarci attorno il bordo esagonale di avanzamento.
+        private GameObject _currentActionInstance;
+
+        // Soggetto attualmente visualizzato (uno solo dei tre per volta).
         private Bee _currentBee;
-
-        // Riferimento alla larva quando il pannello sta mostrando le info di una Larva.
         private Larva _currentLarva;
-
-        // Riferimento alla regina quando il pannello sta mostrando le info della QueenBee.
         private QueenBee _currentQueenBee;
 
-        // Singleton comodo per permettere agli altri script di mostrare/nascondere il pannello.
+        // Singleton per accesso comodo dagli altri script (Bee, QueenBee, Larva, click handlers).
         public static BeeInfoPanelManager Instance { get; private set; }
 
-        // Registra il singleton e nasconde il pannello all'avvio.
+        // ============================================================
+        //  Ciclo Unity
+        // ============================================================
+
         private void Awake()
         {
             Instance = this;
 
-            // Forza i valori visuali del bordo anche se il componente aveva ancora
-            // vecchi valori serializzati nella scena/prefab.
+            // Forziamo i valori visuali del bordo anche se nel prefab erano rimasti
+            // valori serializzati vecchi.
             currentActionProgressColor = DefaultCurrentActionProgressColor;
             currentActionTrackColor = DefaultCurrentActionTrackColor;
             currentActionProgressThickness = DefaultCurrentActionProgressThickness;
@@ -93,42 +131,34 @@ namespace Bee
             panelRoot.SetActive(false);
         }
 
-        // Aggiorna continuamente il testo mentre il pannello e visibile,
-        // cosi i valori dinamici dell'ape restano sincronizzati.
+        // Mantiene il contenuto del pannello sincronizzato con il soggetto selezionato:
+        // i valori dinamici (hunger, sleep status, current action, ecc.) cambiano nel tempo,
+        // quindi ripopoliamo header + colonne ogni frame finche il pannello e visibile.
         private void Update()
         {
-            if (_currentBee == null)
-                if (_currentQueenBee == null && _currentLarva == null)
-                {
-                    HideBeeInfo();
-                    return;
-                }
-
-            if (beeInfoText == null)
+            if (_currentBee == null && _currentQueenBee == null && _currentLarva == null)
+            {
+                HideBeeInfo();
                 return;
+            }
 
-            if (_currentBee != null)
-                beeInfoText.text = _currentBee.ToString();
-            else if (_currentQueenBee != null)
-                beeInfoText.text = _currentQueenBee.ToString();
-            else if (_currentLarva != null)
-                beeInfoText.text = _currentLarva.ToString();
-
+            PopulatePanelContent();
             UpdateCurrentActionProgressGlow();
         }
 
-        // Mostra il pannello e lo collega all'ape selezionata.
+        // ============================================================
+        //  API pubblica (firma invariata rispetto alla vecchia versione)
+        // ============================================================
+
         public void ShowBeeInfo(Bee bee)
         {
             _currentBee = bee;
             _currentQueenBee = null;
             _currentLarva = null;
             panelRoot.SetActive(true);
-            RefreshPanel();
+            PopulatePanelContent();
         }
 
-        // Mostra il pannello e lo collega alla regina selezionata.
-        // Per la regina non viene mostrata la UI delle azioni a esagoni.
         public void ShowQueenBeeInfo(QueenBee queenBee)
         {
             _currentQueenBee = queenBee;
@@ -137,11 +167,9 @@ namespace Bee
             ClearActionVisuals();
             ClearCurrentActionProgressVisual();
             panelRoot.SetActive(true);
-            RefreshPanel();
+            PopulatePanelContent();
         }
 
-        // Mostra il pannello e lo collega alla larva selezionata.
-        // Per la larva non viene mostrata la UI delle azioni a esagoni.
         public void ShowLarvaInfo(Larva larva)
         {
             _currentLarva = larva;
@@ -150,10 +178,9 @@ namespace Bee
             ClearActionVisuals();
             ClearCurrentActionProgressVisual();
             panelRoot.SetActive(true);
-            RefreshPanel();
+            PopulatePanelContent();
         }
 
-        // Nasconde il pannello e rimuove il riferimento all'ape precedente.
         public void HideBeeInfo()
         {
             _currentBee = null;
@@ -164,115 +191,220 @@ namespace Bee
             panelRoot.SetActive(false);
         }
 
-        // Aggiorna la visualizzazione di currentAction e delle successive quattro azioni in coda.
-        // La funzione fa cleanup delle icone precedenti e respawna i prefab coerenti nei rispettivi slot.
+        // Ricostruisce la pila verticale delle azioni:
+        //   indice 0 = azione corrente (piu grande, in basso, attaccata al pannello)
+        //   indice 1..4 = azioni in coda, sempre piu piccole salendo
         public void UpdateActionVisuals(BeeAction currentAction, List<BeeAction> pendingActions,
             int currentActionDuration, int currentActionProgress)
         {
             ClearActionVisuals();
 
-            SpawnActionVisual(currentAction, currentActionSlot);
-
-            if (pendingActions == null)
+            if (actionQueueContainer == null)
                 return;
 
-            GameObject[] queueSlots =
+            var yCenter = 0f;
+
+            // L'azione corrente sta sempre in basso (indice 0 = la piu grande).
+            _currentActionInstance = SpawnActionAtStackIndex(currentAction, 0, ref yCenter);
+
+            // Sopra di essa, fino a 4 azioni in coda, ognuna piu piccola della precedente.
+            if (pendingActions != null)
             {
-                queuedActionSlot1,
-                queuedActionSlot2,
-                queuedActionSlot3,
-                queuedActionSlot4
-            };
-
-            var actionsToShow = Mathf.Min(queueSlots.Length, pendingActions.Count);
-
-            for (var i = 0; i < actionsToShow; i++)
-                SpawnActionVisual(pendingActions[i], queueSlots[i]);
+                var actionsToShow = Mathf.Min(MaxQueuedActionsShown, pendingActions.Count);
+                for (var i = 0; i < actionsToShow; i++)
+                    SpawnActionAtStackIndex(pendingActions[i], i + 1, ref yCenter);
+            }
 
             UpdateCurrentActionProgressVisual(currentActionDuration, currentActionProgress);
         }
 
-        // Aggiorna immediatamente il contenuto testuale del pannello.
-        private void RefreshPanel()
-        {
-            if (beeInfoText == null)
-                return;
+        // ============================================================
+        //  Popolamento contenuto pannello
+        // ============================================================
 
+        // Sceglie il soggetto e scrive header + colonne di conseguenza.
+        private void PopulatePanelContent()
+        {
             if (_currentBee != null)
-                beeInfoText.text = _currentBee.ToString();
+                FillPanelForBee(_currentBee);
             else if (_currentQueenBee != null)
-                beeInfoText.text = _currentQueenBee.ToString();
+                FillPanelForQueen(_currentQueenBee);
             else if (_currentLarva != null)
-                beeInfoText.text = _currentLarva.ToString();
-            else
-                beeInfoText.text = string.Empty;
+                FillPanelForLarva(_currentLarva);
         }
 
-        // Istanzia il prefab corretto per l'azione passata nello slot specificato.
-        private void SpawnActionVisual(BeeAction action, GameObject slot)
+        private void FillPanelForBee(Bee bee)
         {
-            if (action == null || slot == null)
-                return;
-
-            var actionPrefab = GetActionPrefab(action.GetActionType());
-
-            if (actionPrefab == null)
-                return;
-
-            var parentTransform = panelRoot != null ? panelRoot.transform : transform;
-            var actionInstance = Instantiate(actionPrefab, parentTransform);
-
-            var slotRectTransform = slot.GetComponent<RectTransform>();
-            var actionRectTransform = actionInstance.GetComponent<RectTransform>();
-
-            // Se placeholder e prefab sono elementi UI, copia posizione, rotazione, scala e dimensione
-            // del placeholder cosi il prefab finale ne eredita il layout esatto.
-            if (slotRectTransform != null && actionRectTransform != null)
-            {
-                actionRectTransform.anchorMin = slotRectTransform.anchorMin;
-                actionRectTransform.anchorMax = slotRectTransform.anchorMax;
-                actionRectTransform.pivot = slotRectTransform.pivot;
-                actionRectTransform.anchoredPosition = slotRectTransform.anchoredPosition;
-                actionRectTransform.sizeDelta = slotRectTransform.sizeDelta;
-                actionRectTransform.localRotation = slotRectTransform.localRotation;
-                actionRectTransform.localScale = slotRectTransform.localScale;
-            }
-            else
-            {
-                actionInstance.transform.position = slot.transform.position;
-                actionInstance.transform.rotation = slot.transform.rotation;
-                actionInstance.transform.localScale = slot.transform.localScale;
-            }
-
-            _spawnedActionVisuals.Add(actionInstance);
+            SetHeaderText(BuildBeeHeader(bee));
+            DistributeInfoLines(bee.GetInfoEntries());
         }
 
-        // Restituisce il prefab UI associato al tipo di azione richiesto.
+        private void FillPanelForQueen(QueenBee queen)
+        {
+            // Per ora niente bee name: l'header e solo un'etichetta semplice come
+            // chiesto nella specifica del prototipo.
+            SetHeaderText("<b>Queen Bee</b>");
+            DistributeInfoLines(queen.GetInfoEntries());
+        }
+
+        private void FillPanelForLarva(Larva larva)
+        {
+            SetHeaderText("<b>Larva</b>");
+            DistributeInfoLines(larva.GetInfoEntries());
+        }
+
+        // Costruisce l'header con i tre tratti dell'ape su una sola riga,
+        // separati da virgola e senza etichette (es. "HoneyBee, KillerBee, JapaneseBee").
+        private static string BuildBeeHeader(Bee bee)
+        {
+            if (!bee.HasSpeciesGenes())
+                return "<b>Bee</b>";
+
+            return string.Concat(
+                bee.GetHeadSpecies(), ", ",
+                bee.GetBodySpecies(), ", ",
+                bee.GetStingerSpecies());
+        }
+
+        private void SetHeaderText(string headerText)
+        {
+            if (bodyPartsHeader != null)
+                bodyPartsHeader.text = headerText;
+        }
+
+        // Distribuisce le voci (Label: Value) tra le colonne disponibili in modo sequenziale.
+        // Sequenziale (non round-robin) tiene insieme info correlate. Il bilanciamento dei
+        // conteggi e calcolato dinamicamente, cosi anche soggetti con piu/meno voci
+        // (es. larva con DNA variabile, regina con set diverso) si distribuiscono in modo pulito.
+        private void DistributeInfoLines(IReadOnlyList<(string Label, string Value)> entries)
+        {
+            if (infoColumns == null || infoColumns.Length == 0)
+                return;
+
+            if (infoColumns.Length == 1)
+            {
+                infoColumns[0].text = BuildColumnText(entries, 0, entries.Count);
+                return;
+            }
+
+            var remaining = entries.Count;
+            var cursor = 0;
+            for (var col = 0; col < infoColumns.Length; col++)
+            {
+                var remainingCols = infoColumns.Length - col;
+                var take = remainingCols <= 1
+                    ? remaining
+                    : Mathf.CeilToInt((float)remaining / remainingCols);
+                take = Mathf.Clamp(take, 0, remaining);
+
+                if (infoColumns[col] != null)
+                    infoColumns[col].text = BuildColumnText(entries, cursor, take);
+
+                cursor += take;
+                remaining -= take;
+            }
+        }
+
+        private static string BuildColumnText(
+            IReadOnlyList<(string Label, string Value)> entries, int startIndex, int count)
+        {
+            if (count <= 0 || startIndex >= entries.Count)
+                return string.Empty;
+
+            var sb = new StringBuilder();
+            var endExclusive = Mathf.Min(startIndex + count, entries.Count);
+            for (var i = startIndex; i < endExclusive; i++)
+            {
+                if (i > startIndex)
+                    sb.AppendLine();
+                sb.Append("<b>").Append(entries[i].Label).Append(":</b> ").Append(entries[i].Value);
+            }
+
+            return sb.ToString();
+        }
+
+        // ============================================================
+        //  Coda delle azioni: dimensionamento e spawn
+        // ============================================================
+
+        // Restituisce la dimensione in pixel dell'azione all'indice della pila.
+        // Tre fasce di dimensione:
+        //   stackIndex == 0  -> azione corrente (massima, currentActionSize)
+        //   stackIndex == 1  -> queue 0, intermedia (un solo gradino di riduzione)
+        //   stackIndex >= 2  -> queue 1..3, plateau (due gradini di riduzione, poi stessa size)
+        // In questo modo l'occhio capisce subito che current e la cosa che sta succedendo,
+        // queue 0 e la prossima, e tutto il resto e "roba in coda".
+        private float GetActionSizeForStackIndex(int stackIndex)
+        {
+            if (stackIndex <= 0)
+                return currentActionSize;
+
+            var factor = Mathf.Clamp(queuedActionSizeFactor, 0.01f, 1f);
+            var clampedSteps = Mathf.Min(stackIndex, 2);
+            return Mathf.Max(queuedActionMinSize, currentActionSize * Mathf.Pow(factor, clampedSteps));
+        }
+
+        // Istanzia il prefab visivo dell'azione passata e lo posiziona dentro
+        // actionQueueContainer alla posizione calcolata per il suo indice nella pila.
+        // yCenter viene aggiornato per il prossimo elemento (incluso spacing).
+        private GameObject SpawnActionAtStackIndex(BeeAction action, int stackIndex, ref float yCenter)
+        {
+            if (action == null)
+                return null;
+
+            var prefab = GetActionPrefab(action.GetActionType());
+            if (prefab == null)
+                return null;
+
+            var size = GetActionSizeForStackIndex(stackIndex);
+
+            // Avanzo yCenter di meta size + (eventuale) spacing dopo l'elemento precedente,
+            // cosi questo elemento finisce esattamente sopra il precedente senza sovrapposizioni.
+            if (stackIndex > 0)
+                yCenter += actionStackSpacing;
+            yCenter += size * 0.5f;
+
+            var instance = Instantiate(prefab, actionQueueContainer);
+            var rectTransform = instance.GetComponent<RectTransform>();
+            if (rectTransform == null)
+                rectTransform = instance.AddComponent<RectTransform>();
+
+            // Ancoriamo al bottom-center del container, cosi la pila cresce verso l'alto.
+            // Il pivot resta (0.5, 0.5) cosi anchoredPosition rappresenta il centro dell'icona.
+            rectTransform.anchorMin = new Vector2(0.5f, 0f);
+            rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            rectTransform.sizeDelta = new Vector2(size, size);
+            rectTransform.anchoredPosition = new Vector2(0f, yCenter);
+            rectTransform.localRotation = Quaternion.identity;
+            rectTransform.localScale = Vector3.one;
+
+            // Dopo aver registrato il centro, sposto yCenter sul bordo superiore dello slot.
+            yCenter += size * 0.5f;
+
+            _spawnedActionVisuals.Add(instance);
+            return instance;
+        }
+
         private GameObject GetActionPrefab(ActionType actionType)
         {
             switch (actionType)
             {
                 case ActionType.Wandering:
                     return wanderingActionPrefab;
-
                 case ActionType.Sleeping:
                     return sleepingActionPrefab;
-
                 case ActionType.WorkingAtBench:
                     return workingAtBenchActionPrefab;
-
                 case ActionType.OnExpedition:
                     return onExpeditionActionPrefab;
-
                 case ActionType.Fertilizing:
                     return fertilizingActionPrefab;
-
                 default:
                     return null;
             }
         }
 
-        // Rimuove tutte le icone azione attualmente mostrate nel pannello.
         private void ClearActionVisuals()
         {
             for (var i = 0; i < _spawnedActionVisuals.Count; i++)
@@ -280,18 +412,23 @@ namespace Bee
                     Destroy(_spawnedActionVisuals[i]);
 
             _spawnedActionVisuals.Clear();
+            _currentActionInstance = null;
         }
 
-        // Disegna la progress bar dell'azione corrente come una linea che percorre
-        // progressivamente i sei lati dell'esagono principale.
+        // ============================================================
+        //  Bordo progressivo esagonale sull'azione corrente
+        //  (Logica identica alla precedente, ma applicata all'istanza dinamica
+        //  invece che a uno slot prefissato della scena.)
+        // ============================================================
+
         private void UpdateCurrentActionProgressVisual(int currentActionDuration, int currentActionProgress)
         {
             ClearCurrentActionProgressVisual();
 
-            if (currentActionSlot == null || currentActionDuration <= 0)
+            if (_currentActionInstance == null || currentActionDuration <= 0)
                 return;
 
-            var slotRectTransform = currentActionSlot.GetComponent<RectTransform>();
+            var slotRectTransform = _currentActionInstance.GetComponent<RectTransform>();
             if (slotRectTransform == null)
                 return;
 
@@ -299,25 +436,19 @@ namespace Bee
             DrawCurrentActionTrack(slotRectTransform, hexPoints);
 
             var normalizedProgress = Mathf.Clamp01((float)currentActionProgress / currentActionDuration);
-            if (normalizedProgress <= 0f)
-                normalizedProgress = MinimumVisibleProgress;
-            else
-                normalizedProgress = Mathf.Max(normalizedProgress, MinimumVisibleProgress);
+            normalizedProgress = normalizedProgress <= 0f
+                ? MinimumVisibleProgress
+                : Mathf.Max(normalizedProgress, MinimumVisibleProgress);
 
             var totalPerimeter = 0f;
             var edgeLengths = new float[hexPoints.Length];
-
             for (var i = 0; i < hexPoints.Length; i++)
             {
-                var from = hexPoints[i];
-                var to = hexPoints[(i + 1) % hexPoints.Length];
-                var edgeLength = Vector2.Distance(from, to);
-                edgeLengths[i] = edgeLength;
-                totalPerimeter += edgeLength;
+                edgeLengths[i] = Vector2.Distance(hexPoints[i], hexPoints[(i + 1) % hexPoints.Length]);
+                totalPerimeter += edgeLengths[i];
             }
 
             var remainingLengthToDraw = totalPerimeter * normalizedProgress;
-
             for (var i = 0; i < hexPoints.Length && remainingLengthToDraw > 0f; i++)
             {
                 var from = hexPoints[i];
@@ -332,8 +463,6 @@ namespace Bee
             }
         }
 
-        // Disegna la traccia base scura su tutto il perimetro dell'esagono, cosi il riempimento
-        // giallo/oro si legge come avanzamento sopra una guida sempre visibile.
         private void DrawCurrentActionTrack(RectTransform slotRectTransform, Vector2[] hexPoints)
         {
             for (var i = 0; i < hexPoints.Length; i++)
@@ -344,7 +473,6 @@ namespace Bee
             }
         }
 
-        // Restituisce i sei vertici di un esagono flat-top centrato nel placeholder dell'azione corrente.
         private Vector2[] GetFlatTopHexPoints(RectTransform slotRectTransform)
         {
             var halfWidth = slotRectTransform.rect.width * 0.5f;
@@ -362,10 +490,6 @@ namespace Bee
             };
         }
 
-        // Crea un singolo segmento UI della progress bar tra due punti locali del placeholder.
-        // Il segmento viene creato come figlio diretto dello slot dell'azione corrente,
-        // cosi usa lo stesso spazio locale UI del placeholder e segue correttamente
-        // tutto il perimetro dell'esagono senza dipendere da conversioni world-space.
         private void CreateProgressSegment(RectTransform slotRectTransform, Vector2 localStart, Vector2 localEnd)
         {
             var segmentObject = new GameObject("CurrentActionProgressSegment", typeof(RectTransform), typeof(Image));
@@ -392,30 +516,14 @@ namespace Bee
 
             _spawnedProgressSegments.Add(segmentObject);
 
-            CreateProgressCap(
-                slotRectTransform,
-                localStart,
-                currentActionProgressColor,
-                "CurrentActionProgressCap",
-                _spawnedProgressSegments
-            );
-            CreateProgressCap(
-                slotRectTransform,
-                localEnd,
-                currentActionProgressColor,
-                "CurrentActionProgressCap",
-                _spawnedProgressSegments
-            );
+            CreateProgressCap(slotRectTransform, localStart, currentActionProgressColor,
+                "CurrentActionProgressCap", _spawnedProgressSegments);
+            CreateProgressCap(slotRectTransform, localEnd, currentActionProgressColor,
+                "CurrentActionProgressCap", _spawnedProgressSegments);
         }
 
-        // Crea un tappo circolare su un estremo del segmento per raccordare meglio gli angoli
-        // e rendere piu pulita la fine della progress bar.
-        private void CreateProgressCap(
-            RectTransform slotRectTransform,
-            Vector2 localPosition,
-            Color capColor,
-            string objectName,
-            List<GameObject> targetCollection)
+        private void CreateProgressCap(RectTransform slotRectTransform, Vector2 localPosition,
+            Color capColor, string objectName, List<GameObject> targetCollection)
         {
             var capObject = new GameObject(objectName, typeof(RectTransform), typeof(Image));
             capObject.transform.SetParent(slotRectTransform, false);
@@ -440,7 +548,6 @@ namespace Bee
             targetCollection.Add(capObject);
         }
 
-        // Crea un segmento della traccia base scura lungo il perimetro completo dell'esagono.
         private void CreateTrackSegment(RectTransform slotRectTransform, Vector2 localStart, Vector2 localEnd)
         {
             var segmentObject = new GameObject("CurrentActionTrackSegment", typeof(RectTransform), typeof(Image));
@@ -467,23 +574,12 @@ namespace Bee
 
             _spawnedTrackSegments.Add(segmentObject);
 
-            CreateProgressCap(
-                slotRectTransform,
-                localStart,
-                currentActionTrackColor,
-                "CurrentActionTrackCap",
-                _spawnedTrackSegments
-            );
-            CreateProgressCap(
-                slotRectTransform,
-                localEnd,
-                currentActionTrackColor,
-                "CurrentActionTrackCap",
-                _spawnedTrackSegments
-            );
+            CreateProgressCap(slotRectTransform, localStart, currentActionTrackColor,
+                "CurrentActionTrackCap", _spawnedTrackSegments);
+            CreateProgressCap(slotRectTransform, localEnd, currentActionTrackColor,
+                "CurrentActionTrackCap", _spawnedTrackSegments);
         }
 
-        // Genera una piccola sprite circolare bianca da riusare come cap dei segmenti.
         private Sprite GetOrCreateProgressRoundCapSprite()
         {
             if (_progressRoundCapSprite != null)
@@ -509,16 +605,13 @@ namespace Bee
             texture.Apply();
 
             _progressRoundCapSprite = Sprite.Create(
-                texture,
-                new Rect(0f, 0f, texture.width, texture.height),
-                new Vector2(0.5f, 0.5f),
-                100f
-            );
+                texture, new Rect(0f, 0f, texture.width, texture.height),
+                new Vector2(0.5f, 0.5f), 100f);
 
             return _progressRoundCapSprite;
         }
 
-        // Aggiorna il colore dei segmenti del bordo con un effetto glow ciclico:
+        // Effetto glow ciclico sui segmenti del bordo della current action:
         // giallo chiaro -> oro -> arancio chiaro -> giallo chiaro.
         private void UpdateCurrentActionProgressGlow()
         {
@@ -546,19 +639,16 @@ namespace Bee
             }
         }
 
-        // Rimuove tutti i segmenti della progress bar dell'azione corrente.
         private void ClearCurrentActionProgressVisual()
         {
             for (var i = 0; i < _spawnedProgressSegments.Count; i++)
                 if (_spawnedProgressSegments[i] != null)
                     Destroy(_spawnedProgressSegments[i]);
-
             _spawnedProgressSegments.Clear();
 
             for (var i = 0; i < _spawnedTrackSegments.Count; i++)
                 if (_spawnedTrackSegments[i] != null)
                     Destroy(_spawnedTrackSegments[i]);
-
             _spawnedTrackSegments.Clear();
         }
     }

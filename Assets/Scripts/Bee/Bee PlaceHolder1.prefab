@@ -33,7 +33,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.7, y: 0.7, z: 0.7}
+  m_LocalScale: {x: 1.5, y: 1.5, z: 1.5}
   m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 0}
@@ -87,8 +87,8 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
-  m_Color: {r: 1, g: 0, b: 0.7156644, a: 1}
+  m_Sprite: {fileID: 2453115319697427524, guid: 2f71142d2eed8644c8b7de7e552a24c2, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -111,7 +111,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Bee
   speciesRegistry: {fileID: 11400000, guid: 6417984d6d274db9af30a48727342d79, type: 2}
   beeSpriteRenderer: {fileID: 7836434668000717855}
-  sleepingColor: {r: 0, g: 0, b: 0, a: 1}
+  sleepingColor: {r: 0.46226418, g: 0.46226418, b: 0.46226418, a: 1}
   fertilizingLarvaColor: {r: 1, g: 0.5, b: 0.05, a: 1}
   fertilizingLarvaGlowColor: {r: 1, g: 0.75, b: 0.2, a: 1}
   workingAtBenchColor: {r: 0.3, g: 0.85, b: 0.35, a: 1}
@@ -150,7 +150,7 @@ CircleCollider2D:
   m_CompositeOperation: 0
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
-  m_Radius: 1.5
+  m_Radius: 0.6
 --- !u!114 &3921408765223341101
 MonoBehaviour:
   m_ObjectHideFlags: 0
