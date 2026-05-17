@@ -106,6 +106,35 @@ namespace Bee
             return builder.ToString();
         }
 
+        // Restituisce le voci info della larva come coppie (etichetta, valore),
+        // pronte per essere ripartite tra le colonne del BeeInfoPanelManager.
+        public List<(string Label, string Value)> GetInfoEntries()
+        {
+            var entries = new List<(string Label, string Value)>
+            {
+                ("Selected", _selected.ToString()),
+                ("TicksUntilHatch", TicksUntilHatch.ToString()),
+                ("OwnerNursery", _ownerNursery != null ? _ownerNursery.Id.ToString() : "None"),
+                ("DnaSize", _dna.Count.ToString())
+            };
+
+            if (_dna.Count > 0)
+            {
+                var grouped = _dna
+                    .GroupBy(species => species)
+                    .OrderByDescending(group => group.Count())
+                    .ThenBy(group => group.Key.ToString());
+
+                foreach (var group in grouped)
+                {
+                    var percentage = group.Count() / (float)_dna.Count * 100f;
+                    entries.Add(($"DNA {group.Key}", $"{percentage:0.#}%"));
+                }
+            }
+
+            return entries;
+        }
+
         private void HandleTickPassed(int currentTick)
         {
             if (TicksUntilHatch <= 0)

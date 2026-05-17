@@ -1,4 +1,5 @@
-﻿using Bee.BeeState;
+﻿using System.Collections.Generic;
+using Bee.BeeState;
 using EditSystem.NurseryEditMode;
 using UnityEngine;
 
@@ -246,6 +247,28 @@ namespace Bee
                 $"  NurseryPosition: {GetNurserySourcePosition()}\n" +
                 $"  AssignedNurceryId: {(_assignedNursery != null ? _assignedNursery.Id.ToString() : "None")}\n" +
                 "}";
+        }
+
+        // Restituisce le voci info della regina come coppie (etichetta, valore),
+        // pronte per essere ripartite tra le colonne del BeeInfoPanelManager.
+        public List<(string Label, string Value)> GetInfoEntries()
+        {
+            var nurseryPosition = GetNurserySourcePosition();
+            return new List<(string Label, string Value)>
+            {
+                ("Selected", _selected.ToString()),
+                ("IsSleeping", _isSleeping.ToString()),
+                ("SleepStatus", GetSleepStatusText()),
+                ("CurrentAction", _currentAction != null ? _currentAction.GetActionType().ToString() : "None"),
+                ("TicksUntilLayLarvae", _ticksUntilLayLarvae.ToString()),
+                ("GoingToNursery", _isGoingToNurseryToLayLarva.ToString()),
+                ("IsLayingLarva", _isLayingLarva.ToString()),
+                ("NurseryPosition", $"({nurseryPosition.x:F1}, {nurseryPosition.y:F1})"),
+                ("AssignedNurseryId", _assignedNursery != null ? _assignedNursery.Id.ToString() : "None"),
+                ("AwakeDurationTicks", _awakeDurationTicks.ToString()),
+                ("SleepTicksRemaining", _sleepTicksRemaining.ToString()),
+                ("LayLarvaTicksRemaining", _layLarvaTicksRemaining.ToString())
+            };
         }
 
         // Fa entrare la regina nel sonno, fermando il wandering e il countdown delle larve.

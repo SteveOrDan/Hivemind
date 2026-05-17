@@ -328,6 +328,64 @@ namespace Bee
             return _species != null ? (BeeSpecies[])_species.Clone() : new BeeSpecies[0];
         }
 
+        // True solo se l'ape ha tutti e tre i tratti genetici (Head/Body/Stinger) inizializzati.
+        // Permette al pannello info di sapere se puo mostrare l'header con le tre body part.
+        public bool HasSpeciesGenes()
+        {
+            return _species != null && _species.Length >= 3;
+        }
+
+        // Specie associata alla testa dell'ape (primo gene della sequenza head/body/stinger).
+        public BeeSpecies GetHeadSpecies()
+        {
+            return _species != null && _species.Length > 0 ? _species[0] : BeeSpecies.HoneyBee;
+        }
+
+        // Specie associata al corpo dell'ape (secondo gene della sequenza).
+        public BeeSpecies GetBodySpecies()
+        {
+            return _species != null && _species.Length > 1 ? _species[1] : BeeSpecies.HoneyBee;
+        }
+
+        // Specie associata al pungiglione dell'ape (terzo gene della sequenza).
+        public BeeSpecies GetStingerSpecies()
+        {
+            return _species != null && _species.Length > 2 ? _species[2] : BeeSpecies.HoneyBee;
+        }
+
+        // Restituisce tutte le voci info dell'ape come coppie (etichetta, valore).
+        // Pensata per essere ripartita su piu colonne dal BeeInfoPanelManager,
+        // separata dall'header con le tre body part che vive sopra il pannello.
+        public List<(string Label, string Value)> GetInfoEntries()
+        {
+            return new List<(string Label, string Value)>
+            {
+                ("LifeSpan", _lifeSpan.ToString("F2")),
+                ("Hunger", _hunger.ToString("F2")),
+                ("MovementSpeed", _movementSpeed.ToString("F2")),
+                ("Size", _size.ToString("F2")),
+                ("Energy", _energy.ToString("F2")),
+                ("ResourceGathering", _resourceGathering.ToString("F2")),
+                ("WorkSpeed", _workSpeed.ToString("F2")),
+                ("Agression", _agression.ToString("F2")),
+                ("Sweetness", _sweetness.ToString("F2")),
+                ("Luck", _luck.ToString("F2")),
+                ("AmountToEat", _amountToEat.ToString()),
+                ("TickLife", _tickLife.ToString()),
+                ("SleepDurationTicks", _sleepDurationTicks.ToString()),
+                ("IsSleeping", _isSleeping.ToString()),
+                ("Selected", _selected.ToString()),
+                ("LarvaCooldownTicks", _larvaFertilizationCooldownTicks.ToString()),
+                ("AssignedLarva", _assignedLarva != null ? _assignedLarva.name : "None"),
+                ("AssignedWorkbench", _assignedBeeWorkbench != null ? _assignedBeeWorkbench.name : "None"),
+                ("GoingToLarva", _isGoingToLarvaToFertilize.ToString()),
+                ("FertilizingLarva", _isFertilizingLarva.ToString()),
+                ("SleepStatus", GetSleepStatusText()),
+                ("CurrentAction", _currentAction != null ? _currentAction.GetActionType().ToString() : "None"),
+                ("PendingActions", _pendingActions.Count.ToString())
+            };
+        }
+
         // Restituisce solo le specie uniche possedute dall'ape.
         // Se la genetica e HoneyBee, HoneyBee, HoneyBee restituisce solo HoneyBee una volta.
         public List<BeeSpecies> GetDistinctSpeciesGenes()
