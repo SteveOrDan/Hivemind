@@ -5,23 +5,20 @@ namespace UI.TimeBar
 {
     /// <summary>
     ///     Two synchronized day-tile strips that flank the SeasonHolder.
-    ///     PAST STRIP    [ -5 | -4 | -3 | -2 | -1 | today* ]   ──┐
-    ///     │ today is hidden
+    ///     PAST STRIP    [ -5 | -4 | -3 | -2 | -1 | today* ]   --|
+    ///                                                           | today is hidden
     ///     FUTURE STRIP                                  [ +1 | +2 | +3 | +4 | +5 | +6* ]
-    ///     └─ +6 excess
+    ///                                                                                 +6 excess
     ///     Both strips slide leftward at exactly one tile-width per game day.
-    ///     "today" is the past strip's right-edge excess tile, sitting under the
-    ///     SeasonHolder (which renders on top in the hierarchy). "+6" is the future
-    ///     strip's right-edge excess tile, riding off the right edge of the bar.
-    ///     Each tile holds a fixed array index; positions and colors are recomputed
-    ///     every frame from <c>currentDay</c> + <c>subDayProgress</c>, so day-roll
-    ///     transitions are visually continuous (the *colour* at every visible x stays
-    ///     the same across the boundary, only the GameObjects shift).
+    ///
+    ///     Refactor: this strip no longer runs its own day clock. The day number and
+    ///     sub-day progress are read every frame from <see cref="TimeManager.Instance" />,
+    ///     so day length, pause, and speed are governed by the global game time.
+    ///     A bee's "day" and the tile-strip's "day" are now literally the same value.
     /// </summary>
     [DisallowMultipleComponent]
     public class TimeBarTileStrip : MonoBehaviour
     {
-        private const int SEASONS_PER_YEAR = 4;
         // ─── References ───────────────────────────────────────────────
 
         [Header("References")] [SerializeField]
@@ -40,9 +37,9 @@ namespace UI.TimeBar
 
         // ─── Layout ───────────────────────────────────────────────────
 
-        [Header("Layout (in Unity units — 4× the native pixel size)")]
+        [Header("Layout (in Unity units — 4x the native pixel size)")]
         [Tooltip(
-            "Width of one tile and the spacing between adjacent tiles. Set to 64 if your sprites render at 4× scale.")]
+            "Width of one tile and the spacing between adjacent tiles. Set to 64 if your sprites render at 4x scale.")]
         [SerializeField]
         private float tileWidth = 64f;
 
@@ -53,23 +50,10 @@ namespace UI.TimeBar
         [Tooltip("Vertical offset (Y) of every tile inside its strip container.")] [SerializeField]
         private float verticalOffset;
 
-        // ─── Time progression ─────────────────────────────────────────
-
-        [Header("Time")]
-        [Tooltip(
-            "Real seconds per game day at 1× speed. GDD value is 1440 (24 real minutes). Use a low value (e.g. 6) for testing.")]
-        [SerializeField]
-        private float secondsPerGameDay = 1440f;
-
-        [Min(1)] [SerializeField] private int daysPerSeason = 60;
-
-        [Tooltip("Day-of-year the game starts on (0 = first day of Spring).")] [SerializeField]
-        private int initialDayOfYear;
-
-        // Future tiles: index 0 = +1 (leftmost, just right of holder),
-        //               index futureDaysVisible = +(futureDaysVisible+1) (right excess)
-        private Image[] futureTiles;
-        private TimeBarUI.Season lastSeasonPushed = (TimeBarUI.Season)(-1);
+        // ─── Calendar ─────────────────────────────────────────────────
+        // NOTE: calendar rules (daysPerSeason, initial day-of-year offset, day length)
+        // live on TimeManager — there's only one place to change them. This script
+        // just reads from TimeManager.Instance every frame.
 
         // ─── Internal state ───────────────────────────────────────────
 
@@ -77,11 +61,30 @@ namespace UI.TimeBar
         //             index pastDaysVisible = 0 (today, last excess on the right)
         private Image[] pastTiles;
 
-        private int YearLength => daysPerSeason * SEASONS_PER_YEAR;
+        // Future tiles: index 0 = +1 (leftmost, just right of holder),
+        //               index futureDaysVisible = +(futureDaysVisible+1) (right excess)
+        private Image[] futureTiles;
+        private bool _hookedDayChanged;
 
-        public int CurrentDayOfYear { get; private set; }
+        // Fallback values used only when TimeManager.Instance is null (before
+        // network spawn). Match the TimeManager defaults so the very first frame
+        // looks reasonable even before the manager hooks up.
+        private const int FallbackDaysPerSeason = 60;
+        private const int FallbackInitialDayOffset = 0;
 
-        public float DayProgress { get; private set; }
+        private int DaysPerSeason => TimeManager.Instance != null
+            ? TimeManager.Instance.DaysPerSeason
+            : FallbackDaysPerSeason;
+
+        private int InitialDayOfYearOffset => TimeManager.Instance != null
+            ? TimeManager.Instance.InitialDayOfYearOffset
+            : FallbackInitialDayOffset;
+
+        private int YearLength => DaysPerSeason * TimeManager.SeasonsPerYear;
+
+        // Read-only props (derived live from TimeManager, no internal counters).
+        public int CurrentDayOfYear => GetCurrentDayOfYearFromManager();
+        public float DayProgress => TimeManager.Instance != null ? TimeManager.Instance.DayProgress : 0f;
 
         // ─── Lifecycle ────────────────────────────────────────────────
 
@@ -94,37 +97,69 @@ namespace UI.TimeBar
                 return;
             }
 
-            CurrentDayOfYear = Mod(initialDayOfYear, YearLength);
-            DayProgress = 0f;
-
             SpawnTiles();
             UpdateAllTilePositions();
             UpdateAllTileColors();
-            PushSeasonToUI(true);
+        }
+
+        private void OnDestroy()
+        {
+            UnhookFromTimeManager();
         }
 
         private void Update()
         {
-            if (!timeBarUI.IsPlaying) return;
-
-            var advance = timeBarUI.CurrentSpeed / Mathf.Max(0.0001f, secondsPerGameDay) * Time.deltaTime;
-            DayProgress += advance;
-
-            var dayRolled = false;
-            while (DayProgress >= 1f)
-            {
-                DayProgress -= 1f;
-                CurrentDayOfYear = Mod(CurrentDayOfYear + 1, YearLength);
-                dayRolled = true;
-            }
+            // Try to subscribe to OnDayChanged whenever TimeManager becomes available.
+            // We don't need OnDayChanged for the sliding animation (that's driven by
+            // DayProgress every frame), but it's a cheap way to repaint tile *colors*
+            // exactly once when the day rolls — which is when seasons change.
+            if (!_hookedDayChanged)
+                TryHookTimeManager();
 
             UpdateAllTilePositions();
+        }
 
-            if (dayRolled)
-            {
-                UpdateAllTileColors();
-                PushSeasonToUI();
-            }
+        // ─── TimeManager hook ─────────────────────────────────────────
+
+        private void TryHookTimeManager()
+        {
+            if (_hookedDayChanged) return;
+            if (TimeManager.Instance == null) return;
+
+            TimeManager.Instance.OnDayChanged += HandleDayChanged;
+            _hookedDayChanged = true;
+
+            // Initial sync: repaint colors for the day we landed on.
+            // TimeBarUI hooks OnDayChanged on its own, so the season icon
+            // is refreshed there — we don't push it from here anymore.
+            UpdateAllTileColors();
+        }
+
+        private void UnhookFromTimeManager()
+        {
+            if (!_hookedDayChanged) return;
+            if (TimeManager.Instance != null)
+                TimeManager.Instance.OnDayChanged -= HandleDayChanged;
+            _hookedDayChanged = false;
+        }
+
+        private void HandleDayChanged(int newDay)
+        {
+            UpdateAllTileColors();
+        }
+
+        // ─── Day-of-year mapping ──────────────────────────────────────
+
+        // TimeManager.CurrentDay starts at 1 and is monotonic.
+        // We map it to a 0-based day-of-year, offset by InitialDayOfYearOffset
+        // (which lives on TimeManager — single source of truth).
+        private int GetCurrentDayOfYearFromManager()
+        {
+            if (TimeManager.Instance == null)
+                return Mod(InitialDayOfYearOffset, YearLength);
+
+            var absoluteDay = TimeManager.Instance.CurrentDay - 1; // 0-based
+            return Mod(InitialDayOfYearOffset + absoluteDay, YearLength);
         }
 
         // ─── Spawning ─────────────────────────────────────────────────
@@ -174,17 +209,19 @@ namespace UI.TimeBar
 
         private void UpdateAllTilePositions()
         {
+            var progress = DayProgress;
+
             // Each tile sits at strip-local x = (i - subDayProgress) * tileWidth.
             // At subDayProgress = 1 it has slid exactly one slot to the left and
-            // (after the day rolls) the array index→day mapping shifts by one,
+            // (after the day rolls) the array index->day mapping shifts by one,
             // so colors at every visible parent-x stay continuous.
             if (pastTiles != null)
                 for (var i = 0; i < pastTiles.Length; i++)
-                    SetTileX(pastTiles[i], (i - DayProgress) * tileWidth);
+                    SetTileX(pastTiles[i], (i - progress) * tileWidth);
 
             if (futureTiles != null)
                 for (var j = 0; j < futureTiles.Length; j++)
-                    SetTileX(futureTiles[j], (j - DayProgress) * tileWidth);
+                    SetTileX(futureTiles[j], (j - progress) * tileWidth);
         }
 
         private void SetTileX(Image tile, float x)
@@ -194,61 +231,45 @@ namespace UI.TimeBar
 
         private void UpdateAllTileColors()
         {
-            // Past tile i represents day (currentDay + i - pastDaysVisible).
-            //   i = 0                 → -pastDaysVisible
-            //   i = pastDaysVisible   →  0 (today, hidden behind SeasonHolder)
+            var today = CurrentDayOfYear;
+
+            // Past tile i represents day (today + i - pastDaysVisible).
+            //   i = 0                 -> -pastDaysVisible
+            //   i = pastDaysVisible   ->  0 (today, hidden behind SeasonHolder)
             if (pastTiles != null)
                 for (var i = 0; i < pastTiles.Length; i++)
                 {
-                    var absDay = Mod(CurrentDayOfYear + i - pastDaysVisible, YearLength);
+                    var absDay = Mod(today + i - pastDaysVisible, YearLength);
                     pastTiles[i].color = timeBarUI.GetColorForSeason(GetSeasonForDay(absDay));
                 }
 
-            // Future tile j represents day (currentDay + 1 + j).
-            //   j = 0                  → +1
-            //   j = futureDaysVisible  → +(futureDaysVisible+1)   (right excess)
+            // Future tile j represents day (today + 1 + j).
+            //   j = 0                  -> +1
+            //   j = futureDaysVisible  -> +(futureDaysVisible+1)   (right excess)
             if (futureTiles != null)
                 for (var j = 0; j < futureTiles.Length; j++)
                 {
-                    var absDay = Mod(CurrentDayOfYear + 1 + j, YearLength);
+                    var absDay = Mod(today + 1 + j, YearLength);
                     futureTiles[j].color = timeBarUI.GetColorForSeason(GetSeasonForDay(absDay));
                 }
         }
 
         // ─── Season helpers ───────────────────────────────────────────
 
-        private TimeBarUI.Season GetSeasonForDay(int absoluteDay)
+        // Asks TimeManager which season a given day-of-year falls into, then
+        // converts the index to the TimeBarUI.Season enum for color lookup.
+        // All the season math lives on TimeManager — this is just a thin cast.
+        private TimeBarUI.Season GetSeasonForDay(int dayOfYear)
         {
-            var idx = absoluteDay / daysPerSeason % SEASONS_PER_YEAR;
+            var idx = TimeManager.Instance != null
+                ? TimeManager.Instance.GetSeasonIndexForDayOfYear(dayOfYear)
+                : 0;
             return (TimeBarUI.Season)idx;
-        }
-
-        private void PushSeasonToUI(bool force = false)
-        {
-            var s = GetSeasonForDay(CurrentDayOfYear);
-            if (force || s != lastSeasonPushed)
-            {
-                timeBarUI.SetSeason(s);
-                lastSeasonPushed = s;
-            }
         }
 
         private static int Mod(int x, int m)
         {
             return (x % m + m) % m;
-        }
-
-        // ─── Public API for debugging / external systems ──────────────
-
-        /// <summary>Skip forward by N game days instantly.</summary>
-        public void AdvanceDays(int n)
-        {
-            if (n <= 0 || pastTiles == null) return;
-            CurrentDayOfYear = Mod(CurrentDayOfYear + n, YearLength);
-            DayProgress = 0f;
-            UpdateAllTilePositions();
-            UpdateAllTileColors();
-            PushSeasonToUI();
         }
     }
 }
