@@ -6,12 +6,24 @@ namespace UI.TimeBar
 {
     /// <summary>
     ///     Top-of-screen UI: season icon + holder tint, three speed buttons.
-    ///     Left   = 2× toggle  (clicking again returns to 1×)
-    ///     Center = play / pause toggle (resumes at the previously active speed)
-    ///     Right  = 3× toggle  (clicking again returns to 1×)
-    ///     2× and 3× are mutually exclusive. The center button shows the Pause
-    ///     sprite while playing and the Play_1x sprite while paused.
-    ///     Day-tile sliding lives in TimeBarTileStrip.
+    ///     Left   = 2x toggle  (clicking again returns to 1x)
+    ///     Center = play / pause toggle (does NOT change speed)
+    ///     Right  = 3x toggle  (clicking again returns to 1x)
+    ///
+    ///     Refactor: this script is now a pure VIEWER of <see cref="TimeManager" />.
+    ///     The actual click->mutation wiring lives on the three buttons in the scene,
+    ///     which call <see cref="Input.TimeSpeedButton.ApplyTimeScale" /> and
+    ///     <see cref="TimePauseButton.ApplyPauseState" /> directly on
+    ///     <c>TimeManager.Instance</c>.
+    ///
+    ///     TimeBarUI subscribes to <c>TimeManager</c> events and refreshes its
+    ///     button icons / tints whenever the time state changes (locally, via UI,
+    ///     or via network update from the host). This means:
+    ///       - Pause and speed never conflict (no internal mirrored state to drift).
+    ///       - When the host changes speed/pause, every client's TimeBarUI updates.
+    ///       - When a client clicks a speed button, TimeManager routes through a
+    ///         ServerRpc, the host updates the NetworkVariable, every TimeBarUI
+    ///         on every client repaints.
     /// </summary>
     public class TimeBarUI : MonoBehaviour
     {
@@ -46,12 +58,16 @@ namespace UI.TimeBar
         [SerializeField] private Color winterColor = new(0.62f, 0.86f, 1.00f);
 
         // ─── Speed buttons ────────────────────────────────────────────
-
+        // Clicks are wired in the scene via the buttons' onClick UnityEvents
+        // pointing at TimeSpeedButton.ApplyTimeScale / TimePauseButton.ApplyPauseState.
+        // These fields are kept so the scene's existing references stay valid;
+        // this script doesn't subscribe to onClick anymore (single-handler rule
+        // avoids double-fire conflicts).
         [Header("Speed buttons (left=2x, center=play/pause, right=3x)")] [SerializeField]
-        private Button leftButton; // 2× toggle
+        private Button leftButton;
 
-        [SerializeField] private Button centerButton; // play / pause
-        [SerializeField] private Button rightButton; // 3× toggle
+        [SerializeField] private Button centerButton;
+        [SerializeField] private Button rightButton;
 
         [Header("Speed-button icon Images (the Image child of each Button)")] [SerializeField]
         private Image leftButtonIcon;
@@ -72,112 +88,161 @@ namespace UI.TimeBar
         [SerializeField] private Color inactiveButtonTint = new(1f, 1f, 1f, 0.55f);
 
         // ─── Initial state ────────────────────────────────────────────
+        // NOTE: there's no "initialSeason" field anymore. The season is fully
+        // derived from TimeManager.CurrentDay + the calendar rules on TimeManager
+        // (DaysPerSeason, InitialDayOfYearOffset). Edit those on TimeManager and
+        // both the UI icon and the tile-strip colors update consistently.
 
-        [Header("Initial state")] [SerializeField]
-        private Season initialSeason = Season.Spring;
-
-        [SerializeField] [Range(1, 3)] private int initialSpeed = 1;
-        [SerializeField] private bool startPlaying = true;
+        // ─── Public events (kept for external subscribers) ────────────
 
         [HideInInspector] public UnityEvent<int> onSpeedChanged;
         [HideInInspector] public UnityEvent<bool> onPlayPauseChanged;
         [HideInInspector] public UnityEvent<Season> onSeasonChanged;
 
         // ─── Public state ─────────────────────────────────────────────
+        // These are now COMPUTED from TimeManager, not stored locally.
 
-        public int CurrentSpeed { get; private set; } // 1, 2 or 3
-        public bool IsPlaying { get; private set; }
-        public Season CurrentSeason { get; private set; }
+        public int CurrentSpeed => TimeManager.Instance != null
+            ? TimeManager.Instance.CurrentTimeScale
+            : 1;
+
+        public bool IsPlaying => TimeManager.Instance == null || !TimeManager.Instance.IsPaused;
+
+        public Season CurrentSeason => TimeManager.Instance != null
+            ? (Season)TimeManager.Instance.CurrentSeasonIndex
+            : Season.Spring;
+
+        // ─── Hook bookkeeping ─────────────────────────────────────────
+
+        private bool _timeManagerHooked;
+        private int _lastSeenSpeed;
+        private bool _lastSeenIsPaused;
+        private int _lastSeenSeasonIndex = -1;
 
         // ─── Lifecycle ────────────────────────────────────────────────
 
         private void Awake()
         {
-            CurrentSpeed = Mathf.Clamp(initialSpeed, 1, 3);
-            IsPlaying = startPlaying;
-            CurrentSeason = initialSeason;
+            // Niente piu da impostare in locale: la stagione/velocita/pausa
+            // sono derivate dal TimeManager, che le possiede in modo autoritativo.
         }
 
         private void OnEnable()
         {
-            if (leftButton) leftButton.onClick.AddListener(OnLeftClicked);
-            if (centerButton) centerButton.onClick.AddListener(OnCenterClicked);
-            if (rightButton) rightButton.onClick.AddListener(OnRightClicked);
+            TryHookTimeManager();
             RefreshUI();
         }
 
         private void OnDisable()
         {
-            if (leftButton) leftButton.onClick.RemoveListener(OnLeftClicked);
-            if (centerButton) centerButton.onClick.RemoveListener(OnCenterClicked);
-            if (rightButton) rightButton.onClick.RemoveListener(OnRightClicked);
+            UnhookTimeManager();
+        }
+
+        private void OnDestroy()
+        {
+            UnhookTimeManager();
+        }
+
+        private void Update()
+        {
+            // TimeManager is a NetworkBehaviour — its singleton might not be ready
+            // on the first frame, especially on clients waiting for the network spawn.
+            // Keep trying until we hook in.
+            if (!_timeManagerHooked)
+                TryHookTimeManager();
         }
 
 #if UNITY_EDITOR
-        // Live-preview the initial state in the Inspector without entering Play mode.
+        // Live-preview the season icon in the Inspector. With no local stored
+        // state, this just repaints based on whatever CurrentSeason resolves to
+        // (Spring fallback when not in Play mode and TimeManager isn't running).
         private void OnValidate()
         {
             if (Application.isPlaying) return;
-            CurrentSpeed = Mathf.Clamp(initialSpeed, 1, 3);
-            IsPlaying = startPlaying;
-            CurrentSeason = initialSeason;
             RefreshUI();
         }
 #endif
 
-        // ─── Click handlers ───────────────────────────────────────────
+        // ─── TimeManager subscription ─────────────────────────────────
 
-        // Left = 2×: exclusive toggle.
-        //  - Click while at 2× → back to 1×
-        //  - Click while at 1× or 3× → switch to 2×
-        private void OnLeftClicked()
+        private void TryHookTimeManager()
         {
-            CurrentSpeed = CurrentSpeed == 2 ? 1 : 2;
-            onSpeedChanged?.Invoke(CurrentSpeed);
+            if (_timeManagerHooked) return;
+            if (TimeManager.Instance == null) return;
+
+            TimeManager.Instance.OnPauseChanged += HandleManagerPauseChanged;
+            TimeManager.Instance.OnTimeScaleChanged += HandleManagerSpeedChanged;
+            TimeManager.Instance.OnDayChanged += HandleManagerDayChanged;
+            _timeManagerHooked = true;
+
+            // Initial pickup so the UI starts in sync.
+            _lastSeenSpeed = TimeManager.Instance.CurrentTimeScale;
+            _lastSeenIsPaused = TimeManager.Instance.IsPaused;
+            _lastSeenSeasonIndex = TimeManager.Instance.CurrentSeasonIndex;
+            RefreshUI();
+        }
+
+        private void UnhookTimeManager()
+        {
+            if (!_timeManagerHooked) return;
+            if (TimeManager.Instance != null)
+            {
+                TimeManager.Instance.OnPauseChanged -= HandleManagerPauseChanged;
+                TimeManager.Instance.OnTimeScaleChanged -= HandleManagerSpeedChanged;
+                TimeManager.Instance.OnDayChanged -= HandleManagerDayChanged;
+            }
+
+            _timeManagerHooked = false;
+        }
+
+        private void HandleManagerPauseChanged(bool paused)
+        {
+            if (_lastSeenIsPaused == paused) return;
+            _lastSeenIsPaused = paused;
+            onPlayPauseChanged?.Invoke(!paused);
             RefreshButtonIcons();
         }
 
-        // Right = 3×: same logic, exclusive with 2×.
-        private void OnRightClicked()
+        private void HandleManagerSpeedChanged(int newScale)
         {
-            CurrentSpeed = CurrentSpeed == 3 ? 1 : 3;
-            onSpeedChanged?.Invoke(CurrentSpeed);
+            if (_lastSeenSpeed == newScale) return;
+            _lastSeenSpeed = newScale;
+            onSpeedChanged?.Invoke(newScale);
             RefreshButtonIcons();
         }
 
-        // Center = play/pause. Resumes at whatever speed was active.
-        private void OnCenterClicked()
+        private void HandleManagerDayChanged(int newDay)
         {
-            IsPlaying = !IsPlaying;
-            onPlayPauseChanged?.Invoke(IsPlaying);
-            RefreshButtonIcons();
-        }
+            // The day rolled over -> the derived season may have rolled with it.
+            // Refresh visuals always (cheap), but only fire onSeasonChanged when
+            // the season actually changes.
+            var newSeasonIndex = TimeManager.Instance != null
+                ? TimeManager.Instance.CurrentSeasonIndex
+                : 0;
 
-        // ─── Public API ───────────────────────────────────────────────
+            if (_lastSeenSeasonIndex != newSeasonIndex)
+            {
+                _lastSeenSeasonIndex = newSeasonIndex;
+                onSeasonChanged?.Invoke((Season)newSeasonIndex);
+            }
 
-        public void SetSeason(Season s)
-        {
-            if (CurrentSeason == s) return;
-            CurrentSeason = s;
             RefreshSeasonVisuals();
-            onSeasonChanged?.Invoke(s);
         }
 
+        // ─── Public API (still useful for external callers / debug) ───
+
+        // Convenience wrappers that go through TimeManager (and therefore are
+        // network-synced if TimeManager is spawned).
         public void SetPaused(bool paused)
         {
-            if (IsPlaying == !paused) return;
-            IsPlaying = !paused;
-            onPlayPauseChanged?.Invoke(IsPlaying);
-            RefreshButtonIcons();
+            if (TimeManager.Instance == null) return;
+            TimeManager.Instance.SetPaused(paused);
         }
 
         public void SetSpeed(int speed)
         {
-            speed = Mathf.Clamp(speed, 1, 3);
-            if (CurrentSpeed == speed) return;
-            CurrentSpeed = speed;
-            onSpeedChanged?.Invoke(speed);
-            RefreshButtonIcons();
+            if (TimeManager.Instance == null) return;
+            TimeManager.Instance.SetTimeScale(speed);
         }
 
         /// <summary>Used by TimeBarTileStrip to color tiles.</summary>
@@ -219,22 +284,25 @@ namespace UI.TimeBar
 
         private void RefreshButtonIcons()
         {
-            // Center: pause while playing, play1 while paused.
-            if (centerButtonIcon)
-                centerButtonIcon.sprite = IsPlaying ? pauseSprite : play1xSprite;
+            var currentSpeed = CurrentSpeed;
+            var isPlaying = IsPlaying;
 
-            // Left: always Play_2x sprite, tinted by whether 2× is active.
+            // Center: pause icon while playing, play1 icon while paused.
+            if (centerButtonIcon)
+                centerButtonIcon.sprite = isPlaying ? pauseSprite : play1xSprite;
+
+            // Left: always Play_2x sprite, tinted by whether 2x is active.
             if (leftButtonIcon)
             {
                 leftButtonIcon.sprite = play2xSprite;
-                leftButtonIcon.color = CurrentSpeed == 2 ? activeButtonTint : inactiveButtonTint;
+                leftButtonIcon.color = currentSpeed == 2 ? activeButtonTint : inactiveButtonTint;
             }
 
-            // Right: always Play_3x sprite, tinted by whether 3× is active.
+            // Right: always Play_3x sprite, tinted by whether 3x is active.
             if (rightButtonIcon)
             {
                 rightButtonIcon.sprite = play3xSprite;
-                rightButtonIcon.color = CurrentSpeed == 3 ? activeButtonTint : inactiveButtonTint;
+                rightButtonIcon.color = currentSpeed == 3 ? activeButtonTint : inactiveButtonTint;
             }
         }
     }
