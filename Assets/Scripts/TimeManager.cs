@@ -191,6 +191,26 @@ public class TimeManager : NetworkBehaviour
         // Applichiamo subito Time.timeScale in base allo stato corrente
         // (utile sia per il server che per i client che si connettono dopo).
         ApplyLocalTimeScale();
+
+        // Importante: Netcode NON chiama OnValueChanged per il valore iniziale
+        // che un client riceve quando si connette (l'aggiornamento arriva PRIMA
+        // di OnNetworkSpawn, prima che il client si abboni). Risultato: senza
+        // questa rifase esplicita, un client che entra mentre il gioco e gia
+        // a 3x vede Time.timeScale corretto ma la TimeBarUI resta su 1x perche
+        // l'evento OnTimeScaleChanged non e mai partito.
+        //
+        // Quindi facciamo scattare a mano gli eventi C# con i valori attuali
+        // delle NetworkVariable, cosi qualsiasi UI gia abbonata si allinea.
+        // Per le UI che si abbonano DOPO OnNetworkSpawn, il loro hook iniziale
+        // gia legge CurrentTimeScale/IsPaused/CurrentDay correttamente dal
+        // TimeManager — quindi entrambe le rotte sono coperte.
+        //
+        // Niente OnTickPassed qui: per un client che entra a meta partita
+        // farebbe scattare migliaia di tick a vuoto; il catch-up cap in
+        // HandleTotalTicksValueChanged se ne occupa per gli update successivi.
+        OnPauseChanged?.Invoke(_netIsPaused.Value);
+        OnTimeScaleChanged?.Invoke(_netTimeScale.Value);
+        OnDayChanged?.Invoke(_netCurrentDay.Value);
     }
 
     public override void OnNetworkDespawn()

@@ -2659,7 +2659,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   ticksPerHour: 6
   hoursPerDay: 24
-  realSecondsPerHour: 60
+  realSecondsPerHour: 1
   daysPerSeason: 60
   initialDayOfYearOffset: 0
   initialTimeScale: 1
@@ -10290,7 +10290,6 @@ MonoBehaviour:
   pauseSprite: {fileID: -446795576, guid: 635cc3b11e65a1040a67bafe1ed32706, type: 3}
   activeButtonTint: {r: 1, g: 1, b: 1, a: 1}
   inactiveButtonTint: {r: 0.6226415, g: 0.6226415, b: 0.6226415, a: 1}
-  initialSeason: 0
   onSpeedChanged:
     m_PersistentCalls:
       m_Calls: []
