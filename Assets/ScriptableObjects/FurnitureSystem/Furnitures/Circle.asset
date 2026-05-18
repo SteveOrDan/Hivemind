@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: Circle
   m_EditorClassIdentifier: Assembly-CSharp::Building.FurnitureDefinition
   id: ba11b82fbe3e5314a82d1ec019bf626e
-  furnitureName: Circle
-  sprite: {fileID: -2413806693520163455, guid: 0e48297f347f9ce49971bb3948579cfe, type: 3}
+  furnitureName: Lamp
+  sprite: {fileID: 3804492803174898382, guid: 2cf742a53750e5b4183e30f149435aba, type: 3}
   footprint:
   - {x: 0, y: 0}
-  canRotate: 0
+  canRotate: 1
   canMirror: 0
   productionSpeedPercentageBuff: 0.2
   buffRange: 5

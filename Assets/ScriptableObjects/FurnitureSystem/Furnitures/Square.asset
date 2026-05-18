@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Square
   m_EditorClassIdentifier: Assembly-CSharp::Building.FurnitureDefinition
   id: fbf8d0e3ca8df11439838d9c8e5d98bd
-  furnitureName: Square
-  sprite: {fileID: 21300000, guid: 087d259d2b3543548a23da0b1207a828, type: 3}
+  furnitureName: Wardrobe
+  sprite: {fileID: -5325495816059799852, guid: 2cf742a53750e5b4183e30f149435aba, type: 3}
   footprint:
   - {x: 0, y: 0}
   - {x: 1, y: 0}

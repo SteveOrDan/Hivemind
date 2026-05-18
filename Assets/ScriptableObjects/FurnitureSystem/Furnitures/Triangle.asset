@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Triangle
   m_EditorClassIdentifier: Assembly-CSharp::Building.FurnitureDefinition
   id: fbfe66f2277687746982309b9f329137
-  furnitureName: Triangle
-  sprite: {fileID: 5495513955712203793, guid: 0a6a51b2991daf74dbbaaddfb37ea185, type: 3}
+  furnitureName: Painting
+  sprite: {fileID: -1055071898422065874, guid: 2cf742a53750e5b4183e30f149435aba, type: 3}
   footprint:
   - {x: 0, y: 0}
   - {x: 1, y: 0}
