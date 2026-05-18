@@ -37,6 +37,25 @@ namespace EditSystem.NurseryEditMode
             return null;
         }
 
+        // Returns the first available nursery owned by the given player. Used by
+        // queens to find one of THEIR OWN nurseries to lay eggs in. If
+        // requireOwnership is false (or no nursery has the requested owner),
+        // falls back to GetFirstAvailableNursery — useful as a safety net so a
+        // queen never refuses to lay eggs just because of an unset owner.
+        public Nursery GetFirstAvailableNurseryFor(ulong ownerPlayerId, bool fallbackToAny = true)
+        {
+            for (var i = 0; i < _nurseries.Count; i++)
+            {
+                var nursery = _nurseries[i];
+                if (nursery == null) continue;
+                if (nursery.OwnerPlayerId != ownerPlayerId) continue;
+                if (!nursery.HasFreeSlots()) continue;
+                return nursery;
+            }
+
+            return fallbackToAny ? GetFirstAvailableNursery() : null;
+        }
+
         public List<Larva> GetAllCurrentLarvae()
         {
             var allLarvae = new List<Larva>();

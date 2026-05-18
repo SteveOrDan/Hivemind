@@ -18,7 +18,28 @@ namespace EditSystem.NurseryEditMode
         private readonly List<Larva> _larvae = new(MaxLarvaeCapacity);
         [SerializeField] private SpriteRenderer spriteRenderer;
 
+        // Sentinel: nursery has no associated player (single-player / pre-merge /
+        // template default). Use ulong.MaxValue rather than 0, because Netcode's
+        // host client id is 0 and we don't want it to collide with a real player.
+        public const ulong UnassignedOwnerPlayerId = ulong.MaxValue;
+
+        // Owner of this nursery in the merged world. Set by HiveLoader when the
+        // nursery is placed, based on which player's hive it came from. Used by
+        // queens to only lay eggs in their own nursery. Any bee can still
+        // *fertilize* larvae in any nursery — that's a separate code path that
+        // doesn't read this field.
+        private ulong _ownerPlayerId = UnassignedOwnerPlayerId;
+
         public String Id => id;
+        public ulong OwnerPlayerId => _ownerPlayerId;
+        public bool HasOwner => _ownerPlayerId != UnassignedOwnerPlayerId;
+
+        // Called by HiveLoader right after Init to tag the nursery with its
+        // owning player. May be called multiple times; always overwrites.
+        public void SetOwnerPlayerId(ulong ownerPlayerId)
+        {
+            _ownerPlayerId = ownerPlayerId;
+        }
 
         public void Init(NurseryDefinitionScrObj definition, Vector3 position, Sprite sprite)
         {

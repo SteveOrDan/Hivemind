@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using Bee.BeeState;
 using EditSystem.NurseryEditMode;
+using Unity.Netcode;
 using UnityEngine;
 
 // Gestisce il comportamento dell'ape regina.
@@ -12,7 +13,7 @@ using UnityEngine;
 // - dorme per una durata randomica compresa fra gli estremi del sonno delle api normali
 namespace Bee
 {
-    public class QueenBee : MonoBehaviour
+    public class QueenBee : NetworkBehaviour
     {
         // Numero di tick che compongono una giornata completa in-game.
         private const int TicksPerGameHour = 6;
@@ -48,6 +49,23 @@ namespace Bee
 
         // Nursery attualmente assegnata alla regina per la deposizione in corso.
         private Nursery _assignedNursery;
+
+        // ID del giocatore proprietario di questa regina (lato host, nel mondo
+        // mergiato): la regina cerchera SOLO la nursery di questo proprietario
+        // quando andra a deporre. Lasciato a UnassignedOwnerPlayerId quando la
+        // regina vive in singleplayer / non e ancora stata tagged dall'host.
+        // In quel caso la queen cade sul fallback "qualsiasi nursery disponibile".
+        private ulong _ownerPlayerId = Nursery.UnassignedOwnerPlayerId;
+
+        public ulong OwnerPlayerId => _ownerPlayerId;
+        public bool HasOwner => _ownerPlayerId != Nursery.UnassignedOwnerPlayerId;
+
+        // Chiamato dal BeeManager (o da HiveLoader) subito dopo lo spawn per
+        // associare la regina al giocatore che l'ha portata nel mondo mergiato.
+        public void SetOwnerPlayerId(ulong ownerPlayerId)
+        {
+            _ownerPlayerId = ownerPlayerId;
+        }
 
         // Colore originale da ripristinare quando la regina si sveglia.
         private Color _awakeColor;
@@ -125,8 +143,24 @@ namespace Bee
         }
 
         // Ritenta il sync del movimento finche l'agente navmesh non e pronto a ricevere l'ordine.
+        public override void OnNetworkSpawn()
+        {
+            // Solo il server simula la regina. Il client ha solo NetworkTransform
+            // per la posizione, niente NavMeshAgent + QueenBeeAgent.
+            if (IsServer) return;
+            var navAgent = GetComponent<UnityEngine.AI.NavMeshAgent>();
+            if (navAgent != null) navAgent.enabled = false;
+            var queenAgent = GetComponent<QueenBeeAgent>();
+            if (queenAgent != null) queenAgent.enabled = false;
+        }
+
         private void Update()
         {
+            // Skip simulation on a connected client — see same comment in Bee.Update.
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening
+                                                  && !NetworkManager.Singleton.IsServer)
+                return;
+
             CacheQueenAgentReference();
 
             if (_isGoingToNurseryToLayLarva && HasReachedNursery())
@@ -332,9 +366,14 @@ namespace Bee
                 return;
             }
 
-            var availableNurcery = NurseriesManager.Instance != null
-                ? NurseriesManager.Instance.GetFirstAvailableNursery()
-                : null;
+            // La regina cerca una nursery del SUO giocatore. Se non e mai stata
+            // taggata (caso single-player o regina pre-merge) cade sul "qualsiasi
+            // nursery disponibile" cosi non si blocca mai per un dato mancante.
+            var availableNurcery = NurseriesManager.Instance == null
+                ? null
+                : HasOwner
+                    ? NurseriesManager.Instance.GetFirstAvailableNurseryFor(_ownerPlayerId)
+                    : NurseriesManager.Instance.GetFirstAvailableNursery();
 
             if (availableNurcery == null)
             {

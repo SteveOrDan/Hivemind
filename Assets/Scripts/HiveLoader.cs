@@ -17,24 +17,26 @@ public class HiveLoader : MonoBehaviour, ILoadable
 {
     private const int CellsBuiltPerFrame = 25;
 
+    // The sub-grid is 4x finer than the cell grid. An axial offset of (1, 0)
+    // at the cell level corresponds to (4, 0) at the sub-grid level.
+    // Use this constant everywhere we translate from cell-axial to sub-grid.
+    private const int SubGridScale = 4;
+
     [Header("Cells")] [SerializeField] private TileBase cellTile;
 
     [SerializeField] private Transform gridParent;
     [SerializeField] private PlayerHive playerHivePrefab;
     [SerializeField] private Tilemap tilemapPrefab;
 
-    [Header("Furniture")] 
-    [SerializeField] private Grid subGrid;
+    [Header("Furniture")] [SerializeField] private Grid subGrid;
 
     [SerializeField] private Furniture furniturePrefab;
     [SerializeField] private Transform furnitureParent;
 
-    [Header("Workbenches")] 
-    [SerializeField] private Workbench workbenchesPrefab;
+    [Header("Workbenches")] [SerializeField] private Workbench workbenchesPrefab;
     [SerializeField] private Transform workbenchesParent;
-    
-    [Header("Workbenches")] 
-    [SerializeField] private Nursery nurseryPrefab;
+
+    [Header("Nurseries")] [SerializeField] private Nursery nurseryPrefab;
     [SerializeField] private Transform nurseryParent;
 
     [HideInInspector] public UnityEvent<List<ulong>> onHivesLoaded;
@@ -77,6 +79,31 @@ public class HiveLoader : MonoBehaviour, ILoadable
     {
         Reset();
         StartCoroutine(BuildHives(data));
+    }
+
+    // ─── World offset utility ─────────────────────────────────────────
+    //
+    // Translates a sub-grid pivotCellPosition stored in a player's LOCAL
+    // hive space (i.e. before the merge) into the merged world's sub-grid
+    // odd-q coordinate. Use this everywhere — furniture, workbench, nursery,
+    // anything else that lives on the sub-grid — so they stay consistent.
+    private static Vector2Int TranslateSubGridPivot(Vector2Int localPivot, Vector2Int axialCellOffset)
+    {
+        return HexGrid.AxialToOddQ(
+            HexGrid.OddQToAxial(localPivot) + axialCellOffset * SubGridScale);
+    }
+
+    // Bees move in world-space, not on cells. To translate a bee position
+    // from a player's local view to the merged world, we compute the
+    // world-space delta corresponding to the player's axial cell offset.
+    // Same Grid is used for tile placement so the delta is exact.
+    public Vector3 WorldDeltaForCellAxialOffset(Vector2Int axialCellOffset)
+    {
+        if (subGrid == null) return Vector3.zero;
+        var subOffsetOddQ = HexGrid.AxialToOddQ(axialCellOffset * SubGridScale);
+        var originWorld = subGrid.GetCellCenterWorld(new Vector3Int(0, 0, 0));
+        var shiftedWorld = subGrid.GetCellCenterWorld(new Vector3Int(subOffsetOddQ.x, subOffsetOddQ.y, 0));
+        return shiftedWorld - originWorld;
     }
 
     private IEnumerator BuildHives(List<NetworkHiveData> data)
@@ -135,13 +162,17 @@ public class HiveLoader : MonoBehaviour, ILoadable
                 }
 
                 // Place furniture
-                foreach (var furniture in room.furniture) PlaceFurniture(furniture, playerData.axialOffset);
+                foreach (var furniture in room.furniture)
+                    PlaceFurniture(furniture, playerData.axialOffset);
 
                 // Place workbenches
-                foreach (var workbench in room.workbenches) PlaceWorkbench(workbench, playerData.axialOffset);
+                foreach (var workbench in room.workbenches)
+                    PlaceWorkbench(workbench, playerData.axialOffset);
 
-                // Place nurseries
-                foreach (var nursery in room.nurseries) PlaceNursery(nursery, playerData.axialOffset);
+                // Place nurseries — tagged with the owning player so queens
+                // can find their own nursery later.
+                foreach (var nursery in room.nurseries)
+                    PlaceNursery(nursery, playerData.axialOffset, playerData.playerId);
             }
 
             // Set resources
@@ -158,29 +189,34 @@ public class HiveLoader : MonoBehaviour, ILoadable
     private void BuildCell(Vector2Int position, Tilemap targetTilemap, Vector2Int axialOffset)
     {
         var cellPosition = HexGrid.AxialToOddQ(HexGrid.OddQToAxial(position) + axialOffset);
-
         targetTilemap.SetTile(new Vector3Int(cellPosition.x, cellPosition.y, 0), cellTile);
     }
 
+    // All three of these used to disagree about whether to multiply axialOffset
+    // by SubGridScale. They now all go through TranslateSubGridPivot. As a
+    // bonus, the OccupiedSubCells set is also fed the TRANSLATED footprint
+    // cells, not the untranslated ones — so collision checks in the merged
+    // world line up with what you see on screen.
+
     private void PlaceFurniture(FurnitureData furniture, Vector2Int axialOffset)
     {
-        var cells = FurnitureEditModeManager.Instance.GetFootprintSubCells(
+        var translatedPivot = TranslateSubGridPivot(furniture.pivotCellPosition, axialOffset);
+        var dx = translatedPivot.x - furniture.pivotCellPosition.x;
+        var dy = translatedPivot.y - furniture.pivotCellPosition.y;
+
+        var localCells = FurnitureEditModeManager.Instance.GetFootprintSubCells(
             furniture.id,
             new Vector3Int(furniture.pivotCellPosition.x, furniture.pivotCellPosition.y),
             furniture.rotationAngle,
             furniture.isMirrored);
 
-        foreach (var cell in cells)
-            SubGridManager.OccupiedSubCells.Add(cell);
+        foreach (var cell in localCells)
+            SubGridManager.OccupiedSubCells.Add(new Vector3Int(cell.x + dx, cell.y + dy, cell.z));
 
-        var cellPosition = HexGrid.AxialToOddQ(
-            HexGrid.OddQToAxial(furniture.pivotCellPosition) + axialOffset * 4);
-        var finalTargetCell = new Vector3Int(cellPosition.x, cellPosition.y, 0);
-
+        var finalTargetCell = new Vector3Int(translatedPivot.x, translatedPivot.y, 0);
         var finalPos = subGrid.GetCellCenterWorld(finalTargetCell);
 
         var placedFurniture = Instantiate(furniturePrefab, furnitureParent);
-
         placedFurniture.Init(
             FurnitureRegistry.Instance.Get(furniture.id),
             finalPos,
@@ -192,23 +228,23 @@ public class HiveLoader : MonoBehaviour, ILoadable
 
     private void PlaceWorkbench(WorkbenchData workbench, Vector2Int axialOffset)
     {
-        var cells = WorkbenchEditModeManager.Instance.GetFootprintSubCells(
+        var translatedPivot = TranslateSubGridPivot(workbench.pivotCellPosition, axialOffset);
+        var dx = translatedPivot.x - workbench.pivotCellPosition.x;
+        var dy = translatedPivot.y - workbench.pivotCellPosition.y;
+
+        var localCells = WorkbenchEditModeManager.Instance.GetFootprintSubCells(
             workbench.id,
             new Vector3Int(workbench.pivotCellPosition.x, workbench.pivotCellPosition.y),
             workbench.rotationAngle,
             workbench.isMirrored);
 
-        foreach (var cell in cells)
-            SubGridManager.OccupiedSubCells.Add(cell);
+        foreach (var cell in localCells)
+            SubGridManager.OccupiedSubCells.Add(new Vector3Int(cell.x + dx, cell.y + dy, cell.z));
 
-        var cellPosition = HexGrid.AxialToOddQ(
-            HexGrid.OddQToAxial(workbench.pivotCellPosition) + axialOffset);
-        var finalTargetCell = new Vector3Int(cellPosition.x, cellPosition.y, 0);
-
+        var finalTargetCell = new Vector3Int(translatedPivot.x, translatedPivot.y, 0);
         var finalPos = subGrid.GetCellCenterWorld(finalTargetCell);
 
         var placedWorkbench = Instantiate(workbenchesPrefab, workbenchesParent);
-
         placedWorkbench.Init(
             WorkbenchesRegistry.Instance.Get(workbench.id),
             finalPos,
@@ -217,29 +253,33 @@ public class HiveLoader : MonoBehaviour, ILoadable
             WorkbenchesRegistry.Instance.Get(workbench.id).sprite
         );
     }
-    
-    private void PlaceNursery(NurseryData nursery, Vector2Int axialOffset)
+
+    private void PlaceNursery(NurseryData nursery, Vector2Int axialOffset, ulong ownerPlayerId)
     {
-        var cells = NurseriesManager.Instance.GetFootprintSubCells(
+        var translatedPivot = TranslateSubGridPivot(nursery.pivotCellPosition, axialOffset);
+        var dx = translatedPivot.x - nursery.pivotCellPosition.x;
+        var dy = translatedPivot.y - nursery.pivotCellPosition.y;
+
+        var localCells = NurseriesManager.Instance.GetFootprintSubCells(
             nursery.id,
             new Vector3Int(nursery.pivotCellPosition.x, nursery.pivotCellPosition.y));
 
-        foreach (var cell in cells)
-            SubGridManager.OccupiedSubCells.Add(cell);
+        foreach (var cell in localCells)
+            SubGridManager.OccupiedSubCells.Add(new Vector3Int(cell.x + dx, cell.y + dy, cell.z));
 
-        var cellPosition = HexGrid.AxialToOddQ(
-            HexGrid.OddQToAxial(nursery.pivotCellPosition) + axialOffset);
-        var finalTargetCell = new Vector3Int(cellPosition.x, cellPosition.y, 0);
-
+        var finalTargetCell = new Vector3Int(translatedPivot.x, translatedPivot.y, 0);
         var finalPos = subGrid.GetCellCenterWorld(finalTargetCell);
 
         var placedNursery = Instantiate(nurseryPrefab, nurseryParent);
-
         placedNursery.Init(
             NurseriesRegistry.Instance.Get(nursery.id),
             finalPos,
             NurseriesRegistry.Instance.Get(nursery.id).sprite
         );
+
+        // Tag the nursery with its owning player so queens can later filter for
+        // "my own nursery only" via NurseriesManager.GetFirstAvailableNurseryFor.
+        placedNursery.SetOwnerPlayerId(ownerPlayerId);
     }
 
     public void DestroyAllHives()
