@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EditSystem.WorkbenchEditMode.WorkbenchDefinitionScrObj
   id: a90eef701d6b86b418aaf7dc17ac29ad
   workbenchName: Test
-  sprite: {fileID: 6208176927266180224, guid: 6b0b9e619f5393a4c8b48cef74ed3bf5, type: 3}
+  sprite: {fileID: -3336720809108308687, guid: a991533f69733aa4abe2d236115ffff7, type: 3}
   footprint:
   - {x: 0, y: 0}
   canRotate: 0
