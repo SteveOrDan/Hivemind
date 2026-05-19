@@ -29,6 +29,17 @@ namespace Bee.Species
 
         public int amountToEat;
 
+        // Sprite dei tre body parts associati a questa specie. Vengono pescati
+        // dal Bee a runtime per comporre l'aspetto: l'ape ha 3 SpriteRenderer
+        // figli (head/body/stinger), ognuno dei quali prende lo sprite dalla
+        // *propria* specie genica corrispondente. Cosi un'ape con geni
+        // (Killer, Honey, Japanese) avra' la testa Killer, il corpo Honey
+        // e il pungiglione Japanese.
+        [Header("Body Part Sprites")] public Sprite headSprite;
+
+        public Sprite bodySprite;
+        public Sprite stingerSprite;
+
         // Modificatori applicabili alle stat base di una Bee.
         [Header("Stat Modifiers")] public BeeSpeciesStatModifier lifeSpan;
 

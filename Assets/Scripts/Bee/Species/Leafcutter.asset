@@ -14,6 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   species: 8
   amountToEat: 40
+  headSprite: {fileID: -6721556881284921263, guid: 1ef367c1a44d9c242834e402389cd55a, type: 3}
+  bodySprite: {fileID: 3752797998761380219, guid: 1ef367c1a44d9c242834e402389cd55a, type: 3}
+  stingerSprite: {fileID: 2919840959070167062, guid: 1ef367c1a44d9c242834e402389cd55a, type: 3}
   lifeSpan:
     operation: 1
     modifier: 1.5

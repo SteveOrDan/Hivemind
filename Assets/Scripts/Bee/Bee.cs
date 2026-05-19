@@ -20,6 +20,21 @@ namespace Bee
 
         [SerializeField] private BeeSpeciesRegistryScrObj speciesRegistry;
         [SerializeField] private SpriteRenderer beeSpriteRenderer;
+
+        // Tre SpriteRenderer figli che compongono visivamente l'ape. Ognuno
+        // riceve a runtime lo sprite della specie genica corrispondente:
+        //   headSpriteRenderer    <-  _species[0].headSprite
+        //   bodySpriteRenderer    <-  _species[1].bodySprite
+        //   stingerSpriteRenderer <-  _species[2].stingerSprite
+        // Devono essere assegnati nel prefab via Inspector. Se uno di questi
+        // resta null l'ape semplicemente non mostra quella parte; non rompe
+        // nulla. Il vecchio beeSpriteRenderer continua a funzionare per
+        // sorting order e fallback di colore.
+        [Header("Body Parts")] [SerializeField] private SpriteRenderer headSpriteRenderer;
+
+        [SerializeField] private SpriteRenderer bodySpriteRenderer;
+        [SerializeField] private SpriteRenderer stingerSpriteRenderer;
+
         [SerializeField] private Color sleepingColor = Color.black;
         [SerializeField] private Color fertilizingLarvaColor = new(1f, 0.5f, 0.05f, 1f);
         [SerializeField] private Color fertilizingLarvaGlowColor = new(1f, 0.75f, 0.2f, 1f);
@@ -396,7 +411,7 @@ namespace Bee
 
             if (beeSpriteRenderer != null)
             {
-                _awakeColor = beeSpriteRenderer.color;
+                _awakeColor = Color.white;
                 _defaultSortingOrder = beeSpriteRenderer.sortingOrder;
             }
         }
@@ -492,6 +507,7 @@ namespace Bee
             GenerateRandomStats();
             // Debug.Log(ToString());
             ApplySpeciesModifiers();
+            ApplySpeciesSprites();
 
             _tickLife = CalculateLifeTicks();
             _ticksBetweenMeals = CalculateTicksBetweenMeals();
@@ -1009,6 +1025,31 @@ namespace Bee
             Destroy(gameObject);
         }
 
+        // Pesca dal registry uno sprite per gene specie. Robusto a campi
+        // mancanti: se il registry e' null, se un gene non ha definizione, o
+        // se una definizione non ha lo sprite per quel body part, semplicemente
+        // non tocca quel renderer (lascia lo sprite che il prefab aveva, se
+        // ce n'era uno). Sicuro da chiamare ogni volta che cambia la specie,
+        // sia sul server sia sul client (purely visual, no NavMeshAgent).
+        private void ApplySpeciesSprites()
+        {
+            if (speciesRegistry == null) return;
+            if (_species == null || _species.Length < 3) return;
+
+            speciesRegistry.Init();
+
+            var headDef = speciesRegistry.Get(_species[0]);
+            var bodyDef = speciesRegistry.Get(_species[1]);
+            var stingerDef = speciesRegistry.Get(_species[2]);
+
+            if (headSpriteRenderer != null && headDef != null && headDef.headSprite != null)
+                headSpriteRenderer.sprite = headDef.headSprite;
+            if (bodySpriteRenderer != null && bodyDef != null && bodyDef.bodySprite != null)
+                bodySpriteRenderer.sprite = bodyDef.bodySprite;
+            if (stingerSpriteRenderer != null && stingerDef != null && stingerDef.stingerSprite != null)
+                stingerSpriteRenderer.sprite = stingerDef.stingerSprite;
+        }
+
         private void UpdateSleepStateVisuals(bool sleeping)
         {
             // BeeAgent.SetSleeping eventually calls BeeMovement.Stop which
@@ -1023,17 +1064,29 @@ namespace Bee
             if (isLocalServer && _beeAgent != null)
                 _beeAgent.SetSleeping(sleeping);
 
-            if (beeSpriteRenderer != null)
-                beeSpriteRenderer.color = sleeping ? sleepingColor : _awakeColor;
+            // Tinta ogni renderer presente. beeSpriteRenderer e' opzionale
+            // (legacy), i tre body parts sono il setup nuovo. Cambia colore
+            // ovunque sia non-null, cosi sia il vecchio prefab a singolo
+            // sprite sia il nuovo prefab a tre body parts si comportano
+            // visivamente uguale.
+            var targetColor = sleeping ? sleepingColor : _awakeColor;
+            if (beeSpriteRenderer != null) beeSpriteRenderer.color = targetColor;
+            if (headSpriteRenderer != null) headSpriteRenderer.color = targetColor;
+            if (bodySpriteRenderer != null) bodySpriteRenderer.color = targetColor;
+            if (stingerSpriteRenderer != null) stingerSpriteRenderer.color = targetColor;
         }
 
         private void UpdateFertilizationVisuals()
         {
-            if (beeSpriteRenderer == null || !_isFertilizingLarva)
+            if (!_isFertilizingLarva)
                 return;
 
             var glowT = 0.5f + 0.5f * Mathf.Sin(Time.time * 10f);
-            beeSpriteRenderer.color = Color.Lerp(fertilizingLarvaColor, fertilizingLarvaGlowColor, glowT);
+            var color = Color.Lerp(fertilizingLarvaColor, fertilizingLarvaGlowColor, glowT);
+            if (beeSpriteRenderer != null) beeSpriteRenderer.color = color;
+            if (headSpriteRenderer != null) headSpriteRenderer.color = color;
+            if (bodySpriteRenderer != null) bodySpriteRenderer.color = color;
+            if (stingerSpriteRenderer != null) stingerSpriteRenderer.color = color;
         }
 
         // Prova a mettere in coda la fertilizzazione di una larva usando una probabilita

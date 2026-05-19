@@ -18,7 +18,7 @@ namespace Bee
             BeeSpecies.BumbleBee,
             BeeSpecies.CarpenterBee,
             BeeSpecies.CuckooBee,
-            BeeSpecies.Leafcutter
+            BeeSpecies.DiggerBee
         };
 
         [Header("Prefab & Scene Refs")]
