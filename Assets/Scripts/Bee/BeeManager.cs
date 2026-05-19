@@ -138,7 +138,15 @@ namespace Bee
             // Spawn()-ate al momento in cui il client parte, le ripuliamo qui
             // PRIMA che la scene sync di Netcode le veda e si arrabbi.
             if (NetworkManager.Singleton != null)
+            {
                 NetworkManager.Singleton.OnClientStarted += HandleLocalClientStarted;
+                // E a OnClientStopped: se la connessione finisce SENZA che
+                // SubmitHive sia mai arrivato a consumare lo snapshot
+                // (codice sbagliato, host che rifiuta, errore di rete), ri-
+                // spawniamo localmente le ape dallo snapshot cosi l'utente
+                // non perde le ape per niente.
+                NetworkManager.Singleton.OnClientStopped += HandleLocalClientStopped;
+            }
         }
 
         private void Update()
@@ -240,24 +248,70 @@ namespace Bee
             {
                 NetworkManager.Singleton.OnServerStarted -= HandleServerStarted;
                 NetworkManager.Singleton.OnClientStarted -= HandleLocalClientStarted;
+                NetworkManager.Singleton.OnClientStopped -= HandleLocalClientStopped;
             }
         }
 
-        // Called when the local NetworkManager has started up as a client (NOT
-        // a host). LateUpdate has been continuously maintaining
-        // _pendingSubmitSnapshots, so by this point we already have a snapshot
-        // of every local bee/queen. All this method does is destroy the local
-        // orphans so they don't trip Netcode's scene sync.
+        // Called when the local NetworkManager has started up. Two cases:
+        //
+        //   IsServer == true  (StartHost was called):
+        //     We've just become a host. If LateUpdate previously captured a
+        //     snapshot of our bees — for example because the user clicked
+        //     join, GameLobby tore down the prior host session (destroying
+        //     the spawned bees), the lobby lookup then failed, and
+        //     GameManager.RestartHostSilently called StartHost again — restore
+        //     them now as proper Spawn()-ed network bees in this new session.
+        //
+        //   IsServer == false (StartClient was called):
+        //     LateUpdate has been continuously maintaining
+        //     _pendingSubmitSnapshots, so by this point we already have a
+        //     snapshot of every local bee/queen. All we do is destroy the
+        //     local orphans so they don't trip Netcode's scene sync.
         private void HandleLocalClientStarted()
         {
-            // StartHost calls both OnServerStarted AND OnClientStarted. If we
-            // became a host, our bees were spawned via Spawn(true) — leave them.
             if (NetworkManager.Singleton == null) return;
-            if (NetworkManager.Singleton.IsServer) return;
 
-            // Belt-and-braces: if for some reason the LateUpdate mirror was
-            // never populated (BeeManager started after the user already
-            // joined?), capture one final time NOW from whatever is left.
+            var hasPendingSnapshot =
+                _pendingSubmitSnapshots != null && _pendingSubmitSnapshots.Count > 0;
+
+            if (NetworkManager.Singleton.IsServer)
+            {
+                if (!hasPendingSnapshot)
+                {
+                    // First-time host start, or no captured state. Normal
+                    // BeeManager flow (TryStartInitialSpawn) will spawn the
+                    // initial wave instead.
+                    return;
+                }
+
+                Debug.Log(
+                    $"[BeeManager.HandleLocalClientStarted] Host started with {_pendingSubmitSnapshots.Count} captured bee/queen snapshot(s) — restoring as networked entities in the new host session.");
+
+                // Mark initial wave as already spawned so TryStartInitialSpawn
+                // doesn't ALSO add a fresh wave on top of our restored bees.
+                _initialWaveSpawned = true;
+
+                foreach (var snap in _pendingSubmitSnapshots)
+                {
+                    if (snap == null) continue;
+                    if (snap.isQueen)
+                        SpawnQueenAtPosition(snap.worldPosition);
+                    else
+                        SpawnBeeAt(
+                            snap.worldPosition,
+                            (BeeSpecies)snap.headSpecies,
+                            (BeeSpecies)snap.bodySpecies,
+                            (BeeSpecies)snap.stingerSpecies);
+                }
+
+                // LateUpdate will refresh the snapshot from the newly-spawned
+                // bees on the next frame, so the snapshot tracks current state.
+                return;
+            }
+
+            // Client path: belt-and-braces fallback capture (in case the
+            // LateUpdate mirror was somehow never populated), then destroy
+            // local orphans before scene sync runs.
             if (!_snapshotEverPopulated)
             {
                 var fallback = BuildLocalSnapshot();
@@ -292,6 +346,61 @@ namespace Bee
                 if (netObj == null || !netObj.IsSpawned)
                     Destroy(queen.gameObject);
             }
+        }
+
+        // Called when the local client disconnects (intentional Shutdown,
+        // failed connection attempt, host kick, or host rejecting the game-
+        // level join). If SubmitHive has NOT yet consumed our snapshot, the
+        // user's pre-join bees are still saved in _pendingSubmitSnapshots —
+        // we re-spawn them locally so the user gets them back instead of
+        // losing them to a wrong code or a rejected request.
+        //
+        // ConsumePendingBeeSnapshots empties the snapshot when SubmitHive
+        // runs successfully, so a successful join + later disconnect is a
+        // no-op here (intended — the host has the bees as network objects
+        // in that session, and that session is over).
+        private void HandleLocalClientStopped(bool wasHost)
+        {
+            // We only restore for the "was a client" case. If we were a host
+            // and just stopped, our bees were already Spawn()-ed and the
+            // shutdown destroyed them; LateUpdate captured them before the
+            // destruction, so _pendingSubmitSnapshots has them ready for the
+            // next host (or for a join attempt). Either way, no immediate
+            // restore needed.
+            if (wasHost) return;
+
+            if (_pendingSubmitSnapshots == null || _pendingSubmitSnapshots.Count == 0)
+            {
+                Debug.Log(
+                    "[BeeManager.HandleLocalClientStopped] Client disconnected. No pending snapshot to restore (either join succeeded or there were no pre-join bees).");
+                return;
+            }
+
+            Debug.Log(
+                $"[BeeManager.HandleLocalClientStopped] Client disconnected without successful SubmitHive — restoring {_pendingSubmitSnapshots.Count} pre-join bee(s)/queen(s) locally.");
+
+            // Re-spawn each captured bee/queen at its original local-world
+            // position. No translation needed — these positions were captured
+            // in the user's own local hive space, and the user is returning
+            // to exactly that space. SpawnBeeAt / SpawnQueenAtPosition fall
+            // back to non-networked instantiation when IsListening is false,
+            // which is the case here right after Shutdown.
+            foreach (var snap in _pendingSubmitSnapshots)
+            {
+                if (snap == null) continue;
+                if (snap.isQueen)
+                    SpawnQueenAtPosition(snap.worldPosition);
+                else
+                    SpawnBeeAt(
+                        snap.worldPosition,
+                        (BeeSpecies)snap.headSpecies,
+                        (BeeSpecies)snap.bodySpecies,
+                        (BeeSpecies)snap.stingerSpecies);
+            }
+
+            // LateUpdate will pick up these newly-spawned bees on its next
+            // pass and refresh _pendingSubmitSnapshots from the live state,
+            // so the snapshot stays accurate for any future join attempts.
         }
 
         // Drains and returns the captured snapshot. HiveSessionManager.SubmitHive
