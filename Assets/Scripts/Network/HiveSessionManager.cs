@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using Bee;
 using SaveAndLoad;
 using Unity.Netcode;
 using Unity.Services.Authentication;
@@ -100,11 +101,22 @@ namespace Network
                 return;
             }
 
+            // Snapshot delle ape locali catturate in OnClientStarted (prima
+            // che la scene sync di Netcode le distrugga). Le inviamo all'host
+            // insieme ai dati dell'hive: l'host le rispawna come NetworkObject
+            // veri e tutti i peer (incluso questo client) le ricevono indietro
+            // come api di rete.
+            var pendingBees = BeeManager.Instance != null
+                ? BeeManager.Instance.ConsumePendingBeeSnapshots()
+                : new List<BeeSnapshotData>();
+            var beesJson = JsonUtility.ToJson(new BeeSnapshotListData { snapshots = pendingBees });
+
             HiveLoader.Instance.DestroyAllHives();
             HiveRegistry.Clear();
 
-            Debug.Log("[HiveSessionManager] Sending hive to host...");
-            SubmitHiveServerRpc(json, GameManager.Instance.currentGameData.playerResources);
+            Debug.Log(
+                $"[HiveSessionManager] Sending hive to host with {pendingBees.Count} bee snapshot(s)...");
+            SubmitHiveServerRpc(json, GameManager.Instance.currentGameData.playerResources, beesJson);
         }
 
         // HOST - a client connected, show loading screen while waiting for hive data
@@ -128,6 +140,7 @@ namespace Network
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
         private void SubmitHiveServerRpc(string clientHiveDataJson, PlayerResources playerResources,
+            string beesJson,
             RpcParams rpcParams = default)
         {
             var clientSenderId = rpcParams.Receive.SenderClientId;
@@ -186,6 +199,34 @@ namespace Network
             NotifyExistingClientsClientRpc(clientNetworkHiveDataJson, clientSenderId);
 
             HiveLoader.Instance.Load(clientNetworkHiveData);
+
+            // Spawniamo le ape del client nel mondo mergiato. HiveLoader.Load
+            // qui sopra ha gia' piazzato i tile/furniture del client con
+            // cellOffset, quindi WorldDeltaForCellAxialOffset(cellOffset) ci
+            // da la traslazione esatta che serve per le posizioni delle ape.
+            // SpawnBeesFromSnapshot chiama SpawnBeeAt / SpawnQueenAtPosition
+            // che fanno NetworkObject.Spawn(true) -> Netcode replica le api
+            // a tutti i client (incluso quello che le ha inviate).
+            Debug.Log(
+                $"[HiveSessionManager.SubmitHiveServerRpc] beesJson received: {(string.IsNullOrEmpty(beesJson) ? "(empty)" : $"{beesJson.Length} chars")}. BeeManager.Instance={(BeeManager.Instance == null ? "null" : "ok")}");
+
+            if (!string.IsNullOrEmpty(beesJson) && BeeManager.Instance != null)
+            {
+                try
+                {
+                    var beeListWrapper = JsonUtility.FromJson<BeeSnapshotListData>(beesJson);
+                    var count = beeListWrapper?.snapshots?.Count ?? 0;
+                    Debug.Log(
+                        $"[HiveSessionManager.SubmitHiveServerRpc] Parsed {count} bee snapshot(s) from client {clientSenderId} at offset {cellOffset}.");
+                    if (count > 0)
+                        BeeManager.Instance.SpawnBeesFromSnapshot(beeListWrapper.snapshots, cellOffset);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogError(
+                        $"[HiveSessionManager] Failed to deserialize bee snapshot from {clientSenderId}: {e.Message}");
+                }
+            }
         }
 
         // CLIENT - receives world offset, moves clientHiveRoot accordingly, and loads host + other clients' hives

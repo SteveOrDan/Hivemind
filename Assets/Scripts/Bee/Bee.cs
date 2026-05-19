@@ -3,12 +3,14 @@ using Bee.BeeState;
 using Bee.Species;
 using EditSystem.NurseryEditMode;
 using EditSystem.WorkbenchEditMode;
+using Unity.Collections;
+using Unity.Netcode;
 using UnityEngine;
 
 // Gestisce stats, bisogni, ciclo di vita e azioni di una singola ape.
 namespace Bee
 {
-    public class Bee : MonoBehaviour
+    public class Bee : NetworkBehaviour
     {
         private const int TicksPerGameHour = 6;
         private const int HoursPerDay = 24;
@@ -80,6 +82,310 @@ namespace Bee
         private int _ticksBetweenMeals;
         private float _workSpeed;
 
+        // ─── Stato network-syncato ────────────────────────────────────────
+        // Solo i campi che i client devono VEDERE finiscono qua. La simulazione
+        // (hunger, energy, sleep ticks, ecc.) gira solo sul server; i client
+        // non hanno bisogno di sapere i valori intermedi e quei campi restano
+        // locali al server. Cio che il client deve vedere e:
+        //   - la posizione (gestita da NetworkTransform, non da questo script)
+        //   - l'azione corrente e la coda (per il pannello + il toolbar)
+        //   - il progresso/durata dell'azione corrente (per la barra esagonale)
+        //   - la specie (per il rendering dei tratti)
+        //   - lo stato di sonno (per il visual dormiente)
+        //   - l'owner (per il filtraggio "regina trova nursery propria" e
+        //     comandi cross-player)
+        private readonly NetworkVariable<BeeActionData> _netCurrentAction = new(BeeActionData.Empty);
+        private readonly NetworkList<BeeActionData> _netPendingActions = new();
+        private readonly NetworkVariable<int> _netActionProgress = new();
+        private readonly NetworkVariable<int> _netActionDuration = new();
+        private readonly NetworkVariable<bool> _netIsSleeping = new();
+        private readonly NetworkVariable<int> _netHeadSpecies = new();
+        private readonly NetworkVariable<int> _netBodySpecies = new();
+        private readonly NetworkVariable<int> _netStingerSpecies = new();
+        private readonly NetworkVariable<ulong> _netOwnerPlayerId = new(ulong.MaxValue);
+
+        // Cached navmesh components — disabled on client (only host simulates).
+        private UnityEngine.AI.NavMeshAgent _navAgent;
+        private MonoBehaviour _beeMovement;
+
+        public ulong OwnerPlayerId => _netOwnerPlayerId.Value;
+
+        public override void OnNetworkSpawn()
+        {
+            CacheNetworkRelevantComponents();
+
+            // Sul client: spegni tutto cio che fa simulazione/AI. NetworkTransform
+            // gestisce la posizione; il resto sara mirroring puro dai NetworkVariable.
+            if (!IsServer)
+            {
+                if (_navAgent != null) _navAgent.enabled = false;
+                if (_beeMovement != null) _beeMovement.enabled = false;
+                // BeeAgent ha il proprio Update() che chiama BeeMovement /
+                // NavMeshAgent. Senza disabilitarlo, ogni frame fa eccezioni
+                // perche il NavMeshAgent del client e off.
+                if (_beeAgent != null) _beeAgent.enabled = false;
+            }
+
+            _netCurrentAction.OnValueChanged += HandleNetCurrentActionChanged;
+            _netPendingActions.OnListChanged += HandleNetPendingActionsChanged;
+            _netActionProgress.OnValueChanged += HandleNetActionProgressChanged;
+            _netActionDuration.OnValueChanged += HandleNetActionDurationChanged;
+            _netIsSleeping.OnValueChanged += HandleNetIsSleepingChanged;
+            _netHeadSpecies.OnValueChanged += HandleNetSpeciesChanged;
+            _netBodySpecies.OnValueChanged += HandleNetSpeciesChanged;
+            _netStingerSpecies.OnValueChanged += HandleNetStingerSpeciesChanged;
+
+            // Initial pickup on client (NetworkVariable.OnValueChanged is NOT
+            // called for the initial sync — same gotcha we hit with TimeManager).
+            if (!IsServer)
+                ApplyAllNetStateToLocal();
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _netCurrentAction.OnValueChanged -= HandleNetCurrentActionChanged;
+            _netPendingActions.OnListChanged -= HandleNetPendingActionsChanged;
+            _netActionProgress.OnValueChanged -= HandleNetActionProgressChanged;
+            _netActionDuration.OnValueChanged -= HandleNetActionDurationChanged;
+            _netIsSleeping.OnValueChanged -= HandleNetIsSleepingChanged;
+            _netHeadSpecies.OnValueChanged -= HandleNetSpeciesChanged;
+            _netBodySpecies.OnValueChanged -= HandleNetSpeciesChanged;
+            _netStingerSpecies.OnValueChanged -= HandleNetStingerSpeciesChanged;
+        }
+
+        private void CacheNetworkRelevantComponents()
+        {
+            _navAgent = GetComponent<UnityEngine.AI.NavMeshAgent>();
+            // BeeMovement is in another namespace — fetch as MonoBehaviour to disable.
+            _beeMovement = GetComponent("BeeMovement") as MonoBehaviour;
+            if (_beeMovement == null)
+            {
+                foreach (var mb in GetComponents<MonoBehaviour>())
+                    if (mb != null && mb.GetType().Name == "BeeMovement")
+                    {
+                        _beeMovement = mb;
+                        break;
+                    }
+            }
+        }
+
+        // ─── Server -> Network: push local state once per frame ────────
+        // Called at the end of Update on the server. Cheap: each comparison
+        // is O(1) and NetworkVariable.Value setter is a no-op if unchanged.
+        private void PushLocalStateToNetwork()
+        {
+            if (!IsServer || !IsSpawned) return;
+
+            var currentData = BeeActionData.From(_currentAction);
+            if (!_netCurrentAction.Value.Equals(currentData))
+                _netCurrentAction.Value = currentData;
+
+            SyncPendingActionsToNetworkList();
+
+            if (_netActionProgress.Value != _actionProgress)
+                _netActionProgress.Value = _actionProgress;
+
+            var duration = _currentAction != null ? _currentAction.GetDuration() : 0;
+            if (_netActionDuration.Value != duration)
+                _netActionDuration.Value = duration;
+
+            if (_netIsSleeping.Value != _isSleeping)
+                _netIsSleeping.Value = _isSleeping;
+        }
+
+        // Rebuilds _netPendingActions from _pendingActions if they differ.
+        private void SyncPendingActionsToNetworkList()
+        {
+            var localCount = _pendingActions != null ? _pendingActions.Count : 0;
+            var netCount = _netPendingActions.Count;
+
+            // Fast-path: same length and entry-by-entry equal -> nothing to do.
+            if (localCount == netCount)
+            {
+                var anyDiff = false;
+                for (var i = 0; i < localCount; i++)
+                {
+                    var d = BeeActionData.From(_pendingActions[i]);
+                    if (!_netPendingActions[i].Equals(d))
+                    {
+                        anyDiff = true;
+                        break;
+                    }
+                }
+
+                if (!anyDiff) return;
+            }
+
+            // Rebuild — for prototype scale (≤4 queued) the cost is trivial.
+            _netPendingActions.Clear();
+            if (_pendingActions != null)
+                for (var i = 0; i < _pendingActions.Count; i++)
+                    _netPendingActions.Add(BeeActionData.From(_pendingActions[i]));
+        }
+
+        // ─── Network -> Local: mirror NV values onto local fields on client ─
+        // The existing UI code (BeeInfoPanelManager, action visuals, etc.) reads
+        // from _currentAction / _pendingActions / _actionProgress / _isSleeping.
+        // We keep those reads unchanged by mirroring NV -> local on the client.
+        private void HandleNetCurrentActionChanged(BeeActionData prev, BeeActionData now)
+        {
+            if (IsServer) return; // server owns the local field directly
+            _currentAction = now.ToBeeAction();
+            RefreshSelectedBeeInfoPanelIfVisible();
+        }
+
+        private void HandleNetPendingActionsChanged(NetworkListEvent<BeeActionData> _)
+        {
+            if (IsServer) return;
+            _pendingActions.Clear();
+            for (var i = 0; i < _netPendingActions.Count; i++)
+                _pendingActions.Add(_netPendingActions[i].ToBeeAction());
+            RefreshSelectedBeeInfoPanelIfVisible();
+        }
+
+        private void HandleNetActionProgressChanged(int prev, int now)
+        {
+            if (IsServer) return;
+            _actionProgress = now;
+            RefreshSelectedBeeInfoPanelIfVisible();
+        }
+
+        private void HandleNetActionDurationChanged(int prev, int now)
+        {
+            if (IsServer) return;
+            RefreshSelectedBeeInfoPanelIfVisible();
+        }
+
+        private void HandleNetIsSleepingChanged(bool prev, bool now)
+        {
+            if (IsServer) return;
+            _isSleeping = now;
+            UpdateSleepStateVisuals(now);
+        }
+
+        private void HandleNetSpeciesChanged(int prev, int now)
+        {
+            // Re-init local stats when species genes arrive on client.
+            if (IsServer) return;
+            TryApplySpeciesFromNetwork();
+        }
+
+        private void HandleNetStingerSpeciesChanged(int prev, int now)
+        {
+            if (IsServer) return;
+            TryApplySpeciesFromNetwork();
+        }
+
+        private void TryApplySpeciesFromNetwork()
+        {
+            // Wait until we have all three genes before initializing locally.
+            // (NV updates arrive independently; this is a cheap idempotent retry.)
+            var head = (BeeSpecies)_netHeadSpecies.Value;
+            var body = (BeeSpecies)_netBodySpecies.Value;
+            var stinger = (BeeSpecies)_netStingerSpecies.Value;
+            // Initialize() is safe to call multiple times; it just reapplies stats.
+            Initialize(head, body, stinger);
+        }
+
+        private void ApplyAllNetStateToLocal()
+        {
+            _currentAction = _netCurrentAction.Value.ToBeeAction();
+            _pendingActions.Clear();
+            for (var i = 0; i < _netPendingActions.Count; i++)
+                _pendingActions.Add(_netPendingActions[i].ToBeeAction());
+            _actionProgress = _netActionProgress.Value;
+            _isSleeping = _netIsSleeping.Value;
+            TryApplySpeciesFromNetwork();
+            UpdateSleepStateVisuals(_isSleeping);
+        }
+
+        private void RefreshSelectedBeeInfoPanelIfVisible()
+        {
+            // Each peer has its own selection; only the peer that selected this
+            // bee needs the panel refresh.
+            if (!_selected) return;
+            if (BeeInfoPanelManager.Instance == null) return;
+            BeeInfoPanelManager.Instance.ShowBeeInfo(this);
+            BeeInfoPanelManager.Instance.UpdateActionVisuals(
+                _currentAction,
+                _pendingActions,
+                _currentAction != null ? _currentAction.GetDuration() : _netActionDuration.Value,
+                _actionProgress);
+        }
+
+        // ─── Cross-peer commands (ServerRpc) ──────────────────────────────
+        // Any client can ask the server to queue a workbench action on this bee.
+        // The workbench is identified by its world position — workbenches are
+        // local-only objects (not NetworkObjects) but they're deterministic across
+        // peers because every peer rebuilds them from the same HiveData.
+        public void RequestQueueWorkbenchAt(Vector3 workbenchWorldPosition)
+        {
+            if (!IsSpawned)
+            {
+                // Single-player fallback: do it locally as before.
+                var local = FindWorkbenchAtPosition(workbenchWorldPosition);
+                if (local != null) TryQueueWorkbenchAction(local);
+                return;
+            }
+
+            if (IsServer)
+            {
+                var local = FindWorkbenchAtPosition(workbenchWorldPosition);
+                if (local != null) TryQueueWorkbenchAction(local);
+                return;
+            }
+
+            RequestQueueWorkbenchAtServerRpc(workbenchWorldPosition);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void RequestQueueWorkbenchAtServerRpc(Vector3 workbenchWorldPosition)
+        {
+            var workbench = FindWorkbenchAtPosition(workbenchWorldPosition);
+            if (workbench == null)
+            {
+                Debug.LogWarning($"[Bee.ServerRpc] No workbench near {workbenchWorldPosition} on server.");
+                return;
+            }
+            TryQueueWorkbenchAction(workbench);
+        }
+
+        private Workbench FindWorkbenchAtPosition(Vector3 worldPos, float tolerance = 0.5f)
+        {
+            // Workbenches aren't networked; iterate the live scene. List is small.
+            var all = FindObjectsByType<Workbench>(FindObjectsSortMode.None);
+            Workbench best = null;
+            var bestDist = tolerance;
+            for (var i = 0; i < all.Length; i++)
+            {
+                var d = Vector3.Distance(all[i].transform.position, worldPos);
+                if (d <= bestDist)
+                {
+                    bestDist = d;
+                    best = all[i];
+                }
+            }
+            return best;
+        }
+
+        // Called by HiveLoader / spawner on the server right after Spawn() so
+        // every peer's local Bee initializes its stats from the synced species.
+        public void SetSpeciesNetworked(BeeSpecies head, BeeSpecies body, BeeSpecies stinger)
+        {
+            if (!IsServer) return;
+            _netHeadSpecies.Value = (int)head;
+            _netBodySpecies.Value = (int)body;
+            _netStingerSpecies.Value = (int)stinger;
+            // Server also initializes immediately (NV writes don't fire OnValueChanged on the same frame for self).
+            Initialize(head, body, stinger);
+        }
+
+        public void SetOwnerPlayerId(ulong ownerId)
+        {
+            if (!IsServer) return;
+            _netOwnerPlayerId.Value = ownerId;
+        }
+
         private void Awake()
         {
             _beeAgent = GetComponent<BeeAgent>();
@@ -95,8 +401,34 @@ namespace Bee
             }
         }
 
+        // Pubblichiamo lo stato sulla rete UNA volta per frame (sul server). I
+        // NetworkVariable hanno gia un setter idempotente quindi le invariate
+        // costano zero. Tenere questa unica chiamata in LateUpdate, alla fine
+        // del frame di simulazione, garantisce che qualsiasi mutazione di
+        // _currentAction / _pendingActions / _actionProgress / _isSleeping fatta
+        // in Update venga propagata ai client senza dover toccare ogni singolo
+        // sito di mutazione.
+        private void LateUpdate()
+        {
+            if (IsSpawned && IsServer)
+                PushLocalStateToNetwork();
+        }
+
         private void Update()
         {
+            // Skip simulation if we're a connected client (whether this Bee
+            // was network-spawned or just locally Instantiated). Two reasons:
+            //   - On a properly network-spawned bee, the server alone runs
+            //     simulation; the client mirrors via NetworkVariable handlers.
+            //   - On an orphan local bee that exists *because* BeeManager
+            //     spawned it before networking started, simulating would
+            //     produce ghost movement that the host doesn't know about.
+            // Using NetworkManager.IsListening rather than IsSpawned catches
+            // both cases.
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening
+                                                  && !NetworkManager.Singleton.IsServer)
+                return;
+
             UpdateFertilizationVisuals();
 
             if (_isGoingToLarvaToFertilize)
@@ -183,7 +515,17 @@ namespace Bee
             EnsureFallbackWanderingAction();
             _hasAppliedMovementAction = false;
             _movementSyncPending = true;
-            SyncMovementWithCurrentAction();
+
+            // SyncMovementWithCurrentAction eventually pokes NavMeshAgent /
+            // BeeMovement, which are both disabled on the client (we turn
+            // them off in OnNetworkSpawn). Only run this on the server (or
+            // in pure single-player when there's no network at all). The
+            // client gets its position from NetworkTransform and its action
+            // state from the NetworkVariables, so it doesn't need to drive
+            // the agent itself.
+            var hasNetwork = NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening;
+            if (!hasNetwork || NetworkManager.Singleton.IsServer)
+                SyncMovementWithCurrentAction();
 
             // Debug.Log(ToString());
         }
@@ -497,6 +839,14 @@ namespace Bee
 
         private void HandleTickPassed(int currentTick)
         {
+            // Solo il server simula. I client ricevono lo stato finale via
+            // NetworkVariable / NetworkList. Senza questa guard il client
+            // chiama BeeAgent → NavMeshAgent disabilitato → exception per
+            // ogni tick (SetDestination, GetRemainingDistance, ecc.).
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening
+                                                  && !NetworkManager.Singleton.IsServer)
+                return;
+
             if (_larvaFertilizationCooldownTicks > 0)
                 _larvaFertilizationCooldownTicks--;
 
@@ -661,7 +1011,16 @@ namespace Bee
 
         private void UpdateSleepStateVisuals(bool sleeping)
         {
-            if (_beeAgent != null)
+            // BeeAgent.SetSleeping eventually calls BeeMovement.Stop which
+            // hits NavMeshAgent.ResetPath. On the client the NavMeshAgent
+            // is disabled (we turn it off in OnNetworkSpawn), so we must
+            // only drive the agent state from the server. The visual color
+            // change is safe on both sides and is what the client wants to
+            // see when _netIsSleeping flips.
+            var hasNetwork = NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening;
+            var isLocalServer = !hasNetwork || NetworkManager.Singleton.IsServer;
+
+            if (isLocalServer && _beeAgent != null)
                 _beeAgent.SetSleeping(sleeping);
 
             if (beeSpriteRenderer != null)

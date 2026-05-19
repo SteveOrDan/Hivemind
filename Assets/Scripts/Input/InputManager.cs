@@ -147,7 +147,11 @@ namespace Input
                     {
                         Debug.Log(
                             "[Lavoro][Input] La workbench ha posti liberi. Provo a mettere in coda il lavoro per l'ape selezionata.");
-                        pendingWorkbenchSelectionBee.TryQueueWorkbenchAction(clickedWorkbench);
+                        // Network-aware: on a non-host client this routes through
+                        // a ServerRpc on the Bee; on the host it executes immediately.
+                        // Same call works in single-player too because the bee
+                        // detects !IsSpawned and falls back to the local path.
+                        pendingWorkbenchSelectionBee.RequestQueueWorkbenchAt(clickedWorkbench.transform.position);
                     }
                     else
                     {
