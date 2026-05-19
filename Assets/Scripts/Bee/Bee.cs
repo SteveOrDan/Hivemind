@@ -19,7 +19,6 @@ namespace Bee
         private const int LegacyTickMultiplier = TicksPerGameHour;
 
         [SerializeField] private BeeSpeciesRegistryScrObj speciesRegistry;
-        [SerializeField] private SpriteRenderer beeSpriteRenderer;
 
         // Tre SpriteRenderer figli che compongono visivamente l'ape. Ognuno
         // riceve a runtime lo sprite della specie genica corrispondente:
@@ -30,8 +29,8 @@ namespace Bee
         // resta null l'ape semplicemente non mostra quella parte; non rompe
         // nulla. Il vecchio beeSpriteRenderer continua a funzionare per
         // sorting order e fallback di colore.
-        [Header("Body Parts")] [SerializeField] private SpriteRenderer headSpriteRenderer;
-
+        [Header("Body Parts")]
+        [SerializeField] private SpriteRenderer headSpriteRenderer;
         [SerializeField] private SpriteRenderer bodySpriteRenderer;
         [SerializeField] private SpriteRenderer stingerSpriteRenderer;
 
@@ -406,14 +405,11 @@ namespace Bee
             _beeAgent = GetComponent<BeeAgent>();
             _movementPlaneZ = transform.position.z;
 
-            if (beeSpriteRenderer == null)
-                beeSpriteRenderer = GetComponent<SpriteRenderer>();
+            _awakeColor = Color.white;
+            _defaultSortingOrder = 0;
 
-            if (beeSpriteRenderer != null)
-            {
-                _awakeColor = Color.white;
-                _defaultSortingOrder = beeSpriteRenderer.sortingOrder;
-            }
+            if (stingerSpriteRenderer != null)
+                _defaultSortingOrder = stingerSpriteRenderer.sortingOrder;
         }
 
         // Pubblichiamo lo stato sulla rete UNA volta per frame (sul server). I
@@ -1069,11 +1065,7 @@ namespace Bee
             // ovunque sia non-null, cosi sia il vecchio prefab a singolo
             // sprite sia il nuovo prefab a tre body parts si comportano
             // visivamente uguale.
-            var targetColor = sleeping ? sleepingColor : _awakeColor;
-            if (beeSpriteRenderer != null) beeSpriteRenderer.color = targetColor;
-            if (headSpriteRenderer != null) headSpriteRenderer.color = targetColor;
-            if (bodySpriteRenderer != null) bodySpriteRenderer.color = targetColor;
-            if (stingerSpriteRenderer != null) stingerSpriteRenderer.color = targetColor;
+            SetBeeColor(sleeping ? sleepingColor : Color.white);
         }
 
         private void UpdateFertilizationVisuals()
@@ -1083,10 +1075,7 @@ namespace Bee
 
             var glowT = 0.5f + 0.5f * Mathf.Sin(Time.time * 10f);
             var color = Color.Lerp(fertilizingLarvaColor, fertilizingLarvaGlowColor, glowT);
-            if (beeSpriteRenderer != null) beeSpriteRenderer.color = color;
-            if (headSpriteRenderer != null) headSpriteRenderer.color = color;
-            if (bodySpriteRenderer != null) bodySpriteRenderer.color = color;
-            if (stingerSpriteRenderer != null) stingerSpriteRenderer.color = color;
+            SetBeeColor(color);
         }
 
         // Prova a mettere in coda la fertilizzazione di una larva usando una probabilita
@@ -1150,14 +1139,17 @@ namespace Bee
             _actionProgress = 0;
             _movementSyncPending = false;
 
-            if (beeSpriteRenderer != null)
-            {
-                beeSpriteRenderer.color = fertilizingLarvaColor;
-                var larvaSpriteRenderer = _assignedLarva != null ? _assignedLarva.GetComponent<SpriteRenderer>() : null;
-                beeSpriteRenderer.sortingOrder = larvaSpriteRenderer != null
-                    ? larvaSpriteRenderer.sortingOrder + 1
-                    : _defaultSortingOrder + 1;
-            }
+            SetBeeColor(fertilizingLarvaColor);
+
+            var larvaSpriteRenderer = _assignedLarva != null
+                ? _assignedLarva.GetComponent<SpriteRenderer>()
+                : null;
+
+            var baseOrder = larvaSpriteRenderer != null
+                ? larvaSpriteRenderer.sortingOrder + 1
+                : _defaultSortingOrder + 1;
+
+            SetBeeSortingOrder(baseOrder);
 
             Debug.Log("[Ape] Un'ape ha iniziato a fertilizzare una larva.");
             FertilizeAssignedLarva();
@@ -1178,11 +1170,8 @@ namespace Bee
             _larvaFertilizationTicksRemaining = 0;
             _assignedLarva = null;
 
-            if (beeSpriteRenderer != null)
-            {
-                beeSpriteRenderer.color = _awakeColor;
-                beeSpriteRenderer.sortingOrder = _defaultSortingOrder;
-            }
+            SetBeeColor(Color.white);
+            SetBeeSortingOrder(_defaultSortingOrder);
 
             _currentAction = new BeeAction(ActionType.Wandering, Vector3.zero, LegacyTickMultiplier);
             _actionProgress = 0;
@@ -1202,11 +1191,8 @@ namespace Bee
             _isFertilizingLarva = false;
             _larvaFertilizationTicksRemaining = 0;
 
-            if (beeSpriteRenderer != null)
-            {
-                beeSpriteRenderer.color = _awakeColor;
-                beeSpriteRenderer.sortingOrder = _defaultSortingOrder;
-            }
+            SetBeeColor(Color.white);
+            SetBeeSortingOrder(_defaultSortingOrder);
 
             EnsureFallbackWanderingAction();
             _actionProgress = 0;
@@ -1314,8 +1300,7 @@ namespace Bee
 
             _assignedBeeWorkbench.StartWork(this, effectiveWorkTicks);
 
-            if (beeSpriteRenderer != null)
-                beeSpriteRenderer.color = workingAtBenchColor;
+            SetBeeColor(workingAtBenchColor);
 
             Debug.Log($"[Ape] Un'ape ha iniziato a lavorare alla workbench per {effectiveWorkTicks} tick.");
         }
@@ -1398,8 +1383,7 @@ namespace Bee
             {
                 Debug.Log("[Ape] Un'azione di lavoro e terminata.");
 
-                if (beeSpriteRenderer != null)
-                    beeSpriteRenderer.color = _awakeColor;
+                SetBeeColor(Color.white);
 
                 ReleaseAssignedWorkbenchReservation();
                 _isWorkingAtBench = false;
@@ -1503,6 +1487,33 @@ namespace Bee
             return $"Mi addormentero tra {ticksUntilSleep} tick";
         }
 
+        private void SetBeeColor(Color color)
+        {
+            if (headSpriteRenderer != null)
+                headSpriteRenderer.color = color;
+
+            if (bodySpriteRenderer != null)
+                bodySpriteRenderer.color = color;
+
+            if (stingerSpriteRenderer != null)
+                stingerSpriteRenderer.color = color;
+        }
+
+        private void SetBeeSortingOrder(int baseOrder)
+        {
+            // Bottom
+            if (stingerSpriteRenderer != null)
+                stingerSpriteRenderer.sortingOrder = baseOrder;
+
+            // Middle
+            if (bodySpriteRenderer != null)
+                bodySpriteRenderer.sortingOrder = baseOrder + 1;
+
+            // Top
+            if (headSpriteRenderer != null)
+                headSpriteRenderer.sortingOrder = baseOrder + 2;
+        }
+        
         private void RefreshSelectedBeeInfoPanel()
         {
             if (!_selected || BeeInfoPanelManager.Instance == null)
