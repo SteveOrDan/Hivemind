@@ -2660,7 +2660,7 @@ MonoBehaviour:
   ticksPerHour: 6
   hoursPerDay: 24
   realSecondsPerHour: 1
-  daysPerSeason: 60
+  daysPerSeason: 10
   initialDayOfYearOffset: 0
   initialTimeScale: 1
   initialPaused: 0
