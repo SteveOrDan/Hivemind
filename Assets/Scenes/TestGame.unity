@@ -2659,7 +2659,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   ticksPerHour: 6
   hoursPerDay: 24
-  realSecondsPerHour: 1
+  realSecondsPerHour: 10
   daysPerSeason: 10
   initialDayOfYearOffset: 0
   initialTimeScale: 1
@@ -5527,6 +5527,66 @@ RectTransform:
   m_AnchoredPosition: {x: 122, y: -71}
   m_SizeDelta: {x: 120, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &910250000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 910250001}
+  - component: {fileID: 910250002}
+  m_Layer: 0
+  m_Name: TestGameTrailerIntroController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &910250001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910250000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &910250002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910250000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48d8746daaf2406bb10a68a0f7ea5f66, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Trailer.TestGameTrailerIntroController
+  enableIntro: 0
+  playOnlyOncePerSession: 1
+  logoSprite: {fileID: 489063865366628657, guid: aa239714744c1a848b965f542e7dd5c3, type: 3}
+  logoAnimatorController: {fileID: 9100000, guid: c13d153f30e2af543ba44a8091d71642, type: 2}
+  introDuration: 30
+  overlayPadding: 1
+  overlaySortingOrder: 900
+  logoSortingOrder: 1000
+  logoScale: 3
+  blackOverlayHoldAfterPeak: 2
+  blackOverlayFadeDuration: 1.25
+  swarmSpeciesRegistry: {fileID: 11400000, guid: 6417984d6d274db9af30a48727342d79, type: 2}
+  flapResourcesFolder: TrailerLogoWithBeesAligned
+  flapFramePrefix: Frame
+  flapFrameCount: 5
+  flapFramesPerSecond: 11
 --- !u!1 &918078628
 GameObject:
   m_ObjectHideFlags: 0
@@ -17209,44 +17269,45 @@ SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 1919864921}
-  - {fileID: 1734465595}
-  - {fileID: 865137826}
-  - {fileID: 1211014624}
-  - {fileID: 1617032044}
-  - {fileID: 1141161635}
-  - {fileID: 8956789209164745716}
-  - {fileID: 3194856040001491377}
-  - {fileID: 7047963510585928681}
-  - {fileID: 2320092627359928932}
-  - {fileID: 6687194080400255753}
-  - {fileID: 386993458}
-  - {fileID: 8638132282469383680}
-  - {fileID: 1992412176}
-  - {fileID: 1568754979}
-  - {fileID: 441523754}
+  - {fileID: 910250001}
+  - {fileID: 110607296}
+  - {fileID: 162653046}
+  - {fileID: 187155316}
+  - {fileID: 235864424}
+  - {fileID: 254167328}
+  - {fileID: 294800987}
+  - {fileID: 325515281}
   - {fileID: 329183729}
   - {fileID: 349230712}
-  - {fileID: 655141025}
-  - {fileID: 1691549953}
-  - {fileID: 162653046}
-  - {fileID: 235864424}
-  - {fileID: 110607296}
-  - {fileID: 477200850}
-  - {fileID: 187155316}
-  - {fileID: 705344828}
-  - {fileID: 3082397736531095176}
-  - {fileID: 710465698}
-  - {fileID: 254167328}
-  - {fileID: 325515281}
-  - {fileID: 1480820636}
-  - {fileID: 1317015062}
+  - {fileID: 386993458}
   - {fileID: 400836647}
-  - {fileID: 1788321150}
-  - {fileID: 1094163757}
-  - {fileID: 1410519544}
-  - {fileID: 1769322145}
-  - {fileID: 2041218180}
-  - {fileID: 1633341865}
-  - {fileID: 294800987}
+  - {fileID: 441523754}
+  - {fileID: 477200850}
+  - {fileID: 655141025}
+  - {fileID: 705344828}
+  - {fileID: 710465698}
   - {fileID: 747415399}
+  - {fileID: 865137826}
+  - {fileID: 1094163757}
+  - {fileID: 1141161635}
   - {fileID: 1175045741}
+  - {fileID: 1211014624}
+  - {fileID: 1317015062}
+  - {fileID: 1410519544}
+  - {fileID: 1480820636}
+  - {fileID: 1568754979}
+  - {fileID: 1617032044}
+  - {fileID: 1633341865}
+  - {fileID: 1691549953}
+  - {fileID: 1734465595}
+  - {fileID: 1769322145}
+  - {fileID: 1788321150}
+  - {fileID: 1992412176}
+  - {fileID: 2041218180}
+  - {fileID: 2320092627359928932}
+  - {fileID: 3082397736531095176}
+  - {fileID: 3194856040001491377}
+  - {fileID: 6687194080400255753}
+  - {fileID: 7047963510585928681}
+  - {fileID: 8638132282469383680}
+  - {fileID: 8956789209164745716}

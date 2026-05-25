@@ -26,6 +26,7 @@ namespace UI.Loading
         private readonly List<ILoadingTask> _tasks = new();
         private float _visualProgress;
         public static LoadingScreen Instance { get; private set; }
+        public bool IsShowing => _isShowing;
 
         private void Awake()
         {
