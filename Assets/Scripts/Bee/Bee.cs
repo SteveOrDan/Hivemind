@@ -6,6 +6,7 @@ using EditSystem.WorkbenchEditMode;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
+using Bee.BeeSprite;
 
 // Gestisce stats, bisogni, ciclo di vita e azioni di una singola ape.
 namespace Bee
@@ -33,6 +34,10 @@ namespace Bee
         [SerializeField] private SpriteRenderer headSpriteRenderer;
         [SerializeField] private SpriteRenderer bodySpriteRenderer;
         [SerializeField] private SpriteRenderer stingerSpriteRenderer;
+        
+        [Header("Body Animation")]
+        [SerializeField] private Animator bodyAnimator;     // the Animator on the Body child
+        private AnimatorOverrideController _bodyOverride;
 
         [SerializeField] private Color sleepingColor = Color.black;
         [SerializeField] private Color fertilizingLarvaColor = new(1f, 0.5f, 0.05f, 1f);
@@ -1040,8 +1045,7 @@ namespace Bee
 
             if (headSpriteRenderer != null && headDef != null && headDef.headSprite != null)
                 headSpriteRenderer.sprite = headDef.headSprite;
-            if (bodySpriteRenderer != null && bodyDef != null && bodyDef.bodySprite != null)
-                bodySpriteRenderer.sprite = bodyDef.bodySprite;
+            ApplyBody(bodyDef);
             if (stingerSpriteRenderer != null && stingerDef != null && stingerDef.stingerSprite != null)
                 stingerSpriteRenderer.sprite = stingerDef.stingerSprite;
         }
@@ -1526,6 +1530,52 @@ namespace Bee
                 _currentAction != null ? _currentAction.GetDuration() : 0,
                 _actionProgress
             );
+        }
+        
+        private void ApplyBody(BeeSpeciesDefinitionScrObj bodyDef)
+        {
+            Debug.Log($"[Bee] ApplyBody  species={bodyDef?.species}  clip={bodyDef?.bodyAnimationClip?.name}  animatorAssigned={bodyAnimator != null}");
+            if (bodyDef == null) return;
+
+            // Animated species: drive the Body renderer with its clip.
+            if (bodyDef.bodyAnimationClip != null && bodyAnimator != null)
+            {
+                bodyAnimator.enabled = true;
+                ApplyBodyOverrideClip(bodyDef.bodyAnimationClip);
+                return;
+            }
+
+            // No clip for this species: fall back to the static body sprite.
+            if (bodyAnimator != null) bodyAnimator.enabled = false;
+            if (bodySpriteRenderer != null && bodyDef.bodySprite != null)
+                bodySpriteRenderer.sprite = bodyDef.bodySprite;
+        }
+
+        private void ApplyBodyOverrideClip(AnimationClip clip)
+        {
+            if (bodyAnimator == null || clip == null) return;
+
+            var current = bodyAnimator.runtimeAnimatorController;
+            if (current == null) return;
+
+            if (_bodyOverride == null)
+            {
+                var asOverride = current as AnimatorOverrideController;
+                var baseController = asOverride != null ? asOverride.runtimeAnimatorController : current;
+                _bodyOverride = new AnimatorOverrideController(baseController);
+            }
+
+            var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>();
+            _bodyOverride.GetOverrides(overrides);
+            if (overrides.Count == 0) return;
+
+            // Remap EVERY clip to this species' clip, so it doesn't matter which clip
+            // the playing state references or how many states the controller has.
+            for (int i = 0; i < overrides.Count; i++)
+                overrides[i] = new KeyValuePair<AnimationClip, AnimationClip>(overrides[i].Key, clip);
+
+            _bodyOverride.ApplyOverrides(overrides);
+            bodyAnimator.runtimeAnimatorController = _bodyOverride;
         }
     }
 }

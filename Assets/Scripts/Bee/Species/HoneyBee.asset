@@ -17,6 +17,7 @@ MonoBehaviour:
   headSprite: {fileID: 4766502179477819598, guid: 1ef367c1a44d9c242834e402389cd55a, type: 3}
   bodySprite: {fileID: 8110859304020632866, guid: 1ef367c1a44d9c242834e402389cd55a, type: 3}
   stingerSprite: {fileID: 5442574637660384398, guid: 1ef367c1a44d9c242834e402389cd55a, type: 3}
+  bodyAnimationClip: {fileID: 7400000, guid: 0f5b512c35d65bd47a265d2e34eac8f5, type: 2}
   lifeSpan:
     operation: 0
     modifier: 0

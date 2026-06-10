@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 565821926925341111}
   - component: {fileID: 4049281938189606044}
+  - component: {fileID: 6180073554366221636}
   m_Layer: 0
   m_Name: Body
   m_TagString: Untagged
@@ -91,6 +92,28 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!95 &6180073554366221636
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3853655224873625181}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 183fe2ef8c44ffb439f7884e081c0853, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &4130041392504607962
 GameObject:
   m_ObjectHideFlags: 0
@@ -290,6 +313,7 @@ GameObject:
   - component: {fileID: -7416336916427948947}
   - component: {fileID: -6577214346987112657}
   - component: {fileID: 917169867263013397}
+  - component: {fileID: 234311014293418035}
   m_Layer: 0
   m_Name: Bee PlaceHolder1
   m_TagString: Untagged
@@ -327,7 +351,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 876089244
+  GlobalObjectIdHash: 598856789
   InScenePlacedSourceGlobalObjectIdHash: 0
   DeferredDespawnTick: 0
   Ownership: 1
@@ -354,10 +378,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Bee
   ShowTopMostFoldoutHeaderGroup: 1
   speciesRegistry: {fileID: 11400000, guid: 6417984d6d274db9af30a48727342d79, type: 2}
-  beeSpriteRenderer: {fileID: 0}
   headSpriteRenderer: {fileID: 6341180942024718764}
   bodySpriteRenderer: {fileID: 4049281938189606044}
   stingerSpriteRenderer: {fileID: 6510737646861126362}
+  bodyAnimator: {fileID: 6180073554366221636}
   sleepingColor: {r: 0.46226418, g: 0.46226418, b: 0.46226418, a: 1}
   fertilizingLarvaColor: {r: 1, g: 0.5, b: 0.05, a: 1}
   fertilizingLarvaGlowColor: {r: 1, g: 0.75, b: 0.2, a: 1}
@@ -507,3 +531,22 @@ MonoBehaviour:
   SwitchTransformSpaceWhenParented: 0
   Interpolate: 1
   SlerpPosition: 0
+--- !u!114 &234311014293418035
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6882988680988891216}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d6f4a4d4a232e040812718379f7aa25, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Bee.BeeMovement.BeeMovementVisuals
+  renderers:
+  - {fileID: 6341180942024718764}
+  - {fileID: 4049281938189606044}
+  - {fileID: 6510737646861126362}
+  bodyAnimator: {fileID: 6180073554366221636}
+  artFacesRight: 0
+  moveThreshold: 0.05

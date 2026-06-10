@@ -39,6 +39,9 @@ namespace Bee.Species
 
         public Sprite bodySprite;
         public Sprite stingerSprite;
+        
+        [Header("Body Animation")]
+        public AnimationClip bodyAnimationClip;   // 3-frame flap; leave empty to use a static body sprite
 
         // Modificatori applicabili alle stat base di una Bee.
         [Header("Stat Modifiers")] public BeeSpeciesStatModifier lifeSpan;
