@@ -2734,7 +2734,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   hornetPrefab: {fileID: 3579539206862793370, guid: b64b1a31cb7d3ce46828bffd95a125b6, type: 3}
   triggerSeasonIndex: 0
-  triggerDayInSeason: 4
+  triggerDayInSeason: 3
   warningSeconds: 1
   aggressionBase: 2000
   playerScaleExponent: 1.25
@@ -10113,9 +10113,10 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  zoomSpeed: 10
-  minCameraFOV: 8
-  maxCameraFOV: 22
+  zoomStep: 1.2
+  zoomSmoothing: 14
+  minCameraFOV: 2
+  maxCameraFOV: 30
 --- !u!4 &1617032044
 Transform:
   m_ObjectHideFlags: 0
