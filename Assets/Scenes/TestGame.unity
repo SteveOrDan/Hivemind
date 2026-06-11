@@ -2637,6 +2637,8 @@ GameObject:
   - component: {fileID: 329183729}
   - component: {fileID: 329183730}
   - component: {fileID: 329183728}
+  - component: {fileID: 329183732}
+  - component: {fileID: 329183731}
   m_Layer: 0
   m_Name: TimeManager
   m_TagString: Untagged
@@ -2704,6 +2706,39 @@ MonoBehaviour:
   AutoObjectParentSync: 1
   SyncOwnerTransformWhenParented: 1
   AllowOwnerToParent: 0
+--- !u!114 &329183731
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 329183727}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 862081db83488cd438462c99e888e124, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Bee.Combat.HornetCommandInput
+  sendKey: 20
+--- !u!114 &329183732
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 329183727}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f502f16449df1ba4c96bb101da4d6d11, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Bee.Combat.HornetEventManager
+  ShowTopMostFoldoutHeaderGroup: 1
+  hornetPrefab: {fileID: 3579539206862793370, guid: b64b1a31cb7d3ce46828bffd95a125b6, type: 3}
+  triggerSeasonIndex: 0
+  triggerDayInSeason: 4
+  warningSeconds: 1
+  aggressionBase: 2000
+  playerScaleExponent: 1.25
+  offscreenDistance: 14
 --- !u!1 &334038340
 GameObject:
   m_ObjectHideFlags: 0

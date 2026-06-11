@@ -352,7 +352,7 @@ public class TimeManager : NetworkBehaviour
         // facciamo scattare OnTickPassed per ogni tick intermedio, cosi le api
         // ricevono tutti i loro tick anche su client puro.
         for (var t = prev + 1; t <= now; t++)
-            OnTickPassed?.Invoke(t);
+            FireTick(t);
     }
 
     private void HandleCurrentDayValueChanged(int prev, int now)
@@ -374,5 +374,17 @@ public class TimeManager : NetworkBehaviour
         Time.timeScale = _netIsPaused.Value
             ? 0f
             : Mathf.Max(1, _netTimeScale.Value);
+    }
+    
+    private void FireTick(int tick)
+    {
+        var handlers = OnTickPassed;
+        if (handlers == null) return;
+
+        foreach (var handler in handlers.GetInvocationList())
+        {
+            try { ((Action<int>)handler).Invoke(tick); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
     }
 }

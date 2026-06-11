@@ -105,6 +105,11 @@ namespace Bee
 
         // Countdown in tick alla prossima deposizione larve.
         private int _ticksUntilLayLarvae;
+        
+        // Failsafe: if she can't reach the chosen nursery within this many ticks,
+// abort the lay attempt so she doesn't get stuck and stop sleeping forever.
+        [SerializeField] private int maxGoingToNurseryTicks = 8;
+        private int _goingToNurseryTicks;
 
         // Cacha i componenti locali e prepara i colori di awake/sleep.
         private void Awake()
@@ -230,8 +235,12 @@ namespace Bee
             }
 
             if (_isGoingToNurseryToLayLarva)
-                // Debug.Log($"[QueenBee] {name} still going to nursery. Position: {transform.position}, Target2D: {GetNurseryWorldPosition()}, Distance2D: {GetNurseryDistance2D()}");
+            {
+                _goingToNurseryTicks++;
+                if (_goingToNurseryTicks >= maxGoingToNurseryTicks)
+                    AbortLayLarvaeFlow();
                 return;
+            }
 
             _ticksUntilLayLarvae--;
             // Debug.Log($"[QueenBee] {name} tick {currentTick}. TicksUntilLayLarvae after decrement: {ticksUntilLayLarvae}. Position: {transform.position}. CurrentAction: {(currentAction != null ? currentAction.ToString() : "None")}");
@@ -562,6 +571,21 @@ namespace Bee
         {
             if (_queenBeeAgent == null) _queenBeeAgent = GetComponent<QueenBeeAgent>();
             // Debug.Log($"[QueenBee] {name} cached QueenBeeAgent reference. Found: {queenBeeAgent != null}");
+        }
+        
+        private void AbortLayLarvaeFlow()
+        {
+            _isGoingToNurseryToLayLarva = false;
+            _goingToNurseryTicks = 0;
+            _assignedNursery = null;
+
+            ResetLayLarvaeCountdown();
+            SetCurrentActionToWandering();
+            _movementSyncPending = true;
+
+            Debug.Log("[Regina] Nursery irraggiungibile: annullo la deposizione e torno a vagare.");
+
+            ApplyMovementFromCurrentState();
         }
     }
 }

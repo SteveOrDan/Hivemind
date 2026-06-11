@@ -444,6 +444,10 @@ namespace Bee
             if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening
                                                   && !NetworkManager.Singleton.IsServer)
                 return;
+            
+            // While fighting the hornet, BeeCombat drives this bee. Skip normal AI.
+            if (CombatOverride)
+                return;
 
             UpdateFertilizationVisuals();
 
@@ -687,6 +691,15 @@ namespace Bee
             return _species != null ? (BeeSpecies[])_species.Clone() : new BeeSpecies[0];
         }
 
+        // ── Combat (Hornet event) ─────────────────────────────────────────
+        // Aggression value contributed per second by this bee while attacking.
+        public float Aggression => _agression;
+
+        // While true, BeeCombat owns this bee's movement and the normal AI
+        // (wander / actions / tick simulation) is suspended so it doesn't fight
+        // the combat behaviour. Set by BeeCombat on the server.
+        public bool CombatOverride { get; set; }
+
         // True solo se l'ape ha tutti e tre i tratti genetici (Head/Body/Stinger) inizializzati.
         // Permette al pannello info di sapere se puo mostrare l'header con le tre body part.
         public bool HasSpeciesGenes()
@@ -864,6 +877,10 @@ namespace Bee
                                                   && !NetworkManager.Singleton.IsServer)
                 return;
 
+            // Paused while this bee is fighting the hornet.
+            if (CombatOverride)
+                return;
+            
             if (_larvaFertilizationCooldownTicks > 0)
                 _larvaFertilizationCooldownTicks--;
 

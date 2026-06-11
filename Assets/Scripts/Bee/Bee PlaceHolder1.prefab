@@ -314,6 +314,7 @@ GameObject:
   - component: {fileID: -6577214346987112657}
   - component: {fileID: 917169867263013397}
   - component: {fileID: 234311014293418035}
+  - component: {fileID: 6534980690749376489}
   m_Layer: 0
   m_Name: Bee PlaceHolder1
   m_TagString: Untagged
@@ -457,7 +458,7 @@ NavMeshAgent:
   m_Height: 0.25
   m_BaseOffset: 0.125
   m_WalkableMask: 4294967295
-  m_ObstacleAvoidanceType: 4
+  m_ObstacleAvoidanceType: 0
 --- !u!114 &-7416336916427948947
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -550,3 +551,25 @@ MonoBehaviour:
   bodyAnimator: {fileID: 6180073554366221636}
   artFacesRight: 0
   moveThreshold: 0.05
+--- !u!114 &6534980690749376489
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6882988680988891216}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fbe02bc08c885a74ca191218c4574a32, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Bee.Combat.BeeCombat
+  ShowTopMostFoldoutHeaderGroup: 1
+  attackRange: 0.5
+  repathInterval: 0.25
+  ringRadiusMin: 0.1
+  ringRadiusMax: 2
+  visualParts:
+  - {fileID: 574177547026082814}
+  - {fileID: 565821926925341111}
+  - {fileID: 5890891923399333330}
+  vibrateAmplitude: 0.03

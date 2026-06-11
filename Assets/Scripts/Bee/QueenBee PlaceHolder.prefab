@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: -4923458227393484536}
   - component: {fileID: 1655101643549642354}
   - component: {fileID: 5851188902666044159}
+  - component: {fileID: 8407094348752401128}
   m_Layer: 0
   m_Name: QueenBee PlaceHolder
   m_TagString: Untagged
@@ -159,7 +160,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 792716856
+  GlobalObjectIdHash: 1035910812
   InScenePlacedSourceGlobalObjectIdHash: 0
   DeferredDespawnTick: 0
   Ownership: 1
@@ -189,6 +190,7 @@ MonoBehaviour:
   sleepingColor: {r: 0.5377358, g: 0.5377358, b: 0.5377358, a: 1}
   layingLarvaColor: {r: 0, g: 0, b: 1, a: 1}
   layLarvaeIntervalTicksOverride: 5
+  maxGoingToNurseryTicks: 8
 --- !u!195 &1655101643549642354
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -257,3 +259,20 @@ MonoBehaviour:
   SwitchTransformSpaceWhenParented: 0
   Interpolate: 1
   SlerpPosition: 0
+--- !u!114 &8407094348752401128
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6882988680988891216}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d6f4a4d4a232e040812718379f7aa25, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Bee.BeeMovement.BeeMovementVisuals
+  renderers:
+  - {fileID: 7836434668000717855}
+  bodyAnimator: {fileID: 0}
+  artFacesRight: 0
+  moveThreshold: 0.05
