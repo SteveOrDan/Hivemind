@@ -44,5 +44,8 @@ TagManager:
   - name: Bees
     uniqueID: 3413095245
     locked: 0
+  - name: Emote
+    uniqueID: 4290143513
+    locked: 0
   m_RenderingLayers:
   - Default

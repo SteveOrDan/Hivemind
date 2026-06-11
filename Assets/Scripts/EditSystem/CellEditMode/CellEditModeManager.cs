@@ -886,6 +886,7 @@ namespace EditSystem.CellEditMode
                     $"Room_{idx}",
                     0);
                 HiveRegistry.RegisterTilemap(newMap, targetPlayerId);
+                newMap.color = targetEntry.PlayerHive.TileColor; // tint built tiles by player
 
                 foreach (var cell in state.PendingAdditions)
                 {

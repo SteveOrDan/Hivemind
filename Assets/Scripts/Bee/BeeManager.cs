@@ -20,6 +20,17 @@ namespace Bee
             BeeSpecies.CuckooBee,
             BeeSpecies.DiggerBee
         };
+        
+        // The 5 species that actually have art/definitions available (out of the 10
+// enum entries). Debug/hotkey-spawned bees roll each part from this set.
+        private static readonly BeeSpecies[] AvailableSpecies =
+        {
+            BeeSpecies.HoneyBee,
+            BeeSpecies.BumbleBee,
+            BeeSpecies.CarpenterBee,
+            BeeSpecies.CuckooBee,
+            BeeSpecies.DiggerBee
+        };
 
         [Header("Prefab & Scene Refs")]
         [Tooltip("The bee prefab to instantiate. Use Bee PlaceHolder1.prefab.")]
@@ -699,7 +710,17 @@ namespace Bee
 
         public GameObject SpawnAt(Vector3 worldPos)
         {
-            return SpawnBeeAt(worldPos, defaultHeadSpecies, defaultBodySpecies, defaultStingerSpecies);
+            // Debug/hotkey spawns get a random mix of head/body/stinger, each part
+            // rolled independently from the available species.
+            return SpawnBeeAt(worldPos,
+                RandomAvailableSpecies(),
+                RandomAvailableSpecies(),
+                RandomAvailableSpecies());
+        }
+
+        private static BeeSpecies RandomAvailableSpecies()
+        {
+            return AvailableSpecies[UnityEngine.Random.Range(0, AvailableSpecies.Length)];
         }
 
         public GameObject SpawnQueenAtRandom()

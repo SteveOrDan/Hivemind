@@ -123,8 +123,14 @@ public class HiveLoader : MonoBehaviour, ILoadable
 
             var playerHive = Instantiate(playerHivePrefab, gridParent);
 
-            // Assign PlayerNumTag based on current registry size before inserting
-            var playerTag = (PlayerNumTag)HiveRegistry.GetAllPlayerIds().Count;
+            // AFTER
+            var allPlayerIds = HiveRegistry.GetAllPlayerIds()
+                .Concat(data.Select(d => d.playerId))
+                .Distinct()
+                .OrderBy(id => id)
+                .ToList();
+            var rank = allPlayerIds.IndexOf(playerData.playerId);
+            var playerTag = (PlayerNumTag)Mathf.Min(rank, (int)PlayerNumTag.P4);
             playerHive.SetPlayerNumTag(playerTag);
 
             if (HiveRegistry.TryGet(playerData.playerId, out var newPlayerHive))

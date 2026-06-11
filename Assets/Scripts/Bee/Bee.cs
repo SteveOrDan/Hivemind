@@ -72,6 +72,12 @@ namespace Bee
 
         // True mentre l'ape sta lavorando ferma sulla workbench assegnata.
         private bool _isWorkingAtBench;
+        
+        // Emote mostrata accanto alla testa (mangia / vuole covare / lavora).
+        // Il server la imposta, i client la leggono e la mostrano.
+        private readonly NetworkVariable<int> _netEmote = new();
+        public BeeEmoteType CurrentEmote => (BeeEmoteType)_netEmote.Value;
+        private float _eatEmoteTimer;
 
         // Cooldown che limita la fertilizzazione a una sola volta al giorno in-game.
         private int _larvaFertilizationCooldownTicks;
@@ -444,6 +450,8 @@ namespace Bee
             if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening
                                                   && !NetworkManager.Singleton.IsServer)
                 return;
+            
+            UpdateEmote();
             
             // While fighting the hornet, BeeCombat drives this bee. Skip normal AI.
             if (CombatOverride)
@@ -972,6 +980,23 @@ namespace Bee
             if (_selected)
                 RefreshSelectedBeeInfoPanel();
         }
+        
+        private void UpdateEmote()
+        {
+            if (!IsServer) return;
+
+            if (_eatEmoteTimer > 0f) _eatEmoteTimer -= Time.deltaTime;
+
+            BeeEmoteType emote;
+            if (CombatOverride) emote = BeeEmoteType.None;
+            else if (_isSleeping) emote = BeeEmoteType.Sleeping;
+            else if (_isWorkingAtBench) emote = BeeEmoteType.Workbench;
+            else if (_isGoingToLarvaToFertilize || _isFertilizingLarva) emote = BeeEmoteType.Breeding;
+            else if (_eatEmoteTimer > 0f) emote = BeeEmoteType.Eating;
+            else emote = BeeEmoteType.None;
+
+            if (_netEmote.Value != (int)emote) _netEmote.Value = (int)emote;
+        }
 
         private void Eat()
         {
@@ -982,7 +1007,7 @@ namespace Bee
                     _lastMealTick = TimeManager.Instance.TotalTicks;
                     Debug.Log("[Ape] Un'ape ha mangiato.");
                 }
-                // Debug.Log("TimeManager is NULL !!!");
+                _eatEmoteTimer = 1.5f;
             }
             else
             {
