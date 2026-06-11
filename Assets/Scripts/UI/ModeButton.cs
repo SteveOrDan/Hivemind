@@ -58,7 +58,7 @@ namespace UI
 
             while (elapsed < animationDuration)
             {
-                elapsed += Time.deltaTime;
+                elapsed += Time.unscaledDeltaTime;
                 var t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / animationDuration));
                 _rect.sizeDelta = new Vector2(
                     Mathf.Lerp(startWidth, targetWidth, t),

@@ -29,6 +29,14 @@ namespace EditSystem
 
         private Animator _activeSectionAnimator;
         private GameObject _activeSectionPanel;
+        
+        private void Awake()
+        {
+            // Edit-mode panels must animate even while the game is paused
+            // (pause sets Time.timeScale = 0), so drive them on unscaled time.
+            foreach (var a in new[] { commonPanelAnimator, cellPanelAnimator, furniturePanelAnimator, workbenchPanelAnimator })
+                if (a != null) a.updateMode = AnimatorUpdateMode.UnscaledTime;
+        }
 
         public void OnEnterEditMode(EditMode mode)
         {
@@ -68,7 +76,7 @@ namespace EditSystem
         private IEnumerator CloseAndDeactivate()
         {
             commonPanelAnimator.SetTrigger(CloseTrigger);
-            yield return new WaitForSeconds(GetClipLength(commonPanelAnimator, "Close"));
+            yield return new WaitForSecondsRealtime(GetClipLength(commonPanelAnimator, "Close"));
 
             commonPanel.SetActive(false);
 
@@ -85,7 +93,7 @@ namespace EditSystem
             var nextAnimator = GetAnimator(mode);
 
             _activeSectionAnimator.SetTrigger(CloseTrigger);
-            yield return new WaitForSeconds(GetClipLength(_activeSectionAnimator, "Close"));
+            yield return new WaitForSecondsRealtime(GetClipLength(_activeSectionAnimator, "Close"));
             _activeSectionPanel.SetActive(false);
 
             _activeSectionPanel = nextPanel;

@@ -279,7 +279,7 @@ namespace Network
 
             while (elapsed < duration)
             {
-                elapsed += Time.deltaTime;
+                elapsed += Time.unscaledDeltaTime;
                 var t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
                 rect.anchoredPosition = new Vector2(
                     rect.anchoredPosition.x,

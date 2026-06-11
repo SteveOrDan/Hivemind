@@ -25,8 +25,12 @@ namespace Input
         [SerializeField] private float toFollowTargetTime;
         [SerializeField] private AnimationCurve blendToFollowCurve;
 
-        [Header("Zoom settings")] 
-        [SerializeField] private float zoomSpeed;
+        // AFTER
+        [Header("Zoom settings")]
+        [Tooltip("Orthographic-size change per scroll notch. Higher = faster zoom.")]
+        [SerializeField] private float zoomStep = 1.2f;
+        [Tooltip("How snappily the zoom eases to its target. Higher = snappier, lower = smoother.")]
+        [SerializeField] private float zoomSmoothing = 14f;
         [SerializeField] private float minCameraFOV;
         [SerializeField] private float maxCameraFOV;
         
@@ -37,6 +41,8 @@ namespace Input
         private Transform _spawnedBackground;
 
         private bool _ctrlPressed;
+        
+        private float _targetOrthoSize;
 
         private void Awake()
         {
@@ -62,31 +68,50 @@ namespace Input
             
             _cameraActions.Ctrl.started += _ => _ctrlPressed = true;
             _cameraActions.Ctrl.canceled += _ => _ctrlPressed = false;
+            
+            // Camera runs on real time: keeps moving while the sim is paused and
+            // doesn't speed up at 2x/3x. (Cinemachine damps the follow on its own
+            // clock, so this is what actually un-freezes the view during pause.)
+            var brain = FindFirstObjectByType<CinemachineBrain>();
+            if (brain != null) brain.IgnoreTimeScale = true;
         }
 
         private void Update()
         {
             if (!_inFreeRoam) return;
 
+            HandleZoom();
+            HandleMovement();
+        }
+
+        private void HandleZoom()
+        {
+            // Lazily seed the target so it matches the current zoom on first use.
+            if (_targetOrthoSize <= 0f)
+                _targetOrthoSize = freeRoamCinemachine.Lens.OrthographicSize;
+
             if (_ctrlPressed)
             {
-                float zoomValue = _cameraActions.Zoom.ReadValue<float>();
-            
-                if (zoomValue > 0.1f && freeRoamCinemachine.Lens.OrthographicSize > minCameraFOV)
-                {
-                    freeRoamCinemachine.Lens.OrthographicSize -= zoomValue * (zoomSpeed * Time.deltaTime);
-                }
-                else if (zoomValue < -0.1f && freeRoamCinemachine.Lens.OrthographicSize < maxCameraFOV)
-                {
-                    freeRoamCinemachine.Lens.OrthographicSize -= zoomValue * (zoomSpeed * Time.deltaTime);
-                }
+                var zoomValue = _cameraActions.Zoom.ReadValue<float>();
+                if (Mathf.Abs(zoomValue) > 0.1f)
+                    _targetOrthoSize = Mathf.Clamp(
+                        _targetOrthoSize - Mathf.Sign(zoomValue) * zoomStep,
+                        minCameraFOV, maxCameraFOV);
             }
 
-            var moveDir = _cameraActions.Movement.ReadValue<Vector2>();
-
-            freeRoamTarget.Translate(moveDir * (moveSpeed * Time.deltaTime));
-            SyncBackgroundToFreeRoamTarget();
+            // Frame-rate-independent ease toward the target. Unscaled time -> smooth
+            // while paused and identical speed at 1x / 2x / 3x.
+            var size = freeRoamCinemachine.Lens.OrthographicSize;
+            freeRoamCinemachine.Lens.OrthographicSize = Mathf.Lerp(
+                size, _targetOrthoSize, 1f - Mathf.Exp(-zoomSmoothing * Time.unscaledDeltaTime));
         }
+
+        private void HandleMovement()
+        {
+            var moveDir = _cameraActions.Movement.ReadValue<Vector2>();
+            freeRoamTarget.Translate(moveDir * (moveSpeed * Time.unscaledDeltaTime));
+            SyncBackgroundToFreeRoamTarget();
+        } 
 
         private CinemachineBlendDefinition BlendOverrideHandler(
             ICinemachineCamera fromVcam, ICinemachineCamera toVcam,

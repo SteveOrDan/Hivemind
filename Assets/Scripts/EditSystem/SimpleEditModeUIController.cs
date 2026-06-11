@@ -190,7 +190,7 @@ namespace EditSystem
 
             while (elapsed < duration)
             {
-                elapsed += Time.deltaTime;
+                elapsed += Time.unscaledDeltaTime;
                 var t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
                 mask.sizeDelta = new Vector2(mask.sizeDelta.x, Mathf.Lerp(maskStartH, maskTargetH, t));
                 hammer.sizeDelta = new Vector2(hammer.sizeDelta.x, Mathf.Lerp(hammerStartH, hammerTargetH, t));
@@ -218,7 +218,7 @@ namespace EditSystem
 
             while (elapsed < duration)
             {
-                elapsed += Time.deltaTime;
+                elapsed += Time.unscaledDeltaTime;
                 var t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
                 rect.sizeDelta = new Vector2(rect.sizeDelta.x, Mathf.Lerp(startH, targetH, t));
                 yield return null;
@@ -236,7 +236,7 @@ namespace EditSystem
 
             while (elapsed < duration)
             {
-                elapsed += Time.deltaTime;
+                elapsed += Time.unscaledDeltaTime;
                 var t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
                 rect.anchoredPosition = new Vector2(
                     Mathf.Lerp(startX, targetX, t),
