@@ -1,5 +1,6 @@
 using System.Collections.Generic;
-using System.Text;
+using System.Linq;
+using Bee.Species;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -18,8 +19,17 @@ using UnityEngine.UI;
 //     (current > posizione 0 > 1 > 2 > 3).
 namespace Bee
 {
+    public enum BeeInfoPanelType
+    {
+        Bee,
+        QueenBee,
+        Larva
+    }
+    
     public class BeeInfoPanelManager : MonoBehaviour
     {
+        [SerializeField] private BeeSpeciesRegistryScrObj speciesRegistry;
+        
         // ============================================================
         //  Costanti
         // ============================================================
@@ -46,18 +56,6 @@ namespace Bee
         // ============================================================
         //  Riferimenti UI (da collegare in editor)
         // ============================================================
-
-        [Header("Pannello principale")]
-        [Tooltip("Radice del pannello che viene mostrata/nascosta. Va ancorato in basso a destra in editor.")]
-        [SerializeField] private GameObject panelRoot;
-
-        [Tooltip("Header in cima al pannello: mostra i tre tratti dell'ape (Head, Body, Stinger). " +
-                 "Per regine e larve viene usato come etichetta semplice.")]
-        [SerializeField] private TextMeshProUGUI bodyPartsHeader;
-
-        [Tooltip("Colonne TMP in cui ripartire automaticamente tutte le altre informazioni. " +
-                 "Per il layout Sims-like impostane 2; aumenta a 3 se hai molte info (es. regina).")]
-        [SerializeField] private TextMeshProUGUI[] infoColumns;
 
         [Header("Coda delle azioni (sopra il pannello)")]
         [Tooltip("Contenitore in cui spawnare verticalmente l'azione corrente e quelle in coda. " +
@@ -110,30 +108,68 @@ namespace Bee
 
         // Singleton per accesso comodo dagli altri script (Bee, QueenBee, Larva, click handlers).
         public static BeeInfoPanelManager Instance { get; private set; }
+        
+        // NEW VERSION ==================================================================
 
-        // ============================================================
-        //  Ciclo Unity
-        // ============================================================
+        #region Bee Info Panel
+
+        [Header("Bee Info Panel")] 
+        [SerializeField] private GameObject beeInfoPanelObj;
+        [Space]
+        [SerializeField] private TextMeshProUGUI beeNameText;
+        [Space]
+        [SerializeField] private TextMeshProUGUI lifespanText;
+        [SerializeField] private TextMeshProUGUI hungerText;
+        [SerializeField] private TextMeshProUGUI speedText;
+        [SerializeField] private TextMeshProUGUI sizeText;
+        [SerializeField] private TextMeshProUGUI energyText;
+        [SerializeField] private TextMeshProUGUI resourceGatheringText;
+        [SerializeField] private TextMeshProUGUI workSpeedText;
+        [SerializeField] private TextMeshProUGUI aggressionText;
+        [SerializeField] private TextMeshProUGUI sweetnessText;
+        [SerializeField] private TextMeshProUGUI luckText;
+        [Space] 
+        [SerializeField] private Image beeHeadImage;
+        [SerializeField] private Image beeBodyImage;
+        [SerializeField] private Image beeStingerImage;
+        [Space] 
+        [SerializeField] private TextMeshProUGUI beeHeadSpecieText;
+        [SerializeField] private TextMeshProUGUI beeBodySpecieText;
+        [SerializeField] private TextMeshProUGUI beeStingerSpecieText;
+
+        #endregion
+
+        #region Queen Bee Info Panel
+
+        [Header("Queen Bee Info Panel")]
+        [SerializeField] private GameObject queenBeeInfoPanelObj;
+
+        #endregion
+
+        #region Larva Info Panel
+
+        [Header("Larva Info Panel")]
+        [SerializeField] private GameObject larvaInfoPanelObj;
+        [SerializeField] private Transform larvaGenesContent;
+        [Space] 
+        [SerializeField] private TextMeshProUGUI larvaTimerText;
+        [Space] 
+        [SerializeField] private LarvaGenesUI larvaGenesUIPrefab;
+
+        #endregion
+        
 
         private void Awake()
         {
             Instance = this;
 
-            // Forziamo i valori visuali del bordo anche se nel prefab erano rimasti
-            // valori serializzati vecchi.
             currentActionProgressColor = DefaultCurrentActionProgressColor;
             currentActionTrackColor = DefaultCurrentActionTrackColor;
             currentActionProgressThickness = DefaultCurrentActionProgressThickness;
 
-            if (panelRoot == null)
-                panelRoot = gameObject;
-
-            panelRoot.SetActive(false);
+            DisableAllPanels();
         }
-
-        // Mantiene il contenuto del pannello sincronizzato con il soggetto selezionato:
-        // i valori dinamici (hunger, sleep status, current action, ecc.) cambiano nel tempo,
-        // quindi ripopoliamo header + colonne ogni frame finche il pannello e visibile.
+        
         private void Update()
         {
             if (_currentBee == null && _currentQueenBee == null && _currentLarva == null)
@@ -146,16 +182,37 @@ namespace Bee
             UpdateCurrentActionProgressGlow();
         }
 
-        // ============================================================
-        //  API pubblica (firma invariata rispetto alla vecchia versione)
-        // ============================================================
+        private void DisableAllPanels()
+        {
+            beeInfoPanelObj.SetActive(false);
+            queenBeeInfoPanelObj.SetActive(false);
+            larvaInfoPanelObj.SetActive(false);
+        }
+
+        private void SetInfoPanelActive(BeeInfoPanelType type)
+        {
+            DisableAllPanels();
+            
+            switch (type)
+            {
+                case BeeInfoPanelType.Bee:
+                    beeInfoPanelObj.SetActive(true);
+                    break;
+                case BeeInfoPanelType.QueenBee:
+                    queenBeeInfoPanelObj.SetActive(true);
+                    break;
+                case BeeInfoPanelType.Larva:
+                    larvaInfoPanelObj.SetActive(true);
+                    break;
+            }
+        }
 
         public void ShowBeeInfo(Bee bee)
         {
             _currentBee = bee;
             _currentQueenBee = null;
             _currentLarva = null;
-            panelRoot.SetActive(true);
+            SetInfoPanelActive(BeeInfoPanelType.Bee);
             PopulatePanelContent();
         }
 
@@ -166,7 +223,7 @@ namespace Bee
             _currentLarva = null;
             ClearActionVisuals();
             ClearCurrentActionProgressVisual();
-            panelRoot.SetActive(true);
+            SetInfoPanelActive(BeeInfoPanelType.QueenBee);
             PopulatePanelContent();
         }
 
@@ -177,7 +234,7 @@ namespace Bee
             _currentQueenBee = null;
             ClearActionVisuals();
             ClearCurrentActionProgressVisual();
-            panelRoot.SetActive(true);
+            SetInfoPanelActive(BeeInfoPanelType.Larva);
             PopulatePanelContent();
         }
 
@@ -188,7 +245,7 @@ namespace Bee
             _currentLarva = null;
             ClearActionVisuals();
             ClearCurrentActionProgressVisual();
-            panelRoot.SetActive(false);
+            DisableAllPanels();
         }
 
         // Ricostruisce la pila verticale delle azioni:
@@ -218,109 +275,92 @@ namespace Bee
             UpdateCurrentActionProgressVisual(currentActionDuration, currentActionProgress);
         }
 
-        // ============================================================
-        //  Popolamento contenuto pannello
-        // ============================================================
-
-        // Sceglie il soggetto e scrive header + colonne di conseguenza.
         private void PopulatePanelContent()
         {
             if (_currentBee != null)
                 FillPanelForBee(_currentBee);
-            else if (_currentQueenBee != null)
-                FillPanelForQueen(_currentQueenBee);
+            // else if (_currentQueenBee != null)
+                // FillPanelForQueen(_currentQueenBee);
             else if (_currentLarva != null)
                 FillPanelForLarva(_currentLarva);
         }
 
         private void FillPanelForBee(Bee bee)
         {
-            SetHeaderText(BuildBeeHeader(bee));
-            DistributeInfoLines(bee.GetInfoEntries());
+            // Header name
+            beeNameText.text = bee.beeName;
+            
+            // Stats
+            lifespanText.text = bee.LifeSpan.ToString("F2");
+            hungerText.text = bee.Hunger.ToString("F2");
+            speedText.text = bee.MovementSpeed.ToString("F2");
+            sizeText.text = bee.Size.ToString("F2");
+            energyText.text = bee.Energy.ToString("F2");
+            resourceGatheringText.text = bee.ResourceGathering.ToString("F2");
+            workSpeedText.text = bee.WorkSpeed.ToString("F2");
+            aggressionText.text = bee.Aggression.ToString("F2");
+            sweetnessText.text = bee.Sweetness.ToString("F2");
+            luckText.text = bee.Luck.ToString("F2");
+            
+            // Specie info
+            var species = bee.GetSpeciesGenes();
+            
+            var headDef = speciesRegistry.Get(species[0]);
+            var bodyDef = speciesRegistry.Get(species[1]);
+            var stingerDef = speciesRegistry.Get(species[2]);
+            
+            beeHeadImage.sprite = headDef.headSprite;
+            beeBodyImage.sprite = bodyDef.bodySprite;
+            beeStingerImage.sprite = stingerDef.stingerSprite;
+
+            beeHeadSpecieText.text = StringFromBeeSpecie(species[0]);
+            beeBodySpecieText.text = StringFromBeeSpecie(species[1]);
+            beeStingerSpecieText.text = StringFromBeeSpecie(species[2]);
         }
 
-        private void FillPanelForQueen(QueenBee queen)
+        private string StringFromBeeSpecie(BeeSpecies specie)
         {
-            // Per ora niente bee name: l'header e solo un'etichetta semplice come
-            // chiesto nella specifica del prototipo.
-            SetHeaderText("<b>Queen Bee</b>");
-            DistributeInfoLines(queen.GetInfoEntries());
+            string ret = specie.ToString();
+
+            if (ret.Substring(ret.Length - 3, 3).ToLower() == "bee")
+            {
+                ret = ret.Substring(0, ret.Length - 3);
+            }
+            
+            return ret;
         }
 
         private void FillPanelForLarva(Larva larva)
         {
-            SetHeaderText("<b>Larva</b>");
-            DistributeInfoLines(larva.GetInfoEntries());
-        }
-
-        // Costruisce l'header con i tre tratti dell'ape su una sola riga,
-        // separati da virgola e senza etichette (es. "HoneyBee, KillerBee, JapaneseBee").
-        private static string BuildBeeHeader(Bee bee)
-        {
-            if (!bee.HasSpeciesGenes())
-                return "<b>Bee</b>";
-
-            return string.Concat(
-                bee.GetHeadSpecies(), ", ",
-                bee.GetBodySpecies(), ", ",
-                bee.GetStingerSpecies());
-        }
-
-        private void SetHeaderText(string headerText)
-        {
-            if (bodyPartsHeader != null)
-                bodyPartsHeader.text = headerText;
-        }
-
-        // Distribuisce le voci (Label: Value) tra le colonne disponibili in modo sequenziale.
-        // Sequenziale (non round-robin) tiene insieme info correlate. Il bilanciamento dei
-        // conteggi e calcolato dinamicamente, cosi anche soggetti con piu/meno voci
-        // (es. larva con DNA variabile, regina con set diverso) si distribuiscono in modo pulito.
-        private void DistributeInfoLines(IReadOnlyList<(string Label, string Value)> entries)
-        {
-            if (infoColumns == null || infoColumns.Length == 0)
-                return;
-
-            if (infoColumns.Length == 1)
+            foreach (Transform child in larvaGenesContent)
             {
-                infoColumns[0].text = BuildColumnText(entries, 0, entries.Count);
-                return;
+                Destroy(child.gameObject);
             }
 
-            var remaining = entries.Count;
-            var cursor = 0;
-            for (var col = 0; col < infoColumns.Length; col++)
+            larvaTimerText.text = SecondsToTimeString(larva.TicksUntilHatch * TimeManager.Instance.BaseRealSecondsPerTick) + " min";
+            
+            var groupedSpecies = larva.Dna
+                .GroupBy(species => species)
+                .OrderByDescending(group => group.Count())
+                .ThenBy(group => group.Key.ToString());
+
+            foreach (var speciesGroup in groupedSpecies)
             {
-                var remainingCols = infoColumns.Length - col;
-                var take = remainingCols <= 1
-                    ? remaining
-                    : Mathf.CeilToInt((float)remaining / remainingCols);
-                take = Mathf.Clamp(take, 0, remaining);
-
-                if (infoColumns[col] != null)
-                    infoColumns[col].text = BuildColumnText(entries, cursor, take);
-
-                cursor += take;
-                remaining -= take;
+                var percentage = speciesGroup.Count() / (float)larva.Dna.Count * 100f;
+            
+                var specie = speciesRegistry.Get(speciesGroup.Key);
+                
+                LarvaGenesUI newGene = Instantiate(larvaGenesUIPrefab, larvaGenesContent);
+                newGene.SetLarvaGene(specie.headSprite, specie.bodySprite, specie.stingerSprite, percentage);
             }
         }
 
-        private static string BuildColumnText(
-            IReadOnlyList<(string Label, string Value)> entries, int startIndex, int count)
+        private string SecondsToTimeString(float seconds)
         {
-            if (count <= 0 || startIndex >= entries.Count)
-                return string.Empty;
-
-            var sb = new StringBuilder();
-            var endExclusive = Mathf.Min(startIndex + count, entries.Count);
-            for (var i = startIndex; i < endExclusive; i++)
-            {
-                if (i > startIndex)
-                    sb.AppendLine();
-                sb.Append("<b>").Append(entries[i].Label).Append(":</b> ").Append(entries[i].Value);
-            }
-
-            return sb.ToString();
+            int minutes =  (int)(seconds / 60);
+            int secondsLeft = (int)(seconds % 60);
+            
+            return minutes.ToString("00") + ":" + secondsLeft.ToString("00");
         }
 
         // ============================================================

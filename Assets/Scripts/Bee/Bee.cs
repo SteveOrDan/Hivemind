@@ -3,16 +3,49 @@ using Bee.BeeState;
 using Bee.Species;
 using EditSystem.NurseryEditMode;
 using EditSystem.WorkbenchEditMode;
-using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
-using Bee.BeeSprite;
 
 // Gestisce stats, bisogni, ciclo di vita e azioni di una singola ape.
 namespace Bee
 {
     public class Bee : NetworkBehaviour
     {
+        public string beeName = "Unknown bee name";
+        private bool _isFavourite;
+        
+        // Stats
+        private float _lifeSpan;
+        public float LifeSpan => _lifeSpan;
+        
+        private float _aggression;
+        public float Aggression => _aggression;
+        
+        private float _luck;
+        public float Luck => _luck;
+        
+        private float _movementSpeed;
+        public float MovementSpeed => _movementSpeed;
+        
+        private float _resourceGathering;
+        public float ResourceGathering => _resourceGathering;
+        
+        private float _energy;
+        public float Energy => _energy;
+        
+        private float _hunger;
+        public float Hunger => _hunger;
+        
+        private float _size;
+        public float Size => _size;
+        
+        private float _workSpeed;
+        public float WorkSpeed => _workSpeed;
+        
+        private float _sweetness;
+        public float Sweetness => _sweetness;
+        
+        
         private const int TicksPerGameHour = 6;
         private const int HoursPerDay = 24;
         private const int TicksPerDay = HoursPerDay * TicksPerGameHour;
@@ -44,7 +77,7 @@ namespace Bee
         [SerializeField] private Color fertilizingLarvaGlowColor = new(1f, 0.75f, 0.2f, 1f);
         [SerializeField] private Color workingAtBenchColor = new(0.3f, 0.85f, 0.35f, 1f);
         private int _actionProgress;
-        private float _agression;
+        
 
         private int _amountToEat;
 
@@ -58,10 +91,8 @@ namespace Bee
         private BeeAgent _beeAgent;
         private BeeAction _currentAction;
         private int _defaultSortingOrder;
-        private float _energy;
         private bool _hasAppliedMovementAction;
         private bool _hasLoggedWorkbenchArrival;
-        private float _hunger;
 
         // True durante il breve stato di fecondazione, dopo l'arrivo sulla larva.
         private bool _isFertilizingLarva;
@@ -90,22 +121,15 @@ namespace Bee
         private int _lastMealTick;
         private int _lastWakeTick;
 
-        private float _lifeSpan;
-        private float _luck;
         private float _movementPlaneZ;
-        private float _movementSpeed;
         private bool _movementSyncPending;
         private readonly List<BeeAction> _pendingActions = new();
-        private float _resourceGathering;
         private bool _selected;
-        private float _size;
         private int _sleepDurationTicks;
         private int _sleepTicksRemaining;
         private BeeSpecies[] _species;
-        private float _sweetness;
         private int _tickLife;
         private int _ticksBetweenMeals;
-        private float _workSpeed;
 
         // ─── Stato network-syncato ────────────────────────────────────────
         // Solo i campi che i client devono VEDERE finiscono qua. La simulazione
@@ -568,7 +592,7 @@ namespace Bee
             _energy = Random.Range(3.75f, 6.25f);
             _resourceGathering = Random.Range(2.5f, 7f);
             _workSpeed = Random.Range(4f, 7f);
-            _agression = Random.Range(3f, 7f);
+            _aggression = Random.Range(3f, 7f);
             _sweetness = Random.Range(2f, 7f);
             _luck = Random.Range(0f, 10f);
         }
@@ -612,7 +636,7 @@ namespace Bee
                 ApplyStatModifier(speciesDefinition.resourceGathering, "ResourceGathering", ref _resourceGathering,
                     lockedStats);
                 ApplyStatModifier(speciesDefinition.workSpeed, "WorkSpeed", ref _workSpeed, lockedStats);
-                ApplyStatModifier(speciesDefinition.agression, "Agression", ref _agression, lockedStats);
+                ApplyStatModifier(speciesDefinition.agression, "Agression", ref _aggression, lockedStats);
                 ApplyStatModifier(speciesDefinition.sweetness, "Sweetness", ref _sweetness, lockedStats);
                 ApplyStatModifier(speciesDefinition.luck, "Luck", ref _luck, lockedStats);
             }
@@ -661,7 +685,7 @@ namespace Bee
                 $"  Energy: {_energy:F2}\n" +
                 $"  ResourceGathering: {_resourceGathering:F2}\n" +
                 $"  WorkSpeed: {_workSpeed:F2}\n" +
-                $"  Agression: {_agression:F2}\n" +
+                $"  Agression: {_aggression:F2}\n" +
                 $"  Sweetness: {_sweetness:F2}\n" +
                 $"  Luck: {_luck:F2}\n" +
                 $"  AmountToEat: {_amountToEat}\n" +
@@ -700,8 +724,6 @@ namespace Bee
         }
 
         // ── Combat (Hornet event) ─────────────────────────────────────────
-        // Aggression value contributed per second by this bee while attacking.
-        public float Aggression => _agression;
 
         // While true, BeeCombat owns this bee's movement and the normal AI
         // (wander / actions / tick simulation) is suspended so it doesn't fight
@@ -747,7 +769,7 @@ namespace Bee
                 ("Energy", _energy.ToString("F2")),
                 ("ResourceGathering", _resourceGathering.ToString("F2")),
                 ("WorkSpeed", _workSpeed.ToString("F2")),
-                ("Agression", _agression.ToString("F2")),
+                ("Agression", _aggression.ToString("F2")),
                 ("Sweetness", _sweetness.ToString("F2")),
                 ("Luck", _luck.ToString("F2")),
                 ("AmountToEat", _amountToEat.ToString()),
@@ -866,7 +888,7 @@ namespace Bee
                 case "Energy": return _energy;
                 case "ResourceGathering": return _resourceGathering;
                 case "WorkSpeed": return _workSpeed;
-                case "Agression": return _agression;
+                case "Agression": return _aggression;
                 case "Sweetness": return _sweetness;
                 case "Luck": return _luck;
                 default:

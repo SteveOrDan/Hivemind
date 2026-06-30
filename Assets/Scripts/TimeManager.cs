@@ -158,7 +158,7 @@ public class TimeManager : NetworkBehaviour
     // ─── Stato interno ────────────────────────────────────────────────
 
     private float _localTimer;
-    private float BaseRealSecondsPerTick => RealSecondsPerHour / TicksPerHour;
+    public float BaseRealSecondsPerTick => RealSecondsPerHour / TicksPerHour;
 
     // ─── Lifecycle ────────────────────────────────────────────────────
 

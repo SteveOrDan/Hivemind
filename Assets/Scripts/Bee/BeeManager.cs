@@ -13,6 +13,56 @@ namespace Bee
 {
     public class BeeManager : MonoBehaviour
     {
+        // Random bee names
+        List<string> beeNames = new()
+        {
+            // --- Totally Normal Names ---
+            "Barnaby",
+            "Beatrice",
+            "Edgar",
+            "Penelope",
+            "Arthur",
+            "Fiona",
+            "Jasper",
+            "Clara",
+            "Gideon",
+            "Mabel",
+
+            // --- Bee Puns & Wordplay ---
+            "Bee-yoncé",
+            "Justin Bie-bee",
+            "Obi-Wan Ke-bee-no-bi",
+            "Bee-thoven",
+            "Zom-bee",
+            "Wanna-bee",
+            "Free-bee",
+            "Plan Bee",
+            "Ba-bee",
+            "Wall-Bee",
+
+            // --- Pop Culture & References ---
+            "Buzz Lightyear",
+            "Barry B. Benson",
+            "Muhammad Ali",   
+            "Nicolas Cage",   
+            "Sir Buzz-a-Lot",
+            "bumblebee",
+            "Candyman", 
+            "Wu-Tang",  
+
+            // --- Anatomy & Bee Lore ---
+            "Striper",
+            "Stinger",
+            "Nectar",
+            "Pollen",
+            "Wax-on",
+            "Apis",
+            "Anaphylaxis",
+            "Honeycomb",
+            "Queen B",
+            "Major Buzzkill"
+        };
+        
         private static readonly BeeSpecies[] DebugInitialSpecies =
         {
             BeeSpecies.BumbleBee,
@@ -701,6 +751,7 @@ namespace Bee
             }
 
             var bee = beeObject.GetComponent<Bee>();
+            bee.beeName = beeNames[Random.Range(0, beeNames.Count)];
             RegisterBee(bee);
 
             Log(
