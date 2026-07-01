@@ -96,7 +96,18 @@ namespace EditSystem.NurseryEditMode
                 return null;
             }
 
-            return BeeManager.Instance.SpawnBeeAt(worldPosition, headSpecies, bodySpecies, stingerSpecies);
+            var beeObject = BeeManager.Instance.SpawnBeeAt(worldPosition, headSpecies, bodySpecies, stingerSpecies);
+
+            // Propaga l'owner della nursery all'ape appena nata: cosi solo il suo
+            // proprietario potra' metterla tra i preferiti
+            if (beeObject != null)
+            {
+                var spawnedBee = beeObject.GetComponent<Bee.Bee>();
+                if (spawnedBee != null)
+                    spawnedBee.SetOwnerPlayerId(sourceNursery.OwnerPlayerId);
+            }
+
+            return beeObject;
         }
         
         public List<Vector3Int> GetFootprintSubCells(string workbenchId, Vector3Int pivot)

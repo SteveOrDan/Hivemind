@@ -136,7 +136,12 @@ namespace Bee
         [SerializeField] private TextMeshProUGUI beeHeadSpecieText;
         [SerializeField] private TextMeshProUGUI beeBodySpecieText;
         [SerializeField] private TextMeshProUGUI beeStingerSpecieText;
-
+        [Space]
+        [SerializeField] private Button favouriteButton;
+        [SerializeField] private Image favouriteIcon;
+        [SerializeField] private Sprite favouriteOnSprite;
+        [SerializeField] private Sprite favouriteOffSprite;
+        
         #endregion
 
         #region Queen Bee Info Panel
@@ -166,7 +171,8 @@ namespace Bee
             currentActionProgressColor = DefaultCurrentActionProgressColor;
             currentActionTrackColor = DefaultCurrentActionTrackColor;
             currentActionProgressThickness = DefaultCurrentActionProgressThickness;
-
+            if (favouriteButton != null)
+                favouriteButton.onClick.AddListener(OnFavouriteButtonClicked);
             DisableAllPanels();
         }
         
@@ -316,8 +322,30 @@ namespace Bee
             beeHeadSpecieText.text = StringFromBeeSpecie(species[0]);
             beeBodySpecieText.text = StringFromBeeSpecie(species[1]);
             beeStingerSpecieText.text = StringFromBeeSpecie(species[2]);
+            UpdateFavouriteButtonVisual(bee);
         }
 
+        private void OnFavouriteButtonClicked()
+        {
+            if (_currentBee == null) return;
+            _currentBee.RequestToggleFavourite();
+            // Feedback immediato sull'icona; il server confermera' via NetworkVariable.
+            UpdateFavouriteButtonVisual(_currentBee);
+        }
+
+        private void UpdateFavouriteButtonVisual(Bee bee)
+        {
+            if (bee == null) return;
+
+            if (favouriteIcon != null)
+                favouriteIcon.sprite = bee.IsFavourite ? favouriteOnSprite : favouriteOffSprite;
+
+            // Non puoi marcare come preferita un'ape di un altro giocatore:
+            // in quel caso il bottone resta visibile ma non cliccabile.
+            if (favouriteButton != null)
+                favouriteButton.interactable = bee.CanLocalPlayerFavourite();
+        }
+        
         private string StringFromBeeSpecie(BeeSpecies specie)
         {
             string ret = specie.ToString();

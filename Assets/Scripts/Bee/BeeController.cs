@@ -22,19 +22,28 @@ namespace Bee
         [SerializeField] private SpriteResolver rearResolver;
 
         private BeeMovement.BeeMovement _movement;
+        
+        private Bee _bee;
 
         public BeeData Data { get; private set; }
 
         private void Awake()
         {
             _movement = GetComponent<BeeMovement.BeeMovement>();
+            _bee = GetComponent<Bee>();
         }
 
         private void Update()
         {
             // Keep saved position in sync with actual position so autosave is always current
             if (Data != null)
+            {
                 Data.position = transform.position;
+
+                // Rispecchia lo stato di preferito live nel BeeData, cosi l'autosave
+                if (_bee != null)
+                    Data.isFavourite = _bee.IsFavourite;
+            }
         }
 
         /// <summary>
@@ -53,6 +62,9 @@ namespace Bee
 
             // TODO: Pass hungerRate, sleepiness, gatheringEfficiency to their
             //       respective systems once those components exist.
+            
+            if (_bee != null)
+                _bee.LoadFavouriteState(data.isFavourite);
         }
 
         private void ApplySprites()

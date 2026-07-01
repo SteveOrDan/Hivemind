@@ -20,6 +20,7 @@ namespace SaveAndLoad
         public float hungerRate; // Range: 0.35 – 0.70  (normalized; 1.0 = hungers instantly)
         public float sleepiness; // Range: 0.35 – 0.70  (normalized; 1.0 = sleepiest)
         public float gatheringEfficiency; // Range: 4 – 8        (resource units gathered per trip)
+        public bool isFavourite;  //Boolean to remember if bee was tagged as favourite
 
         // TODO: Add ownerPlayerId (string) once multiplayer ownership is implemented
 

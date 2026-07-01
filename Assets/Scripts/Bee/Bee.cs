@@ -12,7 +12,7 @@ namespace Bee
     public class Bee : NetworkBehaviour
     {
         public string beeName = "Unknown bee name";
-        private bool _isFavourite;
+        public const ulong UnassignedOwnerPlayerId = ulong.MaxValue;
         
         // Stats
         private float _lifeSpan;
@@ -45,6 +45,10 @@ namespace Bee
         private float _sweetness;
         public float Sweetness => _sweetness;
         
+        //Networked Preferites
+        private readonly NetworkVariable<bool> _netIsFavourite = new();
+        private bool _localFavouriteFallback;
+        public bool IsFavourite => IsSpawned ? _netIsFavourite.Value : _localFavouriteFallback;
         
         private const int TicksPerGameHour = 6;
         private const int HoursPerDay = 24;
@@ -183,6 +187,7 @@ namespace Bee
             _netHeadSpecies.OnValueChanged += HandleNetSpeciesChanged;
             _netBodySpecies.OnValueChanged += HandleNetSpeciesChanged;
             _netStingerSpecies.OnValueChanged += HandleNetStingerSpeciesChanged;
+            _netIsFavourite.OnValueChanged += HandleNetFavouriteChanged;
 
             // Initial pickup on client (NetworkVariable.OnValueChanged is NOT
             // called for the initial sync — same gotcha we hit with TimeManager).
@@ -200,6 +205,8 @@ namespace Bee
             _netHeadSpecies.OnValueChanged -= HandleNetSpeciesChanged;
             _netBodySpecies.OnValueChanged -= HandleNetSpeciesChanged;
             _netStingerSpecies.OnValueChanged -= HandleNetStingerSpeciesChanged;
+            _netIsFavourite.OnValueChanged -= HandleNetFavouriteChanged;
+            
         }
 
         private void CacheNetworkRelevantComponents()
@@ -428,11 +435,102 @@ namespace Bee
             // Server also initializes immediately (NV writes don't fire OnValueChanged on the same frame for self).
             Initialize(head, body, stinger);
         }
+        
+        private void HandleNetFavouriteChanged(bool prev, bool now)
+        {
+            RefreshFavouriteButtonIfSelected();
+        }
+
+        private void RefreshFavouriteButtonIfSelected()
+        {
+            if (!_selected || BeeInfoPanelManager.Instance == null) return;
+            BeeInfoPanelManager.Instance.ShowBeeInfo(this);
+        }
 
         public void SetOwnerPlayerId(ulong ownerId)
         {
             if (!IsServer) return;
             _netOwnerPlayerId.Value = ownerId;
+        }
+        
+
+        // True se questa ape appartiene al giocatore locale (single-player => true).
+        public bool IsOwnedByLocalPlayer()
+        {
+            if (!IsSpawned) return true; //singleplayer
+            return OwnerPlayerId == NetworkManager.LocalClientId;
+        }
+
+        //Regola: non puoi marcare api di un altro giocatore.
+        public bool CanLocalPlayerFavourite()
+        {
+            if (!IsSpawned) return true;                          // single-player
+            if (OwnerPlayerId == UnassignedOwnerPlayerId)         // ape neutra (es. debug)
+                return IsServer;                                  // la gestisce l'host
+            return OwnerPlayerId == NetworkManager.LocalClientId; // solo il proprietario
+        }
+
+        // Controllo autoritativo lato server: il client 'clientId' puo' modificare
+        // i preferiti di questa ape?
+        private bool CanClientFavourite(ulong clientId)
+        {
+            if (OwnerPlayerId == UnassignedOwnerPlayerId)
+                return IsServer && clientId == NetworkManager.LocalClientId; // solo l'host
+            return clientId == OwnerPlayerId;
+        }
+
+        // Punto d'ingresso chiamato dal bottone stella del pannello UI.
+        public void RequestToggleFavourite()
+        {
+            var desired = !IsFavourite;
+
+            // Single-player / non ancora in rete: toggle locale immediato.
+            if (!IsSpawned)
+            {
+                _localFavouriteFallback = desired;
+                RefreshFavouriteButtonIfSelected();
+                return;
+            }
+
+            // Blocco lato client: non inviare nemmeno la richiesta se l'ape non e'
+            // nostra.
+            if (!CanLocalPlayerFavourite())
+            {
+                Debug.LogWarning("[Bee] Non puoi mettere tra i preferiti un'ape di un altro giocatore.");
+                return;
+            }
+
+            if (IsServer)
+            {
+                _netIsFavourite.Value = desired;
+                return;
+            }
+
+            RequestSetFavouriteServerRpc(desired);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void RequestSetFavouriteServerRpc(bool value, RpcParams rpcParams = default)
+        {
+            var sender = rpcParams.Receive.SenderClientId;
+            if (!CanClientFavourite(sender))
+            {
+                Debug.LogWarning(
+                    $"[Bee.ServerRpc] Il client {sender} ha tentato di modificare i preferiti di " +
+                    $"un'ape che non possiede (owner={OwnerPlayerId}). Richiesta ignorata.");
+                return;
+            }
+
+            _netIsFavourite.Value = value;
+        }
+
+        // Seed dello stato di preferito dal salvataggio. 
+        public void LoadFavouriteState(bool value)
+        {
+            if (IsSpawned && IsServer)
+                _netIsFavourite.Value = value;
+            else
+                _localFavouriteFallback = value;
         }
 
         private void Awake()
