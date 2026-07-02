@@ -1120,7 +1120,7 @@ namespace Bee
 
         private void Eat()
         {
-            if (ResourcesManager.Instance.Consume(GameResource.Food, _amountToEat))
+            if (ResourcesManager.Instance.Consume(GameResource.Food, 0)) // TODO: switch back to _amountToEat
             {
                 if (TimeManager.Instance != null)
                 {
