@@ -10,12 +10,12 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3053490794916803409, guid: d54a5f5f3fcd1c345b9f80f24687fc5d, type: 3}
       propertyPath: m_Name
-      value: WonderingAction Variant
+      value: WorkingAtBenchAction
       objectReference: {fileID: 0}
     - target: {fileID: 5983607635013332885, guid: d54a5f5f3fcd1c345b9f80f24687fc5d, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 8687977153722741706, guid: 5cc31e1f63e4bf14bbb22b155589815d, type: 3}
+      objectReference: {fileID: 4759005134837558228, guid: c18e99eb33bc9ed4b9577a8e5960df48, type: 3}
     - target: {fileID: 6529337165630306274, guid: d54a5f5f3fcd1c345b9f80f24687fc5d, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
