@@ -25,9 +25,7 @@ namespace Bee.BeeMovement
         [SerializeField] private float stoppingDistance = 0.15f;
 
         private NavMeshAgent _agent;
-        private float _baseAcceleration;
         private float _beeSpeedMultiplier = 1f;
-        private int _timeScaleMultiplier = 1;
 
         /// <summary>True when the agent has reached its current destination.</summary>
         public bool HasReachedDestination =>
@@ -47,26 +45,9 @@ namespace Bee.BeeMovement
 
             _agent.speed = speed;
             _agent.stoppingDistance = stoppingDistance;
-            _baseAcceleration = _agent.acceleration;
 
             // NavMesh operates in 3D; constrain movement to the XY plane.
             _agent.baseOffset = 0f;
-        }
-
-        private void OnEnable()
-        {
-            if (TimeManager.Instance != null)
-            {
-                TimeManager.Instance.OnTimeScaleChanged += HandleTimeScaleChanged;
-                _timeScaleMultiplier = TimeManager.Instance.CurrentTimeScale;
-                RefreshAgentSpeed();
-            }
-        }
-
-        private void OnDisable()
-        {
-            if (TimeManager.Instance != null)
-                TimeManager.Instance.OnTimeScaleChanged -= HandleTimeScaleChanged;
         }
 
         // ─── Public API ────────────────────────────────────────────────────
@@ -120,19 +101,9 @@ namespace Bee.BeeMovement
         // Aggiorna la velocita reale del NavMeshAgent combinando:
         // - velocita base del prefab
         // - moltiplicatore stat dell'ape
-        // - moltiplicatore globale del tempo
         private void RefreshAgentSpeed()
         {
-            _agent.speed = speed * _beeSpeedMultiplier * _timeScaleMultiplier;
-            _agent.acceleration = _baseAcceleration * _timeScaleMultiplier * _timeScaleMultiplier;
-        }
-
-        // Quando il tempo globale accelera o rallenta, il movimento reale dell'ape
-        // viene aggiornato senza alterare le sue stat base.
-        private void HandleTimeScaleChanged(int newTimeScale)
-        {
-            _timeScaleMultiplier = Mathf.Max(1, newTimeScale);
-            RefreshAgentSpeed();
+            _agent.speed = speed * _beeSpeedMultiplier;
         }
     }
 }

@@ -852,6 +852,9 @@ namespace EditSystem.CellEditMode
             var deleteCount = state.PendingDeletions.Count;
             var buildCount = state.PendingAdditions.Count;
 
+            // Update HiveData for everyone
+            UpdateGameData(state.PendingAdditions, state.PendingDeletions, state.TargetPlayerId);
+
             // Track which tilemaps lose cells so we can check them for splits afterward.
             var affectedTilemaps = new HashSet<Tilemap>();
 
@@ -903,9 +906,6 @@ namespace EditSystem.CellEditMode
             foreach (var tm in affectedTilemaps)
                 if (tm != null)
                     tm.RefreshAllTiles();
-
-            // Update HiveData for everyone
-            UpdateGameData(state.PendingAdditions, state.PendingDeletions, state.TargetPlayerId);
 
             // Clear Tilemaps
             if (HiveRegistry.TryGet(builderId, out var builderEntry))
@@ -1020,7 +1020,7 @@ namespace EditSystem.CellEditMode
             {
                 var hiveData = kv.Value.HiveData;
 
-                if (kv.Key == targetId)
+                if (kv.Key == targetId && additions.Count > 0)
                 {
                     HashSet<Vector3Int> newRoom = new();
 
