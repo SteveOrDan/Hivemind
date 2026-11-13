@@ -282,7 +282,12 @@ namespace Bee
                     headSpecies = (int)(genes != null && genes.Length > 0 ? genes[0] : defaultHeadSpecies),
                     bodySpecies = (int)(genes != null && genes.Length > 1 ? genes[1] : defaultBodySpecies),
                     stingerSpecies = (int)(genes != null && genes.Length > 2 ? genes[2] : defaultStingerSpecies),
-                    isQueen = false
+                    isQueen = false,
+                    hasStats = true,
+                    stats = bee.GetStatsData(),
+                    tickLife = bee.TickLife,
+                    beeName = bee.beeName,
+                    isFavourite = bee.IsFavourite
                 });
             }
 
@@ -358,11 +363,7 @@ namespace Bee
                     if (snap.isQueen)
                         SpawnQueenAtPosition(snap.worldPosition);
                     else
-                        SpawnBeeAt(
-                            snap.worldPosition,
-                            (BeeSpecies)snap.headSpecies,
-                            (BeeSpecies)snap.bodySpecies,
-                            (BeeSpecies)snap.stingerSpecies);
+                        SpawnBeeFromSnapshot(snap, snap.worldPosition, Bee.UnassignedOwnerPlayerId);
                 }
 
                 // LateUpdate will refresh the snapshot from the newly-spawned
@@ -452,11 +453,7 @@ namespace Bee
                 if (snap.isQueen)
                     SpawnQueenAtPosition(snap.worldPosition);
                 else
-                    SpawnBeeAt(
-                        snap.worldPosition,
-                        (BeeSpecies)snap.headSpecies,
-                        (BeeSpecies)snap.bodySpecies,
-                        (BeeSpecies)snap.stingerSpecies);
+                    SpawnBeeFromSnapshot(snap, snap.worldPosition, Bee.UnassignedOwnerPlayerId);
             }
 
             // LateUpdate will pick up these newly-spawned bees on its next
@@ -482,7 +479,8 @@ namespace Bee
         // Each spawn goes through SpawnBeeAt / SpawnQueenAtPosition, which call
         // NetworkObject.Spawn(true) so all peers (including the original
         // sender) see them.
-        public void SpawnBeesFromSnapshot(List<BeeSnapshotData> snapshots, Vector2Int axialOffset)
+        public void SpawnBeesFromSnapshot(List<BeeSnapshotData> snapshots, Vector2Int axialOffset,
+            ulong ownerPlayerId = Bee.UnassignedOwnerPlayerId)
         {
             Debug.Log(
                 $"[BeeManager.SpawnBeesFromSnapshot] Called with {(snapshots == null ? 0 : snapshots.Count)} snapshot(s), axialOffset={axialOffset}.");
@@ -511,16 +509,12 @@ namespace Bee
 
                 if (snap.isQueen)
                 {
-                    if (SpawnQueenAtPosition(translatedPos) != null)
+                    if (SpawnQueenAtPosition(translatedPos, ownerPlayerId) != null)
                         spawnedQueens++;
                 }
                 else
                 {
-                    var spawned = SpawnBeeAt(
-                        translatedPos,
-                        (BeeSpecies)snap.headSpecies,
-                        (BeeSpecies)snap.bodySpecies,
-                        (BeeSpecies)snap.stingerSpecies);
+                    var spawned = SpawnBeeFromSnapshot(snap, translatedPos, ownerPlayerId);
                     if (spawned != null)
                         spawnedBees++;
                 }
@@ -533,7 +527,44 @@ namespace Bee
         // Server-only spawn of a queen at a specific position (vs. the random-
         // navmesh-point version used for the initial wave). Used by
         // SpawnBeesFromSnapshot; same Spawn(true) network handshake.
-        public GameObject SpawnQueenAtPosition(Vector3 worldPos)
+        private GameObject SpawnBeeFromSnapshot(BeeSnapshotData snap, Vector3 worldPos, ulong ownerPlayerId)
+        {
+            var beeObject = SpawnBeeAt(
+                worldPos,
+                (BeeSpecies)snap.headSpecies,
+                (BeeSpecies)snap.bodySpecies,
+                (BeeSpecies)snap.stingerSpecies,
+                ownerPlayerId);
+
+            if (beeObject == null || !snap.hasStats)
+                return beeObject;
+
+            var bee = beeObject.GetComponent<Bee>();
+            if (bee != null)
+                bee.ApplySavedState(snap.stats, snap.tickLife, snap.beeName, snap.isFavourite);
+
+            return beeObject;
+        }
+
+        private static ulong ResolveOwnerPlayerId(ulong ownerPlayerId)
+        {
+            if (ownerPlayerId != Bee.UnassignedOwnerPlayerId)
+                return ownerPlayerId;
+
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer)
+                return NetworkManager.Singleton.LocalClientId;
+
+            return Bee.UnassignedOwnerPlayerId;
+        }
+
+        private static void AssignQueenOwner(GameObject queen, ulong ownerPlayerId)
+        {
+            var queenBee = queen.GetComponent<QueenBee>();
+            if (queenBee != null)
+                queenBee.SetOwnerPlayerId(ResolveOwnerPlayerId(ownerPlayerId));
+        }
+
+        public GameObject SpawnQueenAtPosition(Vector3 worldPos, ulong ownerPlayerId = Bee.UnassignedOwnerPlayerId)
         {
             if (queenBeePrefab == null)
             {
@@ -555,6 +586,8 @@ namespace Bee
             if (netObj != null && NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer
                 && !netObj.IsSpawned)
                 netObj.Spawn(true);
+
+            AssignQueenOwner(queen, ownerPlayerId);
 
             return queen;
         }
@@ -709,7 +742,7 @@ namespace Bee
         }
 
         public GameObject SpawnBeeAt(Vector3 worldPos, BeeSpecies headSpecies, BeeSpecies bodySpecies,
-            BeeSpecies stingerSpecies)
+            BeeSpecies stingerSpecies, ulong ownerPlayerId = Bee.UnassignedOwnerPlayerId)
         {
             // In multiplayer solo il server fa spawn. Se siamo client, non
             // facciamo nulla — chi vuole spawnare deve passare per un ServerRpc.
@@ -751,7 +784,8 @@ namespace Bee
             }
 
             var bee = beeObject.GetComponent<Bee>();
-            bee.beeName = beeNames[Random.Range(0, beeNames.Count)];
+            bee.SetBeeName(beeNames[Random.Range(0, beeNames.Count)]);
+            bee.SetOwnerPlayerId(ResolveOwnerPlayerId(ownerPlayerId));
             RegisterBee(bee);
 
             Log(
@@ -813,6 +847,8 @@ namespace Bee
                 if (!netObj.IsSpawned)
                     netObj.Spawn(true);
             }
+
+            AssignQueenOwner(queen, Bee.UnassignedOwnerPlayerId);
 
             Log($"Spawned '{queen.name}' at {pos}.");
             return queen;

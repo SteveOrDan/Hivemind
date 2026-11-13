@@ -219,7 +219,7 @@ namespace Network
                     Debug.Log(
                         $"[HiveSessionManager.SubmitHiveServerRpc] Parsed {count} bee snapshot(s) from client {clientSenderId} at offset {cellOffset}.");
                     if (count > 0)
-                        BeeManager.Instance.SpawnBeesFromSnapshot(beeListWrapper.snapshots, cellOffset);
+                        BeeManager.Instance.SpawnBeesFromSnapshot(beeListWrapper.snapshots, cellOffset, clientSenderId);
                 }
                 catch (Exception e)
                 {

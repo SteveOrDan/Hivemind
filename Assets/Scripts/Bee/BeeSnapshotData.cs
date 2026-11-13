@@ -22,6 +22,11 @@ namespace Bee
         public int bodySpecies;
         public int stingerSpecies;
         public bool isQueen;
+        public bool hasStats;
+        public BeeStatsData stats;
+        public int tickLife;
+        public string beeName;
+        public bool isFavourite;
     }
 
     // Wrapper necessario perche JsonUtility non sa serializzare una List<T>

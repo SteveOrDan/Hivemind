@@ -64,4 +64,69 @@ namespace Bee
 
         public override int GetHashCode() => HashCode.Combine(Type, Destination, Duration);
     }
+
+    [Serializable]
+    public struct BeeStatsData : INetworkSerializable, IEquatable<BeeStatsData>
+    {
+        public float lifeSpan;
+        public float aggression;
+        public float luck;
+        public float movementSpeed;
+        public float resourceGathering;
+        public float energy;
+        public float hunger;
+        public float size;
+        public float workSpeed;
+        public float sweetness;
+        public int amountToEat;
+
+        public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
+        {
+            serializer.SerializeValue(ref lifeSpan);
+            serializer.SerializeValue(ref aggression);
+            serializer.SerializeValue(ref luck);
+            serializer.SerializeValue(ref movementSpeed);
+            serializer.SerializeValue(ref resourceGathering);
+            serializer.SerializeValue(ref energy);
+            serializer.SerializeValue(ref hunger);
+            serializer.SerializeValue(ref size);
+            serializer.SerializeValue(ref workSpeed);
+            serializer.SerializeValue(ref sweetness);
+            serializer.SerializeValue(ref amountToEat);
+        }
+
+        public bool Equals(BeeStatsData other)
+        {
+            return lifeSpan == other.lifeSpan
+                   && aggression == other.aggression
+                   && luck == other.luck
+                   && movementSpeed == other.movementSpeed
+                   && resourceGathering == other.resourceGathering
+                   && energy == other.energy
+                   && hunger == other.hunger
+                   && size == other.size
+                   && workSpeed == other.workSpeed
+                   && sweetness == other.sweetness
+                   && amountToEat == other.amountToEat;
+        }
+
+        public override bool Equals(object obj) => obj is BeeStatsData other && Equals(other);
+
+        public override int GetHashCode()
+        {
+            var hash = new HashCode();
+            hash.Add(lifeSpan);
+            hash.Add(aggression);
+            hash.Add(luck);
+            hash.Add(movementSpeed);
+            hash.Add(resourceGathering);
+            hash.Add(energy);
+            hash.Add(hunger);
+            hash.Add(size);
+            hash.Add(workSpeed);
+            hash.Add(sweetness);
+            hash.Add(amountToEat);
+            return hash.ToHashCode();
+        }
+    }
 }

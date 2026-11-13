@@ -3,6 +3,7 @@ using Bee.BeeState;
 using Bee.Species;
 using EditSystem.NurseryEditMode;
 using EditSystem.WorkbenchEditMode;
+using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -156,6 +157,11 @@ namespace Bee
         private readonly NetworkVariable<int> _netBodySpecies = new();
         private readonly NetworkVariable<int> _netStingerSpecies = new();
         private readonly NetworkVariable<ulong> _netOwnerPlayerId = new(ulong.MaxValue);
+        private readonly NetworkVariable<BeeStatsData> _netStats = new();
+        private readonly NetworkVariable<FixedString64Bytes> _netName = new();
+        private readonly NetworkVariable<int> _netTickLife = new();
+        private readonly NetworkVariable<int> _netLastWakeTick = new();
+        private readonly NetworkVariable<int> _netSleepTicksRemaining = new();
 
         // Cached navmesh components — disabled on client (only host simulates).
         private UnityEngine.AI.NavMeshAgent _navAgent;
@@ -188,6 +194,17 @@ namespace Bee
             _netBodySpecies.OnValueChanged += HandleNetSpeciesChanged;
             _netStingerSpecies.OnValueChanged += HandleNetStingerSpeciesChanged;
             _netIsFavourite.OnValueChanged += HandleNetFavouriteChanged;
+            _netStats.OnValueChanged += HandleNetStatsChanged;
+            _netName.OnValueChanged += HandleNetNameChanged;
+            _netTickLife.OnValueChanged += HandleNetTickLifeChanged;
+            _netLastWakeTick.OnValueChanged += HandleNetLastWakeTickChanged;
+            _netSleepTicksRemaining.OnValueChanged += HandleNetSleepTicksRemainingChanged;
+
+            if (IsServer)
+            {
+                _netName.Value = new FixedString64Bytes(beeName);
+                PushStatsToNetwork();
+            }
 
             // Initial pickup on client (NetworkVariable.OnValueChanged is NOT
             // called for the initial sync — same gotcha we hit with TimeManager).
@@ -206,7 +223,11 @@ namespace Bee
             _netBodySpecies.OnValueChanged -= HandleNetSpeciesChanged;
             _netStingerSpecies.OnValueChanged -= HandleNetStingerSpeciesChanged;
             _netIsFavourite.OnValueChanged -= HandleNetFavouriteChanged;
-            
+            _netStats.OnValueChanged -= HandleNetStatsChanged;
+            _netName.OnValueChanged -= HandleNetNameChanged;
+            _netTickLife.OnValueChanged -= HandleNetTickLifeChanged;
+            _netLastWakeTick.OnValueChanged -= HandleNetLastWakeTickChanged;
+            _netSleepTicksRemaining.OnValueChanged -= HandleNetSleepTicksRemainingChanged;
         }
 
         private void CacheNetworkRelevantComponents()
@@ -247,6 +268,125 @@ namespace Bee
 
             if (_netIsSleeping.Value != _isSleeping)
                 _netIsSleeping.Value = _isSleeping;
+
+            PushStatsToNetwork();
+        }
+
+        private void PushStatsToNetwork()
+        {
+            if (!IsServer || !IsSpawned) return;
+
+            var stats = GetStatsData();
+            if (!_netStats.Value.Equals(stats))
+                _netStats.Value = stats;
+
+            if (_netTickLife.Value != _tickLife)
+                _netTickLife.Value = _tickLife;
+
+            if (_netLastWakeTick.Value != _lastWakeTick)
+                _netLastWakeTick.Value = _lastWakeTick;
+
+            if (_netSleepTicksRemaining.Value != _sleepTicksRemaining)
+                _netSleepTicksRemaining.Value = _sleepTicksRemaining;
+        }
+
+        public int TickLife => _tickLife;
+
+        public BeeStatsData GetStatsData()
+        {
+            return new BeeStatsData
+            {
+                lifeSpan = _lifeSpan,
+                aggression = _aggression,
+                luck = _luck,
+                movementSpeed = _movementSpeed,
+                resourceGathering = _resourceGathering,
+                energy = _energy,
+                hunger = _hunger,
+                size = _size,
+                workSpeed = _workSpeed,
+                sweetness = _sweetness,
+                amountToEat = _amountToEat
+            };
+        }
+
+        private void ApplyStatsData(BeeStatsData stats)
+        {
+            _lifeSpan = stats.lifeSpan;
+            _aggression = stats.aggression;
+            _luck = stats.luck;
+            _movementSpeed = stats.movementSpeed;
+            _resourceGathering = stats.resourceGathering;
+            _energy = stats.energy;
+            _hunger = stats.hunger;
+            _size = stats.size;
+            _workSpeed = stats.workSpeed;
+            _sweetness = stats.sweetness;
+            _amountToEat = stats.amountToEat;
+
+            _ticksBetweenMeals = CalculateTicksBetweenMeals();
+            _sleepDurationTicks = CalculateSleepDurationTicks();
+            _awakeDurationTicks = TicksPerDay - _sleepDurationTicks;
+        }
+
+        public void ApplySavedState(BeeStatsData stats, int tickLife, string savedName, bool favourite)
+        {
+            ApplyStatsData(stats);
+
+            if (tickLife > 0)
+                _tickLife = tickLife;
+
+            if (!string.IsNullOrEmpty(savedName))
+                SetBeeName(savedName);
+
+            LoadFavouriteState(favourite);
+            PushStatsToNetwork();
+        }
+
+        public void SetBeeName(string value)
+        {
+            beeName = value;
+
+            if (IsSpawned && IsServer)
+                _netName.Value = new FixedString64Bytes(value);
+        }
+
+        private void HandleNetStatsChanged(BeeStatsData prev, BeeStatsData now)
+        {
+            if (IsServer) return;
+            ApplyStatsData(now);
+            RefreshSelectedBeeInfoPanelIfVisible();
+        }
+
+        private void HandleNetNameChanged(FixedString64Bytes prev, FixedString64Bytes now)
+        {
+            if (IsServer) return;
+            ApplyNetName();
+            RefreshSelectedBeeInfoPanelIfVisible();
+        }
+
+        private void ApplyNetName()
+        {
+            if (_netName.Value.Length > 0)
+                beeName = _netName.Value.ToString();
+        }
+
+        private void HandleNetTickLifeChanged(int prev, int now)
+        {
+            if (IsServer) return;
+            _tickLife = now;
+        }
+
+        private void HandleNetLastWakeTickChanged(int prev, int now)
+        {
+            if (IsServer) return;
+            _lastWakeTick = now;
+        }
+
+        private void HandleNetSleepTicksRemainingChanged(int prev, int now)
+        {
+            if (IsServer) return;
+            _sleepTicksRemaining = now;
         }
 
         // Rebuilds _netPendingActions from _pendingActions if they differ.
@@ -339,8 +479,8 @@ namespace Bee
             var head = (BeeSpecies)_netHeadSpecies.Value;
             var body = (BeeSpecies)_netBodySpecies.Value;
             var stinger = (BeeSpecies)_netStingerSpecies.Value;
-            // Initialize() is safe to call multiple times; it just reapplies stats.
-            Initialize(head, body, stinger);
+            _species = new[] { head, body, stinger };
+            ApplySpeciesSprites();
         }
 
         private void ApplyAllNetStateToLocal()
@@ -351,6 +491,11 @@ namespace Bee
                 _pendingActions.Add(_netPendingActions[i].ToBeeAction());
             _actionProgress = _netActionProgress.Value;
             _isSleeping = _netIsSleeping.Value;
+            _tickLife = _netTickLife.Value;
+            _lastWakeTick = _netLastWakeTick.Value;
+            _sleepTicksRemaining = _netSleepTicksRemaining.Value;
+            ApplyStatsData(_netStats.Value);
+            ApplyNetName();
             TryApplySpeciesFromNetwork();
             UpdateSleepStateVisuals(_isSleeping);
         }
@@ -434,6 +579,7 @@ namespace Bee
             _netStingerSpecies.Value = (int)stinger;
             // Server also initializes immediately (NV writes don't fire OnValueChanged on the same frame for self).
             Initialize(head, body, stinger);
+            PushStatsToNetwork();
         }
         
         private void HandleNetFavouriteChanged(bool prev, bool now)
