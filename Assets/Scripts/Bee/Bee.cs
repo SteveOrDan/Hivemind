@@ -392,7 +392,7 @@ namespace Bee
         // Rebuilds _netPendingActions from _pendingActions if they differ.
         private void SyncPendingActionsToNetworkList()
         {
-            var localCount = _pendingActions != null ? _pendingActions.Count : 0;
+            var localCount = _pendingActions.Count;
             var netCount = _netPendingActions.Count;
 
             // Fast-path: same length and entry-by-entry equal -> nothing to do.

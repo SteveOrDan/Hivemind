@@ -13,8 +13,17 @@ using UnityEngine;
 // - dorme per una durata randomica compresa fra gli estremi del sonno delle api normali
 namespace Bee
 {
+    public enum QueenVisualState
+    {
+        Awake,
+        Sleeping,
+        LayingLarva
+    }
+
     public class QueenBee : NetworkBehaviour
     {
+        private readonly NetworkVariable<QueenVisualState> _netVisualState = new();
+
         // Numero di tick che compongono una giornata completa in-game.
         private const int TicksPerGameHour = 6;
         private const int HoursPerDay = 24;
@@ -110,6 +119,8 @@ namespace Bee
 // abort the lay attempt so she doesn't get stuck and stop sleeping forever.
         [SerializeField] private int maxGoingToNurseryTicks = 8;
         private int _goingToNurseryTicks;
+        private float _closestNurseryDistance;
+        private const float NurseryProgressEpsilon = 0.01f;
 
         // Cacha i componenti locali e prepara i colori di awake/sleep.
         private void Awake()
@@ -150,13 +161,71 @@ namespace Bee
         // Ritenta il sync del movimento finche l'agente navmesh non e pronto a ricevere l'ordine.
         public override void OnNetworkSpawn()
         {
+            _netVisualState.OnValueChanged += HandleNetVisualStateChanged;
+
+            if (IsServer)
+            {
+                _netVisualState.Value = GetLocalVisualState();
+                return;
+            }
+
             // Solo il server simula la regina. Il client ha solo NetworkTransform
             // per la posizione, niente NavMeshAgent + QueenBeeAgent.
-            if (IsServer) return;
             var navAgent = GetComponent<UnityEngine.AI.NavMeshAgent>();
             if (navAgent != null) navAgent.enabled = false;
             var queenAgent = GetComponent<QueenBeeAgent>();
             if (queenAgent != null) queenAgent.enabled = false;
+
+            ApplyVisualState(_netVisualState.Value);
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _netVisualState.OnValueChanged -= HandleNetVisualStateChanged;
+        }
+
+        private QueenVisualState GetLocalVisualState()
+        {
+            if (_isSleeping) return QueenVisualState.Sleeping;
+            if (_isLayingLarva) return QueenVisualState.LayingLarva;
+            return QueenVisualState.Awake;
+        }
+
+        private void SetVisualState(QueenVisualState state)
+        {
+            if (queenSpriteRenderer != null)
+                queenSpriteRenderer.color = GetVisualStateColor(state);
+
+            if (IsSpawned && IsServer && _netVisualState.Value != state)
+                _netVisualState.Value = state;
+        }
+
+        private void HandleNetVisualStateChanged(QueenVisualState prev, QueenVisualState now)
+        {
+            if (IsServer) return;
+            ApplyVisualState(now);
+        }
+
+        private void ApplyVisualState(QueenVisualState state)
+        {
+            _isSleeping = state == QueenVisualState.Sleeping;
+            _isLayingLarva = state == QueenVisualState.LayingLarva;
+
+            if (queenSpriteRenderer != null)
+                queenSpriteRenderer.color = GetVisualStateColor(state);
+
+            if (_selected)
+                RefreshSelectedQueenInfoPanel();
+        }
+
+        private Color GetVisualStateColor(QueenVisualState state)
+        {
+            return state switch
+            {
+                QueenVisualState.Sleeping => sleepingColor,
+                QueenVisualState.LayingLarva => layingLarvaColor,
+                _ => _awakeColor
+            };
         }
 
         private void Update()
@@ -209,6 +278,10 @@ namespace Bee
         // - quando e ora di dormire, interrompe wandering e si addormenta
         private void HandleTickPassed(int currentTick)
         {
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening
+                                                  && !NetworkManager.Singleton.IsServer)
+                return;
+
             if (_isSleeping)
             {
                 _sleepTicksRemaining--;
@@ -236,6 +309,20 @@ namespace Bee
 
             if (_isGoingToNurseryToLayLarva)
             {
+                if (_assignedNursery == null)
+                {
+                    AbortLayLarvaeFlow();
+                    return;
+                }
+
+                var distance = GetNurseryDistance2D();
+                if (distance < _closestNurseryDistance - NurseryProgressEpsilon)
+                {
+                    _closestNurseryDistance = distance;
+                    _goingToNurseryTicks = 0;
+                    return;
+                }
+
                 _goingToNurseryTicks++;
                 if (_goingToNurseryTicks >= maxGoingToNurseryTicks)
                     AbortLayLarvaeFlow();
@@ -324,8 +411,7 @@ namespace Bee
             if (_queenBeeAgent != null)
                 _queenBeeAgent.SetSleeping(true);
 
-            if (queenSpriteRenderer != null)
-                queenSpriteRenderer.color = sleepingColor;
+            SetVisualState(QueenVisualState.Sleeping);
 
             _movementSyncPending = false;
 
@@ -344,8 +430,7 @@ namespace Bee
             if (_queenBeeAgent != null)
                 _queenBeeAgent.SetSleeping(false);
 
-            if (queenSpriteRenderer != null)
-                queenSpriteRenderer.color = _awakeColor;
+            SetVisualState(QueenVisualState.Awake);
 
             _movementSyncPending = true;
 
@@ -393,6 +478,8 @@ namespace Bee
 
             _assignedNursery = availableNurcery;
             _isGoingToNurseryToLayLarva = true;
+            _goingToNurseryTicks = 0;
+            _closestNurseryDistance = GetNurseryDistance2D();
             var nurseryWorldPosition = GetNurseryWorldPosition();
             _currentAction = new BeeAction(ActionType.Fertilizing, nurseryWorldPosition, LegacyTickMultiplier);
             _movementSyncPending = true;
@@ -416,13 +503,13 @@ namespace Bee
                 transform.position = nurseryWorldPosition;
 
             _isGoingToNurseryToLayLarva = false;
+            _goingToNurseryTicks = 0;
             _isLayingLarva = true;
             _layLarvaTicksRemaining = LegacyTickMultiplier;
             _currentAction = new BeeAction(ActionType.Fertilizing, nurseryWorldPosition, LegacyTickMultiplier);
             _movementSyncPending = false;
 
-            if (queenSpriteRenderer != null)
-                queenSpriteRenderer.color = layingLarvaColor;
+            SetVisualState(QueenVisualState.LayingLarva);
 
             if (_assignedNursery != null)
                 _assignedNursery.TryCreateLarva();
@@ -437,8 +524,7 @@ namespace Bee
             _layLarvaTicksRemaining = 0;
             _assignedNursery = null;
 
-            if (queenSpriteRenderer != null)
-                queenSpriteRenderer.color = _awakeColor;
+            SetVisualState(QueenVisualState.Awake);
 
             ResetLayLarvaeCountdown();
             SetCurrentActionToWandering();

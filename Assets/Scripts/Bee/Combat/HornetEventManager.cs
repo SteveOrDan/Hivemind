@@ -174,7 +174,7 @@ namespace Bee.Combat
             else combat.Engage(_activeHornet);
         }
 
-        [ServerRpc(RequireOwnership = false)]
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
         public void RequestToggleBeeServerRpc(ulong beeNetworkObjectId)
         {
             if (!IsServer || _activeHornet == null) return;
