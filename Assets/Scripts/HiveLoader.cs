@@ -288,8 +288,122 @@ public class HiveLoader : MonoBehaviour, ILoadable
         placedNursery.SetOwnerPlayerId(ownerPlayerId);
     }
 
+    public void RemoveHive(ulong playerId)
+    {
+        if (!HiveRegistry.TryGet(playerId, out var entry)) return;
+
+        if (entry.HiveData != null && entry.HiveData.rooms != null)
+            foreach (var room in entry.HiveData.rooms)
+            {
+                if (room.furniture != null)
+                    foreach (var furniture in room.furniture)
+                    {
+                        var localCells = FurnitureEditModeManager.Instance.GetFootprintSubCells(
+                            furniture.id,
+                            new Vector3Int(furniture.pivotCellPosition.x, furniture.pivotCellPosition.y),
+                            furniture.rotationAngle,
+                            furniture.isMirrored);
+                        var position = ReleaseSubCells(localCells, furniture.pivotCellPosition, entry.AxialOffset);
+                        DestroyPlacedAt(FurnitureRegistry.Instance.PlacedFurniture, position);
+                    }
+
+                if (room.workbenches != null)
+                    foreach (var workbench in room.workbenches)
+                    {
+                        var localCells = WorkbenchEditModeManager.Instance.GetFootprintSubCells(
+                            workbench.id,
+                            new Vector3Int(workbench.pivotCellPosition.x, workbench.pivotCellPosition.y),
+                            workbench.rotationAngle,
+                            workbench.isMirrored);
+                        var position = ReleaseSubCells(localCells, workbench.pivotCellPosition, entry.AxialOffset);
+                        DestroyPlacedAt(WorkbenchesRegistry.Instance.PlacedWorkbenches, position);
+                    }
+
+                if (room.nurseries != null)
+                    foreach (var nursery in room.nurseries)
+                    {
+                        var localCells = NurseriesManager.Instance.GetFootprintSubCells(
+                            nursery.id,
+                            new Vector3Int(nursery.pivotCellPosition.x, nursery.pivotCellPosition.y));
+                        var position = ReleaseSubCells(localCells, nursery.pivotCellPosition, entry.AxialOffset);
+                        DestroyPlacedAt(NurseriesManager.Instance.Nurseries, position);
+                    }
+            }
+
+        if (entry.PlayerHive != null) Destroy(entry.PlayerHive.gameObject);
+
+        HiveRegistry.Unregister(playerId);
+
+        if (CellEditModeManager.Instance != null)
+            CellEditModeManager.Instance.RemovePlayerCells(playerId);
+    }
+
+    private Vector3 ReleaseSubCells(List<Vector3Int> localCells, Vector2Int localPivot, Vector2Int axialOffset)
+    {
+        var translatedPivot = TranslateSubGridPivot(localPivot, axialOffset);
+        var dx = translatedPivot.x - localPivot.x;
+        var dy = translatedPivot.y - localPivot.y;
+
+        foreach (var cell in localCells)
+            SubGridManager.OccupiedSubCells.Remove(new Vector3Int(cell.x + dx, cell.y + dy, cell.z));
+
+        return subGrid.GetCellCenterWorld(new Vector3Int(translatedPivot.x, translatedPivot.y, 0));
+    }
+
+    private static void DestroyPlacedAt<T>(List<T> placed, Vector3 position) where T : Component
+    {
+        for (var i = placed.Count - 1; i >= 0; i--)
+        {
+            var item = placed[i];
+
+            if (item == null)
+            {
+                placed.RemoveAt(i);
+                continue;
+            }
+
+            if ((item.transform.position - position).sqrMagnitude > 0.0001f) continue;
+
+            Destroy(item.gameObject);
+            placed.RemoveAt(i);
+            return;
+        }
+    }
+
     public void DestroyAllHives()
     {
         foreach (Transform child in gridParent.transform) Destroy(child.gameObject);
+
+        if (FurnitureRegistry.Instance != null)
+        {
+            foreach (var furniture in FurnitureRegistry.Instance.PlacedFurniture)
+                if (furniture != null)
+                    Destroy(furniture.gameObject);
+
+            FurnitureRegistry.Instance.PlacedFurniture.Clear();
+        }
+
+        if (WorkbenchesRegistry.Instance != null)
+        {
+            foreach (var workbench in WorkbenchesRegistry.Instance.PlacedWorkbenches)
+                if (workbench != null)
+                    Destroy(workbench.gameObject);
+
+            WorkbenchesRegistry.Instance.PlacedWorkbenches.Clear();
+        }
+
+        if (NurseriesManager.Instance != null)
+        {
+            foreach (var nursery in NurseriesManager.Instance.Nurseries)
+                if (nursery != null)
+                    Destroy(nursery.gameObject);
+
+            NurseriesManager.Instance.Nurseries.Clear();
+        }
+
+        SubGridManager.OccupiedSubCells.Clear();
+
+        if (CellEditModeManager.Instance != null)
+            CellEditModeManager.Instance.ResetHiveState();
     }
 }

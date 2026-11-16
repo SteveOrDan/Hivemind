@@ -58,6 +58,7 @@ public class GameManager : MonoBehaviour
     private void Start()
     {
         GameLobby.Instance.onJoinAccepted.AddListener(OnJoinAccepted);
+        GameLobby.Instance.onJoinRejected.AddListener(OnJoinRejected);
         HiveSessionManager.Instance.onClientReadyToPlay.AddListener(OnClientReadyToPlay);
         NetworkSessionMonitor.Instance.onHostLost.AddListener(OnHostLost);
     }
@@ -65,6 +66,7 @@ public class GameManager : MonoBehaviour
     private void OnDestroy()
     {
         GameLobby.Instance.onJoinAccepted.RemoveListener(OnJoinAccepted);
+        GameLobby.Instance.onJoinRejected.RemoveListener(OnJoinRejected);
         HiveSessionManager.Instance.onClientReadyToPlay.RemoveListener(OnClientReadyToPlay);
         NetworkSessionMonitor.Instance.onHostLost.RemoveListener(OnHostLost);
     }
@@ -114,8 +116,27 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    private async void OnJoinRejected()
+    {
+        Debug.Log("[GameManager] Join rejected. Reconnecting...");
+
+        await GameLobby.Instance.ShutdownSession();
+        await RestartHostSilently();
+
+        onJoinFailed?.Invoke();
+    }
+
+    private void CleanupSessionWorld()
+    {
+        if (HiveLoader.Instance != null) HiveLoader.Instance.DestroyAllHives();
+        HiveRegistry.Clear();
+        if (Bee.BeeManager.Instance != null) Bee.BeeManager.Instance.ResetForNewSession();
+    }
+
     private async Task RestartHostSilently()
     {
+        if (currentGameData == null) return;
+
         var lobbyName = string.IsNullOrWhiteSpace(currentGameData.name) ? "Unnamed Hive" : currentGameData.name;
         await GameLobby.Instance.CreateLobby(lobbyName);
 
@@ -152,6 +173,7 @@ public class GameManager : MonoBehaviour
     {
         await GameLobby.Instance.ShutdownSession();
 
+        CleanupSessionWorld();
         SwitchToMainMenu();
         onSessionEnded?.Invoke();
 
@@ -162,6 +184,7 @@ public class GameManager : MonoBehaviour
 
     private void OnHostLost()
     {
+        CleanupSessionWorld();
         SwitchToMainMenu();
         onSessionEnded?.Invoke();
 

@@ -34,6 +34,7 @@ namespace Network
             GameManager.Instance.onSessionEnded.AddListener(OnSessionEnded);
             GameLobby.Instance.onJoinAccepted.AddListener(OnJoinAccepted);
             NetworkSessionMonitor.Instance.onPlayerConnected.AddListener(OnPlayerConnected);
+            NetworkSessionMonitor.Instance.onPlayerDisconnected.AddListener(OnPlayerDisconnected);
         }
 
         public override void OnDestroy()
@@ -42,6 +43,24 @@ namespace Network
             GameManager.Instance.onSessionEnded.RemoveListener(OnSessionEnded);
             GameLobby.Instance.onJoinAccepted.RemoveListener(OnJoinAccepted);
             NetworkSessionMonitor.Instance.onPlayerConnected.RemoveListener(OnPlayerConnected);
+            NetworkSessionMonitor.Instance.onPlayerDisconnected.RemoveListener(OnPlayerDisconnected);
+        }
+
+        private void OnPlayerDisconnected(ulong clientId)
+        {
+            if (!IsSpawned || !IsServer || NetworkManager.ShutdownInProgress) return;
+            if (clientId == NetworkManager.LocalClientId) return;
+
+            if (BeeManager.Instance != null) BeeManager.Instance.RemoveBeesOwnedBy(clientId);
+            if (ResourcesManager.Instance != null) ResourcesManager.Instance.UnregisterPlayer(clientId);
+
+            RemoveHiveClientRpc(clientId);
+        }
+
+        [Rpc(SendTo.ClientsAndHost)]
+        private void RemoveHiveClientRpc(ulong playerId)
+        {
+            if (HiveLoader.Instance != null) HiveLoader.Instance.RemoveHive(playerId);
         }
 
         public override void OnNetworkSpawn()

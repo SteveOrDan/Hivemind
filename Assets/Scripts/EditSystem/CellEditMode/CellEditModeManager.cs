@@ -108,6 +108,58 @@ namespace EditSystem.CellEditMode
             HiveLoader.Instance.onHivesLoaded.RemoveListener(OnHivesLoaded);
         }
 
+        public void ResetHiveState()
+        {
+            _builderStates.Clear();
+            _cellToPlayerId.Clear();
+            _cellToTilemap.Clear();
+            _lockedCells.Clear();
+            _occupiedCells.Clear();
+            _paintFrontier.Clear();
+            _playerIdToAvailableCells.Clear();
+            IsInitialized = false;
+        }
+
+        public void RemovePlayerCells(ulong playerId)
+        {
+            var removedCells = new List<Vector3Int>();
+            foreach (var (cell, ownerId) in _cellToPlayerId)
+                if (ownerId == playerId)
+                    removedCells.Add(cell);
+
+            foreach (var cell in removedCells)
+            {
+                _cellToPlayerId.Remove(cell);
+                _cellToTilemap.Remove(cell);
+                _occupiedCells.Remove(cell);
+                _lockedCells.Remove(cell);
+            }
+
+            _builderStates.Remove(playerId);
+            _playerIdToAvailableCells.Remove(playerId);
+
+            foreach (var (builderId, state) in _builderStates)
+            {
+                state.PendingDeletions.ExceptWith(removedCells);
+
+                if (state.TargetPlayerId != playerId) continue;
+
+                state.TargetPlayerId = builderId;
+                state.PendingAdditions.Clear();
+            }
+
+            var localId = NetworkManager.Singleton.LocalClientId;
+            if (currentTargetId == playerId) currentTargetId = localId;
+
+            ComputeAllPlayersAvailableCells();
+
+            if (InEditMode && EditingSystemInputHandler.Instance.InCellEditMode &&
+                _builderStates.ContainsKey(localId))
+                RepaintLocalCellOverlays();
+
+            onHiveChanged?.Invoke();
+        }
+
         public Tilemap GetCellTilemap(Vector3Int cell)
         {
             return _cellToTilemap.GetValueOrDefault(cell);

@@ -138,6 +138,7 @@ namespace Bee
         private List<BeeSnapshotData> _pendingSubmitSnapshots = new();
         private bool _snapshotEverPopulated;
         private int _lastLoggedSnapshotCount = -1;
+        private bool _snapshotCaptureSuspended;
 
         public static BeeManager Instance { get; private set; }
 
@@ -249,6 +250,13 @@ namespace Bee
         // shutdown la cattura avviene prima della distruzione delle ape.
         private void LateUpdate()
         {
+            if (_snapshotCaptureSuspended)
+                return;
+
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening
+                                                  && !NetworkManager.Singleton.IsServer)
+                return;
+
             var fresh = BuildLocalSnapshot();
             if (fresh.Count == 0)
                 return; // niente da aggiornare; teniamo l'ultimo snapshot non-vuoto
@@ -527,6 +535,63 @@ namespace Bee
         // Server-only spawn of a queen at a specific position (vs. the random-
         // navmesh-point version used for the initial wave). Used by
         // SpawnBeesFromSnapshot; same Spawn(true) network handshake.
+        public void ResetForNewSession()
+        {
+            foreach (var bee in new List<Bee>(_livingBees))
+                if (bee != null)
+                    RemoveEntity(bee.gameObject);
+
+            _livingBees.Clear();
+
+            foreach (var queen in FindObjectsByType<QueenBee>(FindObjectsSortMode.None))
+                if (queen != null)
+                    RemoveEntity(queen.gameObject);
+
+            _pendingSubmitSnapshots = new List<BeeSnapshotData>();
+            _snapshotEverPopulated = false;
+            _lastLoggedSnapshotCount = -1;
+            _snapshotCaptureSuspended = true;
+            _initialWaveSpawned = false;
+
+            if (hiveNavMesh != null)
+            {
+                hiveNavMesh.onBakeComplete.RemoveListener(HandleFirstBake);
+                hiveNavMesh.onBakeComplete.AddListener(HandleFirstBake);
+            }
+        }
+
+        public void RemoveBeesOwnedBy(ulong ownerPlayerId)
+        {
+            if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer)
+                return;
+
+            foreach (var bee in new List<Bee>(_livingBees))
+            {
+                if (bee == null || bee.OwnerPlayerId != ownerPlayerId) continue;
+
+                _livingBees.Remove(bee);
+                RemoveEntity(bee.gameObject);
+            }
+
+            foreach (var queen in FindObjectsByType<QueenBee>(FindObjectsSortMode.None))
+                if (queen != null && queen.OwnerPlayerId == ownerPlayerId)
+                    RemoveEntity(queen.gameObject);
+        }
+
+        private static void RemoveEntity(GameObject entity)
+        {
+            var netObj = entity.GetComponent<NetworkObject>();
+            if (netObj != null && netObj.IsSpawned)
+            {
+                if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer)
+                    netObj.Despawn(true);
+
+                return;
+            }
+
+            Destroy(entity);
+        }
+
         private GameObject SpawnBeeFromSnapshot(BeeSnapshotData snap, Vector3 worldPos, ulong ownerPlayerId)
         {
             var beeObject = SpawnBeeAt(
@@ -692,6 +757,7 @@ namespace Bee
             SpawnQueenAtRandom();
 
             _initialWaveSpawned = true;
+            _snapshotCaptureSuspended = false;
             var spawnedInitialBees = debugSpawnFourNonHoneyBees ? DebugInitialSpecies.Length : initialBeeCount;
             Log($"Spawned initial wave of {spawnedInitialBees} bees and one queen.");
         }

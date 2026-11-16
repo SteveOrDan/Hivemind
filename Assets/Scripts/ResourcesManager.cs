@@ -199,6 +199,15 @@ public class ResourcesManager : NetworkBehaviour
         _networkedPlayerResources[slot].Value = resourcesToAssign;
     }
 
+    public void UnregisterPlayer(ulong clientId)
+    {
+        if (!IsServer) return;
+        if (!_clientToSlot.TryGetValue(clientId, out var slot)) return;
+
+        _networkedPlayerResources[slot].Value = default;
+        _clientToSlot.Remove(clientId);
+    }
+
     private int GetNextFreeSlot()
     {
         var usedSlots = new HashSet<int>(_clientToSlot.Values);
