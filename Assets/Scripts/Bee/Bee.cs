@@ -55,6 +55,11 @@ namespace Bee
         private const int HoursPerDay = 24;
         private const int TicksPerDay = HoursPerDay * TicksPerGameHour;
         private const float ActionDestinationTolerance = 0.1f;
+        private const float ArrivalTolerance = 0.25f;
+        private const int MaxTicksWithoutLarvaProgress = 12;
+        private const float LarvaProgressEpsilon = 0.01f;
+        private float _closestLarvaDistance;
+        private int _ticksWithoutLarvaProgress;
         private const int LegacyTickMultiplier = TicksPerGameHour;
 
         [SerializeField] private BeeSpeciesRegistryScrObj speciesRegistry;
@@ -778,7 +783,7 @@ namespace Bee
             if (_selected)
                 BeeClickHandler.ClearSelection();
 
-            ReleaseAssignedWorkbenchReservation();
+            ReleaseAllWorkbenchReservations();
         }
 
         public void Initialize(BeeSpecies head, BeeSpecies body, BeeSpecies stinger)
@@ -974,6 +979,68 @@ namespace Bee
         // the combat behaviour. Set by BeeCombat on the server.
         public bool CombatOverride { get; set; }
 
+        public void ResumeAfterCombat()
+        {
+            CombatOverride = false;
+            _hasAppliedMovementAction = false;
+
+            if (_isSleeping)
+            {
+                if (_beeAgent != null)
+                {
+                    _beeAgent.SetIdle();
+                    _beeAgent.SetSleeping(true);
+                }
+
+                _movementSyncPending = false;
+                return;
+            }
+
+            if (_isFertilizingLarva)
+            {
+                FinishLarvaFertilization();
+                return;
+            }
+
+            if (_isGoingToLarvaToFertilize)
+            {
+                if (_assignedLarva == null)
+                {
+                    CancelLarvaFertilizationFlow();
+                    return;
+                }
+
+                _ticksWithoutLarvaProgress = 0;
+                _closestLarvaDistance = GetDistance2D(transform.position, _assignedLarva.transform.position);
+                _movementSyncPending = true;
+                return;
+            }
+
+            if (_isWorkingAtBench)
+            {
+                _isWorkingAtBench = false;
+                _hasLoggedWorkbenchArrival = false;
+                _actionProgress = 0;
+                SetBeeColor(Color.white);
+
+                if (_assignedBeeWorkbench != null)
+                {
+                    _currentAction = new BeeAction(
+                        ActionType.WorkingAtBench,
+                        _assignedBeeWorkbench.GetInteractionWorldPosition(transform.position.z),
+                        _assignedBeeWorkbench.GetDefaultWorkTime(),
+                        _assignedBeeWorkbench);
+                }
+                else
+                {
+                    _currentAction = null;
+                    EnsureFallbackWanderingAction();
+                }
+            }
+
+            _movementSyncPending = true;
+        }
+
         // True solo se l'ape ha tutti e tre i tratti genetici (Head/Body/Stinger) inizializzati.
         // Permette al pannello info di sapere se puo mostrare l'header con le tre body part.
         public bool HasSpeciesGenes()
@@ -1076,12 +1143,11 @@ namespace Bee
                 return false;
             }
 
-            _assignedBeeWorkbench = workbench;
-            _hasLoggedWorkbenchArrival = false;
             _pendingActions.Add(new BeeAction(
                 ActionType.WorkingAtBench,
                 workbench.GetInteractionWorldPosition(transform.position.z),
-                workbench.GetDefaultWorkTime()
+                workbench.GetDefaultWorkTime(),
+                workbench
             ));
 
             Debug.Log("[Ape] Un'ape ha messo in coda un lavoro alla workbench.");
@@ -1192,6 +1258,8 @@ namespace Bee
 
             if (_isGoingToLarvaToFertilize)
             {
+                UpdateLarvaTravelTimeout();
+
                 if (_selected)
                     RefreshSelectedBeeInfoPanel();
                 return;
@@ -1506,6 +1574,9 @@ namespace Bee
             SetBeeColor(Color.white);
             SetBeeSortingOrder(_defaultSortingOrder);
 
+            if (_currentAction != null && _currentAction.GetActionType() == ActionType.Fertilizing)
+                _currentAction = null;
+
             EnsureFallbackWanderingAction();
             _actionProgress = 0;
             _movementSyncPending = true;
@@ -1535,7 +1606,7 @@ namespace Bee
 
             var currentPosition2D = new Vector2(transform.position.x, transform.position.y);
             var larvaPosition2D = new Vector2(_assignedLarva.transform.position.x, _assignedLarva.transform.position.y);
-            return Vector2.Distance(currentPosition2D, larvaPosition2D) <= ActionDestinationTolerance;
+            return Vector2.Distance(currentPosition2D, larvaPosition2D) <= ArrivalTolerance;
         }
 
         private void UpdateCurrentAction()
@@ -1565,16 +1636,31 @@ namespace Bee
                     else if (_currentAction.GetActionType() == ActionType.Fertilizing && _assignedLarva != null)
                     {
                         _isGoingToLarvaToFertilize = true;
+                        _ticksWithoutLarvaProgress = 0;
+                        _closestLarvaDistance = GetDistance2D(transform.position, _assignedLarva.transform.position);
                         _currentAction = new BeeAction(ActionType.Fertilizing, GetAssignedLarvaWorldPosition(),
                             TicksPerGameHour);
                     }
-                    else if (_currentAction.GetActionType() == ActionType.WorkingAtBench && _assignedBeeWorkbench != null)
+                    else if (_currentAction.GetActionType() == ActionType.WorkingAtBench)
                     {
+                        var workbench = _currentAction.Workbench;
+
+                        if (workbench == null || !workbench.TryReserveSlot(this))
+                        {
+                            Debug.Log("[Ape] La workbench in coda non e piu disponibile.");
+                            _currentAction = null;
+                            _actionProgress = 0;
+                            return;
+                        }
+
                         Debug.Log("[Ape] Un'azione di lavoro e diventata l'azione corrente.");
+                        _assignedBeeWorkbench = workbench;
+                        _hasLoggedWorkbenchArrival = false;
                         _currentAction = new BeeAction(
                             ActionType.WorkingAtBench,
-                            _assignedBeeWorkbench.GetInteractionWorldPosition(transform.position.z),
-                            _assignedBeeWorkbench.GetDefaultWorkTime()
+                            workbench.GetInteractionWorldPosition(transform.position.z),
+                            workbench.GetDefaultWorkTime(),
+                            workbench
                         );
                     }
                 }
@@ -1599,7 +1685,8 @@ namespace Bee
             _currentAction = new BeeAction(
                 ActionType.WorkingAtBench,
                 Vector3.zero,
-                effectiveWorkTicks
+                effectiveWorkTicks,
+                _assignedBeeWorkbench
             );
 
             _actionProgress = 0;
@@ -1708,9 +1795,62 @@ namespace Bee
             if (_assignedBeeWorkbench == null)
                 return;
 
-            _assignedBeeWorkbench.ReleaseSlot(this);
+            if (!IsWorkbenchQueued(_assignedBeeWorkbench))
+                _assignedBeeWorkbench.ReleaseSlot(this);
+
             _assignedBeeWorkbench = null;
             _hasLoggedWorkbenchArrival = false;
+        }
+
+        private bool IsWorkbenchQueued(Workbench workbench)
+        {
+            for (var i = 0; i < _pendingActions.Count; i++)
+                if (_pendingActions[i].Workbench == workbench)
+                    return true;
+
+            return false;
+        }
+
+        private void ReleaseAllWorkbenchReservations()
+        {
+            if (_assignedBeeWorkbench != null)
+                _assignedBeeWorkbench.ReleaseSlot(this);
+
+            for (var i = 0; i < _pendingActions.Count; i++)
+                if (_pendingActions[i].Workbench != null)
+                    _pendingActions[i].Workbench.ReleaseSlot(this);
+
+            _assignedBeeWorkbench = null;
+            _hasLoggedWorkbenchArrival = false;
+        }
+
+        private void UpdateLarvaTravelTimeout()
+        {
+            if (_assignedLarva == null)
+            {
+                CancelLarvaFertilizationFlow();
+                return;
+            }
+
+            var distance = GetDistance2D(transform.position, _assignedLarva.transform.position);
+            if (distance < _closestLarvaDistance - LarvaProgressEpsilon)
+            {
+                _closestLarvaDistance = distance;
+                _ticksWithoutLarvaProgress = 0;
+                return;
+            }
+
+            _ticksWithoutLarvaProgress++;
+            if (_ticksWithoutLarvaProgress < MaxTicksWithoutLarvaProgress)
+                return;
+
+            Debug.Log("[Ape] Larva irraggiungibile: annullo la fertilizzazione.");
+            CancelLarvaFertilizationFlow();
+        }
+
+        private static float GetDistance2D(Vector3 a, Vector3 b)
+        {
+            return Vector2.Distance(new Vector2(a.x, a.y), new Vector2(b.x, b.y));
         }
 
         private void EnsureFallbackWanderingAction()
@@ -1750,7 +1890,9 @@ namespace Bee
             var agentAlreadyAligned =
                 (shouldWander && _beeAgent.CurrentState == BeeState.BeeState.Wander) ||
                 (shouldMoveToTarget && _beeAgent.CurrentState == BeeState.BeeState.MovingToTarget) ||
-                (shouldStayIdle && _beeAgent.CurrentState == BeeState.BeeState.Idle);
+                (shouldStayIdle && _beeAgent.CurrentState == BeeState.BeeState.Idle) ||
+                (shouldMoveToTarget && _beeAgent.CurrentState == BeeState.BeeState.Idle &&
+                 GetDistance2D(transform.position, destination) <= ArrivalTolerance);
 
             if (_hasAppliedMovementAction &&
                 _lastAppliedMovementActionType == actionType &&
@@ -1785,7 +1927,7 @@ namespace Bee
             if (!_currentAction.HasDestination())
                 return true;
 
-            return Vector3.Distance(transform.position, _currentAction.GetDestination()) <= ActionDestinationTolerance;
+            return GetDistance2D(transform.position, _currentAction.GetDestination()) <= ArrivalTolerance;
         }
 
         private string GetSleepStatusText()

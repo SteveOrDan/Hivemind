@@ -1,3 +1,4 @@
+using EditSystem.WorkbenchEditMode;
 using UnityEngine;
 
 namespace Bee
@@ -23,12 +24,15 @@ namespace Bee
 
 
         // Costruisce un'azione con una destinazione precisa nel mondo.
-        public BeeAction(ActionType actionType, Vector3 destination, int duration)
+        public BeeAction(ActionType actionType, Vector3 destination, int duration, Workbench workbench = null)
         {
             this._actionType = actionType;
             this._destination = destination;
             _tickDuration = duration;
+            Workbench = workbench;
         }
+
+        public Workbench Workbench { get; }
 
         // Restituisce il tipo di azione.
         public ActionType GetActionType()

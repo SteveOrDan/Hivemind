@@ -115,7 +115,7 @@ namespace Bee.BeeState
         private void UpdateMovingToTarget()
         {
             if (!_movement.HasReachedDestination) return;
-            ClearDestination();
+            SetIdle();
         }
     }
 }

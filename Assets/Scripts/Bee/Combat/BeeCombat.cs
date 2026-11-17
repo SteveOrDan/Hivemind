@@ -65,13 +65,17 @@ namespace Bee.Combat
         public void Disengage()
         {
             if (!IsServer) return;
+            if (_target == null && (_bee == null || !_bee.CombatOverride)) return;
 
             _target = null;
             _locked = false;
             _netAttacking.Value = false;
             if (_navAgent != null && !_navAgent.enabled) _navAgent.enabled = true; // give movement back
-            if (_bee != null) _bee.CombatOverride = false;
-            if (_beeAgent != null && _beeAgent.enabled) _beeAgent.StartWandering();
+
+            if (_bee != null)
+                _bee.ResumeAfterCombat();
+            else if (_beeAgent != null && _beeAgent.enabled)
+                _beeAgent.StartWandering();
         }
 
         private void Update()
