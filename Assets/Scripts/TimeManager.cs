@@ -158,6 +158,11 @@ public class TimeManager : NetworkBehaviour
     // ─── Stato interno ────────────────────────────────────────────────
 
     private float _localTimer;
+    private bool _hasResumeState;
+    private int _resumeTotalTicks;
+    private int _resumeDay = 1;
+    private bool _resumePaused;
+    private int _resumeTimeScale = 1;
     public float BaseRealSecondsPerTick => RealSecondsPerHour / TicksPerHour;
 
     // ─── Lifecycle ────────────────────────────────────────────────────
@@ -175,12 +180,26 @@ public class TimeManager : NetworkBehaviour
 
     public override void OnNetworkSpawn()
     {
+        _localTimer = 0f;
+
         if (IsServer)
         {
-            _netIsPaused.Value = initialPaused;
-            _netTimeScale.Value = Mathf.Clamp(initialTimeScale, MinTimeScale, MaxTimeScale);
-            _netTotalTicks.Value = 0;
-            _netCurrentDay.Value = 1;
+            if (_hasResumeState)
+            {
+                _netIsPaused.Value = _resumePaused;
+                _netTimeScale.Value = Mathf.Clamp(_resumeTimeScale, MinTimeScale, MaxTimeScale);
+                _netTotalTicks.Value = _resumeTotalTicks;
+                _netCurrentDay.Value = _resumeDay;
+            }
+            else
+            {
+                _netIsPaused.Value = initialPaused;
+                _netTimeScale.Value = Mathf.Clamp(initialTimeScale, MinTimeScale, MaxTimeScale);
+                _netTotalTicks.Value = 0;
+                _netCurrentDay.Value = 1;
+            }
+
+            _hasResumeState = false;
         }
 
         _netIsPaused.OnValueChanged += HandlePauseValueChanged;
@@ -215,6 +234,17 @@ public class TimeManager : NetworkBehaviour
 
     public override void OnNetworkDespawn()
     {
+        if (IsServer)
+        {
+            _hasResumeState = true;
+            _resumeTotalTicks = _netTotalTicks.Value;
+            _resumeDay = _netCurrentDay.Value;
+            _resumePaused = _netIsPaused.Value;
+            _resumeTimeScale = _netTimeScale.Value;
+        }
+
+        _localTimer = 0f;
+
         _netIsPaused.OnValueChanged -= HandlePauseValueChanged;
         _netTimeScale.OnValueChanged -= HandleTimeScaleValueChanged;
         _netTotalTicks.OnValueChanged -= HandleTotalTicksValueChanged;
@@ -232,8 +262,24 @@ public class TimeManager : NetworkBehaviour
         }
     }
 
+    public void ResetClock()
+    {
+        _hasResumeState = false;
+        _resumeTotalTicks = 0;
+        _resumeDay = 1;
+        _resumePaused = false;
+        _resumeTimeScale = 1;
+        _localTimer = 0f;
+    }
+
     private void Update()
     {
+        if (!IsSpawned)
+        {
+            _localTimer = 0f;
+            return;
+        }
+
         // Time.deltaTime e gia scalato da Time.timeScale (che impostiamo in
         // ApplyLocalTimeScale). Quindi:
         //   - se in pausa: Time.timeScale = 0 -> deltaTime = 0 -> _localTimer fermo

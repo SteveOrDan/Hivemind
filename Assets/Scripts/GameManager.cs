@@ -131,6 +131,7 @@ public class GameManager : MonoBehaviour
         if (HiveLoader.Instance != null) HiveLoader.Instance.DestroyAllHives();
         HiveRegistry.Clear();
         if (Bee.BeeManager.Instance != null) Bee.BeeManager.Instance.ResetForNewSession();
+        if (TimeManager.Instance != null) TimeManager.Instance.ResetClock();
     }
 
     private async Task RestartHostSilently()

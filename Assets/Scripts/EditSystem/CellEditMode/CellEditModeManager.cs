@@ -972,7 +972,11 @@ namespace EditSystem.CellEditMode
             state.PendingDeletions.Clear();
             state.TargetPlayerId = builderId;
 
-            if (clientIsSender) _paintFrontier.Clear();
+            if (clientIsSender)
+            {
+                _paintFrontier.Clear();
+                currentTargetId = builderId;
+            }
 
             if (InEditMode)
             {
@@ -1142,7 +1146,11 @@ namespace EditSystem.CellEditMode
             builderEntry.PlayerHive.deletionTilemap.ClearAllTiles();
 
             // Clear paint frontier for sender builder
-            if (NetworkManager.Singleton.LocalClientId == builderId) _paintFrontier.Clear();
+            if (NetworkManager.Singleton.LocalClientId == builderId)
+            {
+                _paintFrontier.Clear();
+                currentTargetId = builderId;
+            }
 
             if (InEditMode)
             {

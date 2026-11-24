@@ -22,6 +22,7 @@ namespace Bee
         public int Type;
         public Vector3 Destination;
         public int Duration;
+        public bool HasDestination;
 
         public static BeeActionData Empty => new() { Type = SentinelEmpty };
 
@@ -36,14 +37,17 @@ namespace Bee
             {
                 Type = (int)action.GetActionType(),
                 Destination = action.GetDestination(),
-                Duration = action.GetDuration()
+                Duration = action.GetDuration(),
+                HasDestination = action.HasDestination()
             };
         }
 
         public BeeAction ToBeeAction()
         {
             if (IsEmpty) return null;
-            return new BeeAction((ActionType)Type, Destination, Duration);
+            return HasDestination
+                ? new BeeAction((ActionType)Type, Destination, Duration)
+                : new BeeAction((ActionType)Type, Duration);
         }
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
@@ -51,18 +55,20 @@ namespace Bee
             serializer.SerializeValue(ref Type);
             serializer.SerializeValue(ref Destination);
             serializer.SerializeValue(ref Duration);
+            serializer.SerializeValue(ref HasDestination);
         }
 
         public bool Equals(BeeActionData other)
         {
             return Type == other.Type
                    && Destination == other.Destination
-                   && Duration == other.Duration;
+                   && Duration == other.Duration
+                   && HasDestination == other.HasDestination;
         }
 
         public override bool Equals(object obj) => obj is BeeActionData other && Equals(other);
 
-        public override int GetHashCode() => HashCode.Combine(Type, Destination, Duration);
+        public override int GetHashCode() => HashCode.Combine(Type, Destination, Duration, HasDestination);
     }
 
     [Serializable]

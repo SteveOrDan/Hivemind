@@ -595,7 +595,7 @@ namespace Bee
         // Imposta formalmente la regina nello stato wandering.
         private void SetCurrentActionToWandering()
         {
-            _currentAction = new BeeAction(ActionType.Wandering, Vector3.zero, LegacyTickMultiplier);
+            _currentAction = new BeeAction(ActionType.Wandering, LegacyTickMultiplier);
             // Debug.Log($"[QueenBee] {name} set current action to wandering.");
         }
 

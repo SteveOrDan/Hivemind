@@ -1553,7 +1553,7 @@ namespace Bee
             SetBeeColor(Color.white);
             SetBeeSortingOrder(_defaultSortingOrder);
 
-            _currentAction = new BeeAction(ActionType.Wandering, Vector3.zero, LegacyTickMultiplier);
+            _currentAction = new BeeAction(ActionType.Wandering, LegacyTickMultiplier);
             _actionProgress = 0;
             _movementSyncPending = true;
             SyncMovementWithCurrentAction();
@@ -1666,7 +1666,7 @@ namespace Bee
                 }
                 else
                 {
-                    _currentAction = new BeeAction(ActionType.Wandering, Vector3.zero, LegacyTickMultiplier);
+                    _currentAction = new BeeAction(ActionType.Wandering, LegacyTickMultiplier);
                 }
 
                 _actionProgress = 0;
@@ -1684,7 +1684,6 @@ namespace Bee
 
             _currentAction = new BeeAction(
                 ActionType.WorkingAtBench,
-                Vector3.zero,
                 effectiveWorkTicks,
                 _assignedBeeWorkbench
             );
@@ -1747,7 +1746,7 @@ namespace Bee
             if (_isSleeping || _isWorkingAtBench || HasQueuedOrActiveSleepAction())
                 return;
 
-            _pendingActions.Add(new BeeAction(ActionType.Sleeping, Vector3.zero, _sleepDurationTicks));
+            _pendingActions.Add(new BeeAction(ActionType.Sleeping, _sleepDurationTicks));
         }
 
         private bool HasQueuedOrActiveWorkbenchAction()
@@ -1858,7 +1857,7 @@ namespace Bee
             if (_currentAction != null || _pendingActions.Count > 0)
                 return;
 
-            _currentAction = new BeeAction(ActionType.Wandering, Vector3.zero, LegacyTickMultiplier);
+            _currentAction = new BeeAction(ActionType.Wandering, LegacyTickMultiplier);
             _actionProgress = 0;
         }
 

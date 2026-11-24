@@ -21,6 +21,7 @@ namespace Bee
         private readonly ActionType _actionType;
         private readonly Vector3 _destination;
         private readonly int _tickDuration;
+        private readonly bool _hasDestination;
 
 
         // Costruisce un'azione con una destinazione precisa nel mondo.
@@ -29,6 +30,16 @@ namespace Bee
             this._actionType = actionType;
             this._destination = destination;
             _tickDuration = duration;
+            _hasDestination = true;
+            Workbench = workbench;
+        }
+
+        public BeeAction(ActionType actionType, int duration, Workbench workbench = null)
+        {
+            _actionType = actionType;
+            _destination = Vector3.zero;
+            _tickDuration = duration;
+            _hasDestination = false;
             Workbench = workbench;
         }
 
@@ -55,10 +66,7 @@ namespace Bee
         // Indica se questa azione possiede una destinazione concreta.
         public bool HasDestination()
         {
-            if (_destination == Vector3.zero)
-                return false;
-
-            return true;
+            return _hasDestination;
         }
 
         // Rappresentazione testuale dell'azione utile per debug e log.

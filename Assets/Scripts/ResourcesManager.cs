@@ -97,6 +97,8 @@ public struct PlayerResources : INetworkSerializable, IEquatable<PlayerResources
 
 public class ResourcesManager : NetworkBehaviour
 {
+    private const float ConsumeEpsilon = 0.0001f;
+
     private readonly Dictionary<ulong, int> _clientToSlot = new();
 
     private readonly NetworkVariable<PlayerResources> _res0 = new();
@@ -284,16 +286,17 @@ public class ResourcesManager : NetworkBehaviour
 
     private void ConsumeRecursive(GameResource resource, float amount, List<int> availablePlayerSlots)
     {
-        if (availablePlayerSlots.Count == 0 || _clientToSlot.Count == 0)
+        if (availablePlayerSlots.Count == 0 || amount <= ConsumeEpsilon)
             return;
 
         float unpaidResAmount = 0;
         List<int> newAvailablePlayerSlots = new();
+        var share = amount / availablePlayerSlots.Count;
 
         foreach (var slot in availablePlayerSlots)
         {
             var current = _networkedPlayerResources[slot].Value;
-            var newValue = current.Get(resource) - amount / _clientToSlot.Count;
+            var newValue = current.Get(resource) - share;
 
             if (newValue < 0)
             {
@@ -309,7 +312,7 @@ public class ResourcesManager : NetworkBehaviour
             _networkedPlayerResources[slot].Value = current;
         }
 
-        if (unpaidResAmount > 0)
+        if (unpaidResAmount > ConsumeEpsilon)
             ConsumeRecursive(resource, unpaidResAmount, newAvailablePlayerSlots);
     }
 }
