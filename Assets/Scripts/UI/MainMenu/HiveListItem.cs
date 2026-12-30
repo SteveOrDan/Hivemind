@@ -65,6 +65,11 @@ namespace UI.MainMenu
             playButton.onClick.AddListener(() => _onPlay?.Invoke(Data));
         }
 
+        public void SetDeleteWarning(bool show)
+        {
+            hiveNameLabel.text = show ? "Click delete again to confirm" : Data.name;
+        }
+
         public void SetSelected(bool selected)
         {
             selectedHighlight.SetActive(selected);

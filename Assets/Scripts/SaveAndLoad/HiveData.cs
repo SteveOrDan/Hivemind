@@ -83,7 +83,7 @@ namespace SaveAndLoad
         public List<Vector2Int> cellPositions;
         public List<FurnitureData> furniture;
         public List<WorkbenchData> workbenches;
-        public List<NurseryData> nurseries;
+        public List<NurseryData> nurseries = new();
         public bool isPermaLocked;
         public bool isLocked;
 

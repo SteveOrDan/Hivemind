@@ -2,6 +2,7 @@ using Console;
 using Console.Database;
 using Console.Output;
 using Input;
+using Network;
 using TMPro;
 using Unity.Netcode;
 using UnityEngine;
@@ -12,7 +13,6 @@ namespace Chat
 {
     public class ChatUI : NetworkBehaviour
     {
-        public string playerName = "Player";
 
         [Header("Chat")] [SerializeField] private GameObject chatRoot;
 
@@ -126,7 +126,7 @@ namespace Chat
                 return;
             }
 
-            var formatted = $"> <b>[{playerName}]</b>: {message}";
+            var formatted = $"> <b>[{GameLobby.Instance.PlayerName}]</b>: {message}";
             chatNetworkManager.Send(formatted);
         }
 

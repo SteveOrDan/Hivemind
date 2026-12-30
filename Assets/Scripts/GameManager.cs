@@ -73,17 +73,19 @@ public class GameManager : MonoBehaviour
 
     // HOST - called when the player selects a hive and enters the game
 
-    public async Task StartHostSession(GameData gameData) // Used in: Start game as host
+    /// Returns false, staying in the menu, if the online session could not be created.
+    public async Task<bool> StartHostSession(GameData gameData) // Used in: Start game as host
     {
         currentGameData = gameData;
 
         var lobbyName = string.IsNullOrWhiteSpace(gameData.name) ? "Unnamed Hive" : gameData.name;
-        await GameLobby.Instance.CreateLobby(lobbyName);
+        if (!await GameLobby.Instance.CreateLobby(lobbyName)) return false;
 
         SwitchToGame();
         onSessionStarted?.Invoke();
 
         Debug.Log("[GameManager] Host session started.");
+        return true;
     }
 
     // HOST trying to join a friend's session
@@ -132,6 +134,7 @@ public class GameManager : MonoBehaviour
         HiveRegistry.Clear();
         if (Bee.BeeManager.Instance != null) Bee.BeeManager.Instance.ResetForNewSession();
         if (TimeManager.Instance != null) TimeManager.Instance.ResetClock();
+        if (ResourcesManager.Instance != null) ResourcesManager.Instance.ResetForNewSession();
     }
 
     private async Task RestartHostSilently()
@@ -139,7 +142,13 @@ public class GameManager : MonoBehaviour
         if (currentGameData == null) return;
 
         var lobbyName = string.IsNullOrWhiteSpace(currentGameData.name) ? "Unnamed Hive" : currentGameData.name;
-        await GameLobby.Instance.CreateLobby(lobbyName);
+
+        if (!await GameLobby.Instance.CreateLobby(lobbyName))
+        {
+            // Without a session the game cannot be played: go back to the menu
+            await EndSession();
+            return;
+        }
 
         SwitchToGame();
 

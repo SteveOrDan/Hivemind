@@ -25,7 +25,7 @@ namespace SaveAndLoad
 
         /// <summary>
         ///     Loads the full HiveData for the given id.
-        ///     Only called when entering the game scene.
+        ///     Returns null if the file is missing or damaged.
         /// </summary>
         GameData LoadGameData(string id);
 

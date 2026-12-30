@@ -1,12 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using EditSystem.FurnitureEditMode;
 using Input;
 using SaveAndLoad;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
 
 namespace EditSystem.CellEditMode
@@ -94,13 +94,6 @@ namespace EditSystem.CellEditMode
         private void Start()
         {
             HiveLoader.Instance.onHivesLoaded.AddListener(OnHivesLoaded);
-        }
-
-        private void Update()
-        {
-            if (Keyboard.current.digit1Key.wasPressedThisFrame)
-                foreach (var pair in _cellToPlayerId)
-                    Debug.Log($"Cell {pair.Key} owned by player {pair.Value}");
         }
 
         private void OnDisable()
@@ -421,7 +414,12 @@ namespace EditSystem.CellEditMode
                 }
             }
 
-            // TODO: Synchronize PlayerNumTag with server
+            foreach (var room in entry.HiveData.rooms)
+                if (room.isLocked || room.isPermaLocked)
+                    foreach (var cell in room.cellPositions)
+                        _lockedCells.Add(
+                            (Vector3Int)HexGrid.AxialToOddQ(HexGrid.OddQToAxial(cell) + entry.AxialOffset));
+
             playerHive.SetPlayerNumTag(entry.PlayerNumTag);
 
             // Populate _builderStates
@@ -693,6 +691,10 @@ namespace EditSystem.CellEditMode
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
         private void TryDeleteCellServerRpc(Vector3Int cell, RpcParams rpcParams = default)
         {
+            if (_lockedCells.Contains(cell) || FurnitureEditModeManager.Instance.HasItemOn(cell))
+                // Return silently, no changes applied
+                return;
+
             // Check if someone else has that cell already marked for deletion
             foreach (var builderState in _builderStates.Values)
                 if (builderState.PendingDeletions.Contains(cell))
@@ -904,7 +906,7 @@ namespace EditSystem.CellEditMode
             var deleteCount = state.PendingDeletions.Count;
             var buildCount = state.PendingAdditions.Count;
 
-            // Update HiveData for everyone
+            // Update HiveData for everyone. Must run first: it looks up who owns each deleted cell in _cellToPlayerId
             UpdateGameData(state.PendingAdditions, state.PendingDeletions, state.TargetPlayerId);
 
             // Track which tilemaps lose cells so we can check them for splits afterward.

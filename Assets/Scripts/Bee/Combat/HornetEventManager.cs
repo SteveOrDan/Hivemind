@@ -75,6 +75,11 @@ namespace Bee.Combat
 
             GiantHornet.OnDefeated -= HandleHornetGone;
             GiantHornet.OnLeft -= HandleHornetGone;
+
+            // This object outlives the session: an event cut short must not block the next one.
+            StopAllCoroutines();
+            _activeHornet = null;
+            EventActive = false;
         }
 
         private void HandleDayChanged(int newDay)

@@ -46,24 +46,53 @@ namespace SaveAndLoad
 
         public List<HiveSummary> GetAllSummaries()
         {
-            if (!File.Exists(_manifestPath))
-                return new List<HiveSummary>();
-
             try
             {
-                var json = File.ReadAllText(_manifestPath);
-                var wrapper = JsonUtility.FromJson<ManifestWrapper>(json);
-                return wrapper?.summaries ?? new List<HiveSummary>();
+                if (File.Exists(_manifestPath))
+                {
+                    var wrapper = JsonUtility.FromJson<ManifestWrapper>(File.ReadAllText(_manifestPath));
+                    if (wrapper?.summaries != null) return wrapper.summaries;
+                }
             }
             catch (Exception e)
             {
                 Debug.LogError($"[SaveAndLoadSystem] Failed to read manifest: {e.Message}");
-                return new List<HiveSummary>();
             }
+
+            return RebuildSummaries();
+        }
+
+        // The manifest is missing or unreadable. Returning an empty list would make the next
+        // write drop every existing hive, so list the hive files themselves instead.
+        private List<HiveSummary> RebuildSummaries()
+        {
+            var summaries = new List<HiveSummary>();
+
+            foreach (var filePath in Directory.GetFiles(_hivesDirectory, "hive_*.json"))
+                try
+                {
+                    var data = JsonUtility.FromJson<GameData>(File.ReadAllText(filePath));
+                    if (data == null) continue;
+
+                    summaries.Add(new HiveSummary
+                    {
+                        id = data.id,
+                        name = data.name,
+                        createdAt = File.GetCreationTimeUtc(filePath).ToString("o")
+                    });
+                }
+                catch (Exception e)
+                {
+                    Debug.LogError($"[SaveAndLoadSystem] Skipping unreadable {filePath}: {e.Message}");
+                }
+
+            return summaries;
         }
 
         public HiveSummary CreateHive(string hiveName)
         {
+            // Read before writing the hive file: a rebuilt list would already contain it
+            var summaries = GetAllSummaries();
             var summary = HiveSummary.CreateNew(hiveName);
 
             // Create starting rooms
@@ -78,7 +107,6 @@ namespace SaveAndLoad
             WriteGameDataFile(newGameData);
 
             // Add the summary to the manifest
-            var summaries = GetAllSummaries();
             summaries.Add(summary);
             WriteManifest(summaries);
 
@@ -119,14 +147,17 @@ namespace SaveAndLoad
 
             if (!File.Exists(filePath))
             {
-                Debug.LogWarning($"[SaveAndLoadSystem] Hive file not found for id {id}. Returning empty data.");
-                return GameData.Create();
+                Debug.LogError($"[SaveAndLoadSystem] Hive file not found for id {id}.");
+                return null;
             }
 
             try
             {
                 var json = File.ReadAllText(filePath);
-                _activeGameData = JsonUtility.FromJson<GameData>(json);
+                var data = JsonUtility.FromJson<GameData>(json);
+                if (data == null) throw new InvalidDataException("the file is empty");
+
+                _activeGameData = data;
 
                 if (autosaveEnabled) StartAutosave();
 
@@ -135,7 +166,7 @@ namespace SaveAndLoad
             catch (Exception e)
             {
                 Debug.LogError($"[SaveAndLoadSystem] Failed to load hive {id}: {e.Message}");
-                return GameData.Create();
+                return null;
             }
         }
 
@@ -178,7 +209,7 @@ namespace SaveAndLoad
             {
                 var wrapper = new ManifestWrapper { summaries = summaries };
                 var json = JsonUtility.ToJson(wrapper, true);
-                File.WriteAllText(_manifestPath, json);
+                WriteFileSafely(_manifestPath, json);
             }
             catch (Exception e)
             {
@@ -192,12 +223,22 @@ namespace SaveAndLoad
             {
                 var json = JsonUtility.ToJson(data, true);
                 var filePath = GameDataFilePath(data.id);
-                File.WriteAllText(filePath, json);
+                WriteFileSafely(filePath, json);
             }
             catch (Exception e)
             {
                 Debug.LogError($"[SaveAndLoadSystem] Failed to write hive data {data.id}: {e.Message}");
             }
+        }
+
+        // A crash while writing only damages the temporary file, never the existing save.
+        private static void WriteFileSafely(string path, string content)
+        {
+            var tempPath = path + ".tmp";
+            File.WriteAllText(tempPath, content);
+
+            if (File.Exists(path)) File.Replace(tempPath, path, null);
+            else File.Move(tempPath, path);
         }
 
         private string GameDataFilePath(string id)

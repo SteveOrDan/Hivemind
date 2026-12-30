@@ -121,6 +121,21 @@ public class ResourcesManager : NetworkBehaviour
         InitializeResources();
     }
 
+    // This object outlives the session, so slots may still hold values from the last one.
+    public override void OnNetworkSpawn()
+    {
+        if (!IsServer) return;
+
+        for (var slot = 0; slot < _networkedPlayerResources.Length; slot++)
+            if (!_clientToSlot.ContainsValue(slot))
+                _networkedPlayerResources[slot].Value = default;
+    }
+
+    public void ResetForNewSession()
+    {
+        _clientToSlot.Clear();
+    }
+
     private void Update()
     {
         if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
@@ -136,8 +151,9 @@ public class ResourcesManager : NetworkBehaviour
             var slotIndex = i;
             _networkedPlayerResources[i].OnValueChanged += (_, next) =>
             {
-                var playerId = GetClientIdFromSlot(slotIndex);
-                OnResourceValueChange(playerId, next);
+                // A slot nobody owns must not be saved: the lookup would fall back to id 0, the host.
+                if (_clientToSlot.ContainsValue(slotIndex))
+                    OnResourceValueChange(GetClientIdFromSlot(slotIndex), next);
             };
         }
     }

@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 using EditSystem.CellEditMode;
 using Input;
 using MouseInputs;
@@ -236,14 +237,21 @@ namespace EditSystem.FurnitureEditMode
             return true;
         }
 
-        private Tilemap GetRoomForSubCell(Vector3Int subCell)
+        /// True if furniture, a workbench or a nursery covers any part of this room cell
+        public bool HasItemOn(Vector3Int roomCell)
+        {
+            return SubGridManager.OccupiedSubCells.Any(subCell =>
+                GetSamplePoints(subCell).Any(point => roomGrid.WorldToCell(point) == roomCell));
+        }
+
+        private Vector3[] GetSamplePoints(Vector3Int subCell)
         {
             var center = subGrid.GetCellCenterWorld(subCell);
             center.z = 0f;
 
             var r = subGrid.cellSize.x * subGrid.transform.lossyScale.x * 0.45f;
 
-            Vector3[] samplePoints =
+            return new[]
             {
                 center,
                 center + new Vector3(r, 0, 0),
@@ -253,9 +261,12 @@ namespace EditSystem.FurnitureEditMode
                 center + new Vector3(r * 0.5f, -r * 0.866f, 0),
                 center + new Vector3(-r * 0.5f, -r * 0.866f, 0)
             };
+        }
 
+        private Tilemap GetRoomForSubCell(Vector3Int subCell)
+        {
             Tilemap room = null;
-            foreach (var point in samplePoints)
+            foreach (var point in GetSamplePoints(subCell))
             {
                 var p = point;
                 p.z = 0f;

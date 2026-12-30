@@ -3841,7 +3841,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   ticksPerHour: 6
   hoursPerDay: 24
-  realSecondsPerHour: 1
+  realSecondsPerHour: 60
   daysPerSeason: 10
   initialDayOfYearOffset: 0
   initialTimeScale: 1

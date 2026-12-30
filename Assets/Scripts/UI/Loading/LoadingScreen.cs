@@ -20,8 +20,12 @@ namespace UI.Loading
         [SerializeField] private float fadeDuration = 0.5f;
         [SerializeField] private float progressSpeed = 2f;
 
+        private const float StallTimeout = 30f;
+        private const float MessageTime = 3f;
+
         private CanvasGroup _canvasGroup;
         private bool _isShowing;
+        private float _messageUntil;
 
         private readonly List<ILoadingTask> _tasks = new();
         private float _visualProgress;
@@ -53,23 +57,44 @@ namespace UI.Loading
             if (!_isShowing) StartCoroutine(ShowCoroutine());
         }
 
+        /// Stops waiting, shows the reason to the player, then closes the screen.
+        public void Cancel(string message)
+        {
+            _tasks.Clear();
+            tipLabel.text = message;
+            _messageUntil = Time.unscaledTime + MessageTime;
+        }
+
         private IEnumerator ShowCoroutine()
         {
             _isShowing = true;
+            _messageUntil = 0f;
 
             if (tipsData != null)
                 tipLabel.text = tipsData.GetRandom();
 
             yield return StartCoroutine(Fade(0f, 1f));
 
-            var startTime = Time.time;
+            var startTime = Time.unscaledTime;
+            var lastProgress = -1f;
+            var lastProgressTime = startTime;
 
             while (!AllDone() || _visualProgress < 1f)
             {
                 var realProgress = CalculateProgress();
 
+                if (!Mathf.Approximately(realProgress, lastProgress))
+                {
+                    lastProgress = realProgress;
+                    lastProgressTime = Time.unscaledTime;
+                }
+                else if (!AllDone() && Time.unscaledTime - lastProgressTime > StallTimeout)
+                {
+                    Cancel("This is taking too long. Check your connection and try again.");
+                }
+
                 if (realProgress > _visualProgress)
-                    _visualProgress = Mathf.MoveTowards(_visualProgress, realProgress, Time.deltaTime * progressSpeed);
+                    _visualProgress = Mathf.MoveTowards(_visualProgress, realProgress, Time.unscaledDeltaTime * progressSpeed);
 
                 progressBar.fillAmount = _visualProgress;
                 yield return null;
@@ -78,9 +103,11 @@ namespace UI.Loading
             progressBar.fillAmount = 1f;
             _visualProgress = 1f;
 
-            var elapsed = Time.time - startTime;
+            var elapsed = Time.unscaledTime - startTime;
             if (elapsed < minimumDisplayTime)
-                yield return new WaitForSeconds(minimumDisplayTime - elapsed);
+                yield return new WaitForSecondsRealtime(minimumDisplayTime - elapsed);
+
+            while (Time.unscaledTime < _messageUntil) yield return null;
 
             yield return StartCoroutine(Fade(1f, 0f));
 
@@ -115,7 +142,7 @@ namespace UI.Loading
 
             while (elapsed < fadeDuration)
             {
-                elapsed += Time.deltaTime;
+                elapsed += Time.unscaledDeltaTime;
                 _canvasGroup.alpha = Mathf.Lerp(from, to, elapsed / fadeDuration);
                 yield return null;
             }

@@ -1,4 +1,5 @@
-﻿using TMPro;
+﻿using SaveAndLoad;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,6 +13,8 @@ namespace UI.MainMenu.Screens
         [Header("Buttons")] [SerializeField] private Button confirmButton;
 
         [SerializeField] private Button cancelButton;
+
+        public HiveSummary Hive { get; set; }
 
         private void Awake()
         {
@@ -29,7 +32,7 @@ namespace UI.MainMenu.Screens
         {
             base.Open();
 
-            hiveNameInput.text = string.Empty;
+            hiveNameInput.text = Hive.name;
         }
 
         private void OnConfirm()
@@ -43,7 +46,15 @@ namespace UI.MainMenu.Screens
                 return;
             }
 
-            // TODO: Update the existing hive data with the new name and save it
+            var gameData = SaveAndLoadSystem.Service.LoadGameData(Hive.id);
+            if (gameData != null)
+            {
+                gameData.name = hiveName;
+                SaveAndLoadSystem.Service.SaveGameData(gameData);
+            }
+
+            Hive.name = hiveName;
+            SaveAndLoadSystem.Service.UpdateSummary(Hive);
 
             MainMenuUIManager.Instance.ShowHiveSelectionScreen();
         }

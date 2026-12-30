@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using Bee;
+using EditSystem.CellEditMode;
 using SaveAndLoad;
 using Unity.Netcode;
 using Unity.Services.Authentication;
@@ -189,7 +191,8 @@ namespace Network
                 {
                     playerId = entry.Key,
                     hiveData = entry.Value.HiveData,
-                    axialOffset = entry.Value.AxialOffset
+                    axialOffset = entry.Value.AxialOffset,
+                    playerNumTag = entry.Value.PlayerNumTag
                 });
 
                 hivesToFlatten.Add((entry.Value.HiveData, entry.Value.AxialOffset));
@@ -205,13 +208,18 @@ namespace Network
                 dataList = otherHives
             };
             var otherPlayersJson = JsonUtility.ToJson(wrapper);
-            DeliverHivesDataClientRpc(otherPlayersJson, cellOffset, clientSenderId);
+
+            var freeTag = PlayerNumTag.P1;
+            while (otherHives.Any(h => h.playerNumTag == freeTag)) freeTag++;
+
+            DeliverHivesDataClientRpc(otherPlayersJson, cellOffset, freeTag, clientSenderId);
 
             var clientNetworkHiveData = new NetworkHiveData
             {
                 hiveData = clientHive,
                 playerId = clientSenderId,
                 axialOffset = cellOffset,
+                playerNumTag = freeTag,
                 playerResources = playerResources
             };
             var clientNetworkHiveDataJson = JsonUtility.ToJson(clientNetworkHiveData);
@@ -254,6 +262,7 @@ namespace Network
         private void DeliverHivesDataClientRpc(
             string otherPlayersJson,
             Vector2Int ownAxialOffset,
+            PlayerNumTag ownPlayerNumTag,
             ulong targetClientId)
         {
             if (NetworkManager.LocalClientId != targetClientId) return;
@@ -278,7 +287,8 @@ namespace Network
             {
                 hiveData = GameManager.Instance.currentGameData.hiveData,
                 playerId = targetClientId,
-                axialOffset = ownAxialOffset
+                axialOffset = ownAxialOffset,
+                playerNumTag = ownPlayerNumTag
             });
 
             onClientReadyToPlay?.Invoke();

@@ -15,23 +15,13 @@ namespace Chat
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        private void SendMessage_ServerRpc(string message, RpcParams rpcParams = default)
+        private void SendMessage_ServerRpc(string message)
         {
-            var senderId = rpcParams.Receive.SenderClientId;
-
-            // if (!handshake.IsClientAccepted(senderId))
-            // {
-            //     Debug.LogWarning($"[Chat] Blocked message from pending client {senderId}");
-            //     return;
-            // }
-            //
-            // RpcParams targetParams = RpcTarget.Group(handshake.AcceptedClients, RpcTargetUse.Temp);
-
-            // ReceiveMessage_ClientRpc(message, targetParams);
+            ReceiveMessage_ClientRpc(message);
         }
 
-        [Rpc(SendTo.SpecifiedInParams)]
-        private void ReceiveMessage_ClientRpc(string message, RpcParams rpcParams = default)
+        [Rpc(SendTo.ClientsAndHost)]
+        private void ReceiveMessage_ClientRpc(string message)
         {
             OnMessageReceived?.Invoke(message);
         }

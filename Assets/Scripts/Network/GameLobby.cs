@@ -55,6 +55,7 @@ namespace Network
 
         private string _playerName;
         private float _pollTimer;
+        private Task<bool> _signInTask;
         public static GameLobby Instance { get; private set; }
 
         public Lobby JoinedLobby { get; private set; }
@@ -92,7 +93,16 @@ namespace Network
             DontDestroyOnLoad(gameObject);
 
             _playerName = PlayerPrefs.GetString(PlayerNamePrefsKey, "Player" + Random.Range(0, 1000));
-            _ = InitializeUnityAuthentication();
+            _ = EnsureSignedIn();
+        }
+
+        // Waits for a sign-in already in progress, or retries one that failed (e.g. started offline)
+        private Task<bool> EnsureSignedIn()
+        {
+            if (_signInTask == null || (_signInTask.IsCompleted && !_signInTask.Result))
+                _signInTask = InitializeUnityAuthentication();
+
+            return _signInTask;
         }
 
         private void Update()
@@ -101,35 +111,42 @@ namespace Network
             HandlePolling();
         }
 
-        private async Task InitializeUnityAuthentication()
+        private async Task<bool> InitializeUnityAuthentication()
         {
             try
             {
-                if (UnityServices.State == ServicesInitializationState.Initialized) return;
+                if (UnityServices.State != ServicesInitializationState.Initialized)
+                {
+                    var options = new InitializationOptions();
+                    options.SetProfile(Random.Range(0, 100000).ToString());
 
-                var options = new InitializationOptions();
-                options.SetProfile(Random.Range(0, 100000).ToString());
+                    await UnityServices.InitializeAsync(options);
+                }
 
-                await UnityServices.InitializeAsync(options);
-                await AuthenticationService.Instance.SignInAnonymouslyAsync();
+                if (!AuthenticationService.Instance.IsSignedIn)
+                    await AuthenticationService.Instance.SignInAnonymouslyAsync();
 
                 Debug.Log($"[GameLobby] Signed in as {AuthenticationService.Instance.PlayerId}");
+                return true;
             }
             catch (Exception e)
             {
                 Debug.LogError($"[GameLobby] Auth failed: {e.Message}");
+                return false;
             }
         }
 
-        public async Task CreateLobby(string lobbyName)
+        public async Task<bool> CreateLobby(string lobbyName)
         {
             try
             {
+                if (!await EnsureSignedIn()) return false;
+
                 var allocation = await AllocateRelay();
-                if (allocation == null) return;
+                if (allocation == null) return false;
 
                 var relayJoinCode = await GetRelayJoinCode(allocation);
-                if (relayJoinCode == null) return;
+                if (relayJoinCode == null) return false;
 
                 onRelayCreated?.Invoke();
 
@@ -157,7 +174,7 @@ namespace Network
                     .GetComponent<UnityTransport>()
                     .SetRelayServerData(allocation.ToRelayServerData("wss"));
 
-                NetworkManager.Singleton.StartHost();
+                if (!NetworkManager.Singleton.StartHost()) throw new Exception("StartHost failed");
 
                 onHostStarted?.Invoke();
 
@@ -167,10 +184,13 @@ namespace Network
                 _isPolling = true;
 
                 Debug.Log($"[GameLobby] Session started. Code: {JoinedLobby.LobbyCode}");
+                return true;
             }
             catch (Exception e)
             {
                 Debug.LogError($"[GameLobby] CreateLobby failed: {e.Message}");
+                await ShutdownSession();
+                return false;
             }
         }
 
@@ -336,7 +356,7 @@ namespace Network
         {
             if (!_isPolling || JoinedLobby == null) return;
 
-            _pollTimer -= Time.deltaTime;
+            _pollTimer -= Time.unscaledDeltaTime;
             if (_pollTimer > 0f) return;
 
             _pollTimer = PollInterval;
@@ -401,8 +421,9 @@ namespace Network
             if (statusData.Value == nameof(JoinStatus.Accepted))
             {
                 _isPolling = false;
-                await ConnectAsClient();
-                onJoinAccepted?.Invoke();
+
+                if (await ConnectAsClient()) onJoinAccepted?.Invoke();
+                else onJoinRejected?.Invoke(); // same recovery: go back to hosting our own hive
             }
             else if (statusData.Value == nameof(JoinStatus.Rejected))
             {
@@ -411,26 +432,28 @@ namespace Network
             }
         }
 
-        private async Task ConnectAsClient()
+        private async Task<bool> ConnectAsClient()
         {
             try
             {
                 var relayJoinCode = JoinedLobby.Data[RelayJoinCodeKey].Value;
 
                 var joinAllocation = await JoinRelay(relayJoinCode);
-                if (joinAllocation == null) return;
+                if (joinAllocation == null) return false;
 
                 NetworkManager.Singleton
                     .GetComponent<UnityTransport>()
                     .SetRelayServerData(joinAllocation.ToRelayServerData("wss"));
 
-                NetworkManager.Singleton.StartClient();
+                if (!NetworkManager.Singleton.StartClient()) return false;
 
                 Debug.Log("[GameLobby] NGO client started - connecting to host.");
+                return true;
             }
             catch (Exception e)
             {
                 Debug.LogError($"[GameLobby] ConnectAsClient failed: {e.Message}");
+                return false;
             }
         }
 
@@ -490,7 +513,7 @@ namespace Network
         private void HandleHeartbeat()
         {
             if (!IsLobbyHost) return;
-            _heartbeatTimer -= Time.deltaTime;
+            _heartbeatTimer -= Time.unscaledDeltaTime;
             if (_heartbeatTimer > 0f) return;
             _heartbeatTimer = HeartbeatInterval;
             LobbyService.Instance.SendHeartbeatPingAsync(JoinedLobby.Id);

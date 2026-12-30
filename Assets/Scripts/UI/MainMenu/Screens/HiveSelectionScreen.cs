@@ -24,6 +24,7 @@ namespace UI.MainMenu.Screens
 
         private IHiveService _hiveService;
         private HiveListItem _selectedItem;
+        private bool _confirmingDelete;
 
         private void Awake()
         {
@@ -73,7 +74,17 @@ namespace UI.MainMenu.Screens
 
             var gameData = SaveAndLoadSystem.Service.LoadGameData(hive.id);
 
-            await GameManager.Instance.StartHostSession(gameData);
+            if (gameData == null)
+            {
+                LoadingScreen.Instance.Cancel("This hive's save file is missing or damaged.");
+                return;
+            }
+
+            if (!await GameManager.Instance.StartHostSession(gameData))
+            {
+                LoadingScreen.Instance.Cancel("Could not connect. Check your internet and try again.");
+                return;
+            }
 
             InputManager.Instance.SwitchContext(InputContext.Game);
         }
@@ -86,17 +97,28 @@ namespace UI.MainMenu.Screens
         private void OnEdit()
         {
             if (_selectedItem == null) return;
-            MainMenuUIManager.Instance.ShowEditHiveScreen();
+            MainMenuUIManager.Instance.ShowEditHiveScreen(_selectedItem.Data);
         }
 
         private void OnDelete()
         {
             if (_selectedItem == null) return;
 
-            // TODO: Add confirmation dialog before deletion
+            if (!_confirmingDelete)
+            {
+                SetConfirmingDelete(true);
+                return;
+            }
 
             _hiveService.DeleteHive(_selectedItem.Data.id);
             Refresh();
+        }
+
+        // Deleting cannot be undone, so it takes a second click on the button
+        private void SetConfirmingDelete(bool confirming)
+        {
+            _confirmingDelete = confirming;
+            if (_selectedItem != null) _selectedItem.SetDeleteWarning(confirming);
         }
 
         private void OnBack()
@@ -115,6 +137,7 @@ namespace UI.MainMenu.Screens
 
         private void OnItemSelected(HiveListItem item)
         {
+            SetConfirmingDelete(false);
             if (_selectedItem != null) _selectedItem.SetSelected(false);
 
             _selectedItem = item;
@@ -126,6 +149,7 @@ namespace UI.MainMenu.Screens
         {
             ClearList();
             _selectedItem = null;
+            _confirmingDelete = false;
             UpdateButtonStates();
 
             var hives = _hiveService.GetAllSummaries();

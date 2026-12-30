@@ -1,3 +1,4 @@
+using SaveAndLoad;
 using UI.MainMenu.Screens;
 using UnityEngine;
 
@@ -10,7 +11,7 @@ namespace UI.MainMenu
 
         [SerializeField] private ScreenUI hiveSelectionScreen;
         [SerializeField] private ScreenUI hiveCreationScreen;
-        [SerializeField] private ScreenUI hiveEditScreen;
+        [SerializeField] private HiveEditScreen hiveEditScreen;
         [SerializeField] private ScreenUI settingsScreen;
 
         private ScreenUI _currentScreen;
@@ -51,8 +52,9 @@ namespace UI.MainMenu
             SwitchTo(hiveCreationScreen);
         }
 
-        public void ShowEditHiveScreen()
+        public void ShowEditHiveScreen(HiveSummary hive)
         {
+            hiveEditScreen.Hive = hive;
             SwitchTo(hiveEditScreen);
         }
 
