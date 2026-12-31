@@ -12315,6 +12315,7 @@ MonoBehaviour:
   rejectButton: {fileID: 7024595051085585069}
   sendRequestButton: {fileID: 6660056775555732178}
   roomCodeInput: {fileID: 1552347931379741901}
+  disconnectButton: {fileID: 289968453}
   tabsController: {fileID: 1568754980}
 --- !u!4 &1568754979
 Transform:

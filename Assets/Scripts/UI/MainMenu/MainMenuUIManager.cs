@@ -1,6 +1,8 @@
+using Input;
 using SaveAndLoad;
 using UI.MainMenu.Screens;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace UI.MainMenu
 {
@@ -15,6 +17,7 @@ namespace UI.MainMenu
         [SerializeField] private ScreenUI settingsScreen;
 
         private ScreenUI _currentScreen;
+        private PlayerInputActions.MainMenuActions _menuActions;
         public static MainMenuUIManager Instance { get; private set; }
 
         private void Awake()
@@ -30,6 +33,22 @@ namespace UI.MainMenu
             CloseAllScreens();
 
             ShowMainMenuScreen();
+        }
+
+        private void OnEnable()
+        {
+            _menuActions = InputManager.Instance.MainMenu;
+            _menuActions.Back.performed += OnBack;
+        }
+
+        private void OnDisable()
+        {
+            _menuActions.Back.performed -= OnBack;
+        }
+
+        private void OnBack(InputAction.CallbackContext ctx)
+        {
+            _currentScreen.Back();
         }
 
         public void ShowMainMenuScreen()

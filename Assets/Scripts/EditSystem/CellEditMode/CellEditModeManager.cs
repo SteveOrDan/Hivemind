@@ -88,7 +88,7 @@ namespace EditSystem.CellEditMode
             }
 
             Instance = this;
-            DontDestroyOnLoad(gameObject);
+            // No DontDestroyOnLoad: Netcode only spawns it if it is still in its scene after loading
         }
 
         private void Start()
@@ -1229,7 +1229,7 @@ namespace EditSystem.CellEditMode
             // Discard pending changes. (CancelPlacementClientRpc clears the overlays
             // and resets pending additions/deletions — matches your "changes are gone"
             // requirement.)
-            if (IsSpawned) ExitEditModeServerRpc();
+            if (IsSpawned && !NetworkManager.ShutdownInProgress) ExitEditModeServerRpc();
         }
 
         public void OnModeActivated()

@@ -1,7 +1,6 @@
 ﻿using System.Collections.Generic;
 using TMPro;
 using UI.Loading;
-using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.Serialization;
@@ -37,6 +36,9 @@ namespace Network
         [Tooltip("Input field where the client types the room code before sending a join request.")] [SerializeField]
         private TMP_InputField roomCodeInput;
 
+        [Tooltip("Button that ends the session and returns to the main menu, for host and client.")] [SerializeField]
+        private Button disconnectButton;
+
         [Header("Tabs")]
         [Tooltip("Reference to the NetworkTabsController (usually on this same GameObject). " +
                  "Used to enable / disable the Requests tab as join requests arrive or are handled.")]
@@ -51,12 +53,12 @@ namespace Network
             rejectButton.onClick.AddListener(OnReject);
 
             sendRequestButton.onClick.AddListener(OnSendRequest);
+            if (disconnectButton != null) disconnectButton.onClick.AddListener(OnDisconnect); // not in the sandbox scene
         }
 
         private void Start()
         {
             requestPanel.SetActive(false);
-            roomCodeLabel.text = "";
 
             // No pending requests yet — Requests tab starts unavailable.
             if (tabsController != null)
@@ -66,14 +68,16 @@ namespace Network
         private void OnEnable()
         {
             GameLobby.Instance.onJoinRequestReceived.AddListener(OnJoinRequestReceived);
-            GameManager.Instance.onSessionStarted.AddListener(OnSessionStarted);
+            GameLobby.Instance.onHostStarted.AddListener(ShowRoomCode);
             GameManager.Instance.onSessionEnded.AddListener(OnSessionEnded);
+
+            ShowRoomCode(); // a normal start opens the room before this menu is switched on
         }
 
         private void OnDisable()
         {
             GameLobby.Instance.onJoinRequestReceived.RemoveListener(OnJoinRequestReceived);
-            GameManager.Instance.onSessionStarted.RemoveListener(OnSessionStarted);
+            GameLobby.Instance.onHostStarted.RemoveListener(ShowRoomCode);
             GameManager.Instance.onSessionEnded.RemoveListener(OnSessionEnded);
         }
 
@@ -83,13 +87,14 @@ namespace Network
             rejectButton.onClick.RemoveListener(OnReject);
 
             sendRequestButton.onClick.RemoveListener(OnSendRequest);
+            if (disconnectButton != null) disconnectButton.onClick.RemoveListener(OnDisconnect);
         }
 
-        private void OnSessionStarted() // Used in: Start game as host
+        // Every new room has a new code, also the one opened again after a failed join
+        private void ShowRoomCode()
         {
-            if (!NetworkManager.Singleton.IsHost) return;
-
-            roomCodeLabel.text = $"Code: {GameLobby.Instance.LobbyCode}";
+            var code = GameLobby.Instance.LobbyCode;
+            roomCodeLabel.text = string.IsNullOrEmpty(code) ? "" : $"Code: {code}";
         }
 
         private void OnSessionEnded()
@@ -152,6 +157,11 @@ namespace Network
         private async void OnSendRequest()
         {
             await GameManager.Instance.JoinFriendSession(roomCodeInput.text);
+        }
+
+        private async void OnDisconnect()
+        {
+            await GameManager.Instance.EndSession();
         }
     }
 }

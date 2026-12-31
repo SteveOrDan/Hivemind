@@ -9,6 +9,11 @@ namespace UI.MainMenu.Screens
             gameObject.SetActive(true);
         }
 
+        /// Called by the screen's back or cancel button, and by Esc
+        public virtual void Back()
+        {
+        }
+
         public virtual void Close()
         {
             gameObject.SetActive(false);

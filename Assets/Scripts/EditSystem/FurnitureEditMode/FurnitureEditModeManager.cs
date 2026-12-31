@@ -305,7 +305,7 @@ namespace EditSystem.FurnitureEditMode
             ClearPreview();
         }
 
-        private void ClearPreview()
+        public void ClearPreview()
         {
             selectedFurniture = null;
 

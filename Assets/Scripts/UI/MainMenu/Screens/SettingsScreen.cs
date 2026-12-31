@@ -11,7 +11,7 @@ namespace UI.MainMenu.Screens
 
         private void Awake()
         {
-            backButton.onClick.AddListener(OnBackClicked);
+            backButton.onClick.AddListener(Back);
         }
 
         private void OnEnable()
@@ -21,10 +21,10 @@ namespace UI.MainMenu.Screens
 
         private void OnDestroy()
         {
-            backButton.onClick.RemoveListener(OnBackClicked);
+            backButton.onClick.RemoveListener(Back);
         }
 
-        private void OnBackClicked()
+        public override void Back()
         {
             SaveSettings();
 

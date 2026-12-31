@@ -19,13 +19,13 @@ namespace UI.MainMenu.Screens
         private void Awake()
         {
             confirmButton.onClick.AddListener(OnConfirm);
-            cancelButton.onClick.AddListener(OnCancel);
+            cancelButton.onClick.AddListener(Back);
         }
 
         private void OnDestroy()
         {
             confirmButton.onClick.RemoveListener(OnConfirm);
-            cancelButton.onClick.RemoveListener(OnCancel);
+            cancelButton.onClick.RemoveListener(Back);
         }
 
         public override void Open()
@@ -59,7 +59,7 @@ namespace UI.MainMenu.Screens
             MainMenuUIManager.Instance.ShowHiveSelectionScreen();
         }
 
-        private void OnCancel()
+        public override void Back()
         {
             MainMenuUIManager.Instance.ShowHiveSelectionScreen();
         }

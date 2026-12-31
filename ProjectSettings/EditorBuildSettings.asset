@@ -11,7 +11,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/TestGame.unity
     guid: b8e5b42634a712b4ba689e71ab8f6da2
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/SandboxUIScene.unity
     guid: f404e47ccad79b641a665132dc6b426e
   m_configObjects:

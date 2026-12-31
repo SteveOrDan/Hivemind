@@ -20,15 +20,21 @@ namespace Bee.BeeMovement
         // Required by NavMeshPlus to prevent agents stalling on the Y axis.
         private const float AgentDrift = 0.0001f;
 
+        private const float MaxRecoveryDistance = 1000f;
+
         [Header("Movement")] [SerializeField] private float speed = 2f;
 
         [SerializeField] private float stoppingDistance = 0.15f;
 
         private NavMeshAgent _agent;
         private float _beeSpeedMultiplier = 1f;
+        private Vector3? _destination;
+        private bool _needsRepath;
 
         /// <summary>True when the agent has reached its current destination.</summary>
         public bool HasReachedDestination =>
+            !_needsRepath &&
+            _agent.isOnNavMesh &&
             !_agent.pathPending &&
             _agent.remainingDistance <= _agent.stoppingDistance;
 
@@ -48,6 +54,22 @@ namespace Bee.BeeMovement
 
             // NavMesh operates in 3D; constrain movement to the XY plane.
             _agent.baseOffset = 0f;
+        }
+
+        private void Update()
+        {
+            if (_destination == null || !_agent.enabled) return;
+
+            if (!_agent.isOnNavMesh)
+            {
+                // Hive edits rebake the NavMesh, which drops every path, and may delete the floor
+                // under the bee. Finds nothing until the bake is done, so this retries every frame.
+                _needsRepath = true;
+                if (NavMesh.SamplePosition(transform.position, out var hit, MaxRecoveryDistance, NavMesh.AllAreas))
+                    _agent.Warp(hit.position);
+            }
+
+            if (_needsRepath && _agent.isOnNavMesh) SetDestination(_destination.Value);
         }
 
         // ─── Public API ────────────────────────────────────────────────────
@@ -75,13 +97,17 @@ namespace Bee.BeeMovement
             if (Mathf.Abs(transform.position.x - dest.x) < AgentDrift)
                 dest.x += AgentDrift;
 
-            _agent.SetDestination(dest);
+            _destination = dest;
+            _needsRepath = !_agent.isOnNavMesh; // Update recovers first
+            if (!_needsRepath) _agent.SetDestination(dest);
         }
 
         /// <summary>Stops the agent in place and clears its current path.</summary>
         public void Stop()
         {
-            _agent.ResetPath();
+            _destination = null;
+            _needsRepath = false;
+            if (_agent.isOnNavMesh) _agent.ResetPath();
             _agent.velocity = Vector3.zero;
         }
 
@@ -92,7 +118,9 @@ namespace Bee.BeeMovement
         /// </summary>
         public void WarpToPosition(Vector3 worldPosition)
         {
-            _agent.ResetPath();
+            _destination = null;
+            _needsRepath = false;
+            if (_agent.isOnNavMesh) _agent.ResetPath();
             _agent.velocity = Vector3.zero;
             _agent.Warp(worldPosition);
             transform.position = worldPosition;

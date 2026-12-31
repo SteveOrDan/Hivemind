@@ -34,7 +34,7 @@ namespace UI.MainMenu.Screens
             createNewButton.onClick.AddListener(OnCreateNew);
             editButton.onClick.AddListener(OnEdit);
             deleteButton.onClick.AddListener(OnDelete);
-            backButton.onClick.AddListener(OnBack);
+            backButton.onClick.AddListener(Back);
         }
 
         private void OnDestroy()
@@ -43,7 +43,7 @@ namespace UI.MainMenu.Screens
             createNewButton.onClick.RemoveListener(OnCreateNew);
             editButton.onClick.RemoveListener(OnEdit);
             deleteButton.onClick.RemoveListener(OnDelete);
-            backButton.onClick.RemoveListener(OnBack);
+            backButton.onClick.RemoveListener(Back);
         }
 
         public override void Open()
@@ -121,7 +121,7 @@ namespace UI.MainMenu.Screens
             if (_selectedItem != null) _selectedItem.SetDeleteWarning(confirming);
         }
 
-        private void OnBack()
+        public override void Back()
         {
             MainMenuUIManager.Instance.ShowMainMenuScreen();
         }

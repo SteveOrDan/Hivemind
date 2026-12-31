@@ -57,6 +57,7 @@ namespace EditSystem.FurnitureEditMode
             _furnitureEditModeActions.Place.performed += OnPlace;
             _furnitureEditModeActions.Rotate.performed += OnRotate;
             _furnitureEditModeActions.Mirror.performed += OnMirror;
+            _furnitureEditModeActions.Cancel.performed += OnCancel;
         }
 
         private void OnDisable()
@@ -64,13 +65,21 @@ namespace EditSystem.FurnitureEditMode
             _furnitureEditModeActions.Place.performed -= OnPlace;
             _furnitureEditModeActions.Rotate.performed -= OnRotate;
             _furnitureEditModeActions.Mirror.performed -= OnMirror;
+            _furnitureEditModeActions.Cancel.performed -= OnCancel;
         }
 
         #region Input Callbacks
 
         private void OnPlace(InputAction.CallbackContext ctx)
         {
+            if (InputManager.Instance.PointerOverUI) return;
+
             FurnitureEditModeManager.Instance.TryPlace(_hoveredCell);
+        }
+
+        private void OnCancel(InputAction.CallbackContext ctx)
+        {
+            FurnitureEditModeManager.Instance.ClearPreview();
         }
 
         private void OnRotate(InputAction.CallbackContext ctx)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
@@ -16,12 +17,6 @@ using Random = UnityEngine.Random;
 
 namespace Network
 {
-    public enum JoinStatus
-    {
-        Pending,
-        Accepted,
-        Rejected
-    }
 
     public class JoinRequest
     {
@@ -35,9 +30,15 @@ namespace Network
         private const string PlayerNamePrefsKey = "PlayerName";
         private const string RelayJoinCodeKey = "RelayJoinCode";
         private const string PlayerNameKey = "PlayerName";
-        private const string JoinStatusKey = "JoinStatus";
+        private const string AcceptedValue = "Accepted";
         private const float HeartbeatInterval = 15f;
         private const float PollInterval = 2f;
+
+        // About 25 seconds. Counted in polls, so time spent in a paused browser tab is not held against the host
+        private const int MaxAnswerPolls = 12;
+
+        // A guest who has not connected after this many seconds closed the page: their place is freed
+        private const float AbsentTimeout = 120f;
 
         // HOST only - fires when a pending player is waiting for approval
         [HideInInspector] public UnityEvent<JoinRequest> onJoinRequestReceived;
@@ -49,7 +50,8 @@ namespace Network
         [HideInInspector] public UnityEvent onJoinRejected;
 
         private readonly Dictionary<ulong, string> _clientToLobbyId = new();
-        private readonly HashSet<string> _handledRequests = new();
+        private readonly Dictionary<string, float> _requestTimes = new(); // HOST only - when each guest asked
+        private int _answerPollsLeft;
         private float _heartbeatTimer;
         private bool _isPolling;
 
@@ -96,10 +98,11 @@ namespace Network
             _ = EnsureSignedIn();
         }
 
-        // Waits for a sign-in already in progress, or retries one that failed (e.g. started offline)
+        // Waits for a sign-in already in progress, or retries one that failed (e.g. started offline) or expired
         private Task<bool> EnsureSignedIn()
         {
-            if (_signInTask == null || (_signInTask.IsCompleted && !_signInTask.Result))
+            if (_signInTask == null || (_signInTask.IsCompleted &&
+                                        (!_signInTask.Result || !AuthenticationService.Instance.IsAuthorized)))
                 _signInTask = InitializeUnityAuthentication();
 
             return _signInTask;
@@ -123,7 +126,7 @@ namespace Network
                     await UnityServices.InitializeAsync(options);
                 }
 
-                if (!AuthenticationService.Instance.IsSignedIn)
+                if (!AuthenticationService.Instance.IsAuthorized)
                     await AuthenticationService.Instance.SignInAnonymouslyAsync();
 
                 Debug.Log($"[GameLobby] Signed in as {AuthenticationService.Instance.PlayerId}");
@@ -207,7 +210,7 @@ namespace Network
                         {
                             [playerId] = new(
                                 DataObject.VisibilityOptions.Member,
-                                nameof(JoinStatus.Accepted)
+                                AcceptedValue
                             )
                         }
                     }
@@ -226,24 +229,10 @@ namespace Network
             if (!IsLobbyHost) return;
             try
             {
-                await LobbyService.Instance.UpdateLobbyAsync(
-                    JoinedLobby.Id,
-                    new UpdateLobbyOptions
-                    {
-                        Data = new Dictionary<string, DataObject>
-                        {
-                            [playerId] = new(
-                                DataObject.VisibilityOptions.Member,
-                                nameof(JoinStatus.Rejected)
-                            )
-                        }
-                    }
-                );
-
-                await Task.Delay((int)(PollInterval * 2 * 1000));
+                // The guest sees they are no longer in the lobby, and is free to ask again
                 await LobbyService.Instance.RemovePlayerAsync(JoinedLobby.Id, playerId);
 
-                Debug.Log($"[GameLobby] Rejected and removed player: {playerId}");
+                Debug.Log($"[GameLobby] Rejected player: {playerId}");
             }
             catch (Exception e)
             {
@@ -255,27 +244,15 @@ namespace Network
         {
             try
             {
+                if (!await EnsureSignedIn()) return false;
+
+                // Being in the lobby without being accepted is the join request
                 JoinedLobby = await LobbyService.Instance.JoinLobbyByCodeAsync(
                     lobbyCode,
                     new JoinLobbyByCodeOptions { Player = CreateLocalPlayer() }
                 );
 
-                var localId = AuthenticationService.Instance.PlayerId;
-                await LobbyService.Instance.UpdatePlayerAsync(
-                    JoinedLobby.Id,
-                    localId,
-                    new UpdatePlayerOptions
-                    {
-                        Data = new Dictionary<string, PlayerDataObject>
-                        {
-                            [JoinStatusKey] = new(
-                                PlayerDataObject.VisibilityOptions.Member,
-                                nameof(JoinStatus.Pending)
-                            )
-                        }
-                    }
-                );
-
+                _answerPollsLeft = MaxAnswerPolls;
                 _isPolling = true;
 
                 Debug.Log("[GameLobby] Join request sent. Waiting for host response...");
@@ -290,33 +267,34 @@ namespace Network
 
         public async Task ShutdownSession()
         {
-            if (JoinedLobby == null) return;
-
             _isPolling = false;
-            _handledRequests.Clear();
+            _requestTimes.Clear();
             _clientToLobbyId.Clear();
 
             NetworkSessionMonitor.Instance.IsShuttingDown = true;
             NetworkManager.Singleton.Shutdown();
             NetworkSessionMonitor.Instance.IsShuttingDown = false;
 
+            if (JoinedLobby == null) return;
+
+            // Cleared before the request: a slow reply could arrive when a new lobby is already open
+            var lobbyId = JoinedLobby.Id;
+            var wasHost = IsLobbyHost;
+            JoinedLobby = null;
+
             try
             {
-                if (IsLobbyHost)
-                    await LobbyService.Instance.DeleteLobbyAsync(JoinedLobby.Id);
+                if (wasHost)
+                    await LobbyService.Instance.DeleteLobbyAsync(lobbyId);
                 else
                     await LobbyService.Instance.RemovePlayerAsync(
-                        JoinedLobby.Id,
+                        lobbyId,
                         AuthenticationService.Instance.PlayerId
                     );
             }
             catch (Exception e)
             {
                 Debug.LogError($"[GameLobby] ShutdownSession failed: {e.Message}");
-            }
-            finally
-            {
-                JoinedLobby = null;
             }
 
             Debug.Log("[GameLobby] Session shut down.");
@@ -360,6 +338,15 @@ namespace Network
             if (_pollTimer > 0f) return;
 
             _pollTimer = PollInterval;
+
+            // The host never answered: same as a rejection, go back to hosting our own hive
+            if (!IsLobbyHost && _answerPollsLeft-- <= 0)
+            {
+                _isPolling = false;
+                onJoinRejected?.Invoke();
+                return;
+            }
+
             _ = PollLobby();
         }
 
@@ -367,7 +354,10 @@ namespace Network
         {
             try
             {
-                JoinedLobby = await LobbyService.Instance.GetLobbyAsync(JoinedLobby.Id);
+                var lobby = await LobbyService.Instance.GetLobbyAsync(JoinedLobby.Id);
+                if (!_isPolling) return; // we left this lobby while waiting for the reply
+
+                JoinedLobby = lobby;
 
                 if (IsLobbyHost)
                     CheckForPendingPlayers();
@@ -376,7 +366,7 @@ namespace Network
             }
             catch (LobbyServiceException e)
             {
-                if (e.Reason == LobbyExceptionReason.LobbyNotFound)
+                if (_isPolling && e.Reason is LobbyExceptionReason.LobbyNotFound or LobbyExceptionReason.Forbidden)
                 {
                     _isPolling = false;
                     JoinedLobby = null;
@@ -387,27 +377,35 @@ namespace Network
 
         private void CheckForPendingPlayers()
         {
+            // Forget guests who left, so they can ask again
+            foreach (var id in _requestTimes.Keys.Where(id => JoinedLobby.Players.All(p => p.Id != id)).ToList())
+                _requestTimes.Remove(id);
+
             foreach (var player in JoinedLobby.Players)
             {
                 if (player.Id == AuthenticationService.Instance.PlayerId) continue;
-                if (_handledRequests.Contains(player.Id)) continue;
 
-                if (player.Data != null &&
-                    player.Data.TryGetValue(JoinStatusKey, out var statusData) &&
-                    statusData.Value == nameof(JoinStatus.Pending))
+                if (_requestTimes.TryGetValue(player.Id, out var askedAt))
                 {
-                    var playerName = player.Data.TryGetValue(PlayerNameKey, out var nameData)
-                        ? nameData.Value
-                        : "Unknown";
+                    if (Time.unscaledTime - askedAt > AbsentTimeout && !_clientToLobbyId.ContainsValue(player.Id))
+                        _ = RejectPlayer(player.Id);
 
-                    _handledRequests.Add(player.Id);
-
-                    onJoinRequestReceived?.Invoke(new JoinRequest
-                    {
-                        PlayerId = player.Id,
-                        PlayerName = playerName
-                    });
+                    continue;
                 }
+
+                _requestTimes[player.Id] = Time.unscaledTime;
+
+                // Accepted earlier in this lobby: they connect again without asking
+                if (JoinedLobby.Data != null && JoinedLobby.Data.ContainsKey(player.Id)) continue;
+
+                PlayerDataObject nameData = null;
+                player.Data?.TryGetValue(PlayerNameKey, out nameData);
+
+                onJoinRequestReceived?.Invoke(new JoinRequest
+                {
+                    PlayerId = player.Id,
+                    PlayerName = nameData?.Value ?? "Unknown"
+                });
             }
         }
 
@@ -415,21 +413,20 @@ namespace Network
         {
             var localId = AuthenticationService.Instance.PlayerId;
 
-            if (JoinedLobby.Data == null) return;
-            if (!JoinedLobby.Data.TryGetValue(localId, out var statusData)) return;
-
-            if (statusData.Value == nameof(JoinStatus.Accepted))
-            {
-                _isPolling = false;
-
-                if (await ConnectAsClient()) onJoinAccepted?.Invoke();
-                else onJoinRejected?.Invoke(); // same recovery: go back to hosting our own hive
-            }
-            else if (statusData.Value == nameof(JoinStatus.Rejected))
+            // The host rejects a guest by removing them, see RejectPlayer
+            if (JoinedLobby.Players == null || JoinedLobby.Players.All(p => p.Id != localId))
             {
                 _isPolling = false;
                 onJoinRejected?.Invoke();
+                return;
             }
+
+            if (JoinedLobby.Data == null || !JoinedLobby.Data.ContainsKey(localId)) return;
+
+            _isPolling = false;
+
+            if (await ConnectAsClient()) onJoinAccepted?.Invoke();
+            else onJoinRejected?.Invoke(); // same recovery: go back to hosting our own hive
         }
 
         private async Task<bool> ConnectAsClient()

@@ -126,13 +126,7 @@ namespace Network
 
         private void Start()
         {
-            // Snap both bookmarks to their closed position.
-            SetTabY(connectionTab, connectionClosedY);
-            SetTabY(requestsTab, requestsClosedY);
-
-            // Both content areas hidden initially; both buttons show their inactive sprite.
-            SetContentVisibility(false, false);
-            UpdateButtonSprites();
+            CloseAllTabs();
 
             // No pending requests yet — Requests tab button starts non-interactable.
             if (requestsTabButton != null)
@@ -166,13 +160,16 @@ namespace Network
         }
 
         /// <summary>
-        ///     Slides both bookmarks back up if anything is open. Called by
-        ///     NetworkUI when the session ends.
+        ///     Snaps both bookmarks closed. Called by NetworkUI when the session ends:
+        ///     the UI is switched off right after, which would freeze a slide halfway.
         /// </summary>
         public void CloseAllTabs()
         {
-            if (_state != State.AllClosed)
-                TransitionTo(State.AllClosed);
+            StopAllCoroutines();
+            _state = State.AllClosed;
+            SetTabY(connectionTab, connectionClosedY);
+            SetTabY(requestsTab, requestsClosedY);
+            ApplyVisualsForState();
         }
 
         #endregion
@@ -213,9 +210,21 @@ namespace Network
 
             // Slide only when crossing the "is anything open" boundary.
             // Open ↔ Open (different tabs) just swaps content with no slide.
-            if (wasOpen != willBeOpen)
-                AnimateBothBookmarks(willBeOpen);
+            if (wasOpen && !willBeOpen)
+            {
+                // The content stays visible until it has slid out of view
+                AnimateBothBookmarks(false, ApplyVisualsForState);
+                return;
+            }
 
+            if (wasOpen != willBeOpen)
+                AnimateBothBookmarks(true);
+
+            ApplyVisualsForState();
+        }
+
+        private void ApplyVisualsForState()
+        {
             ApplyContentVisibilityForState();
             UpdateButtonSprites();
         }
@@ -251,17 +260,17 @@ namespace Network
 
         #region Slide animation
 
-        private void AnimateBothBookmarks(bool opening)
+        private void AnimateBothBookmarks(bool opening, Action onDone = null)
         {
-            AnimateConnection(opening ? connectionOpenY : connectionClosedY);
+            AnimateConnection(opening ? connectionOpenY : connectionClosedY, onDone);
             AnimateRequests(opening ? requestsOpenY : requestsClosedY);
         }
 
-        private void AnimateConnection(float targetY)
+        private void AnimateConnection(float targetY, Action onDone)
         {
             if (connectionTab == null) return;
             if (_connectionCoroutine != null) StopCoroutine(_connectionCoroutine);
-            _connectionCoroutine = StartCoroutine(AnimateAnchoredY(connectionTab, targetY, slideDuration));
+            _connectionCoroutine = StartCoroutine(AnimateAnchoredY(connectionTab, targetY, slideDuration, onDone));
         }
 
         private void AnimateRequests(float targetY)

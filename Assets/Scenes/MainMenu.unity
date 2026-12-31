@@ -1937,6 +1937,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UI.LoadingScreen.LoadingScreen
   progressBar: {fileID: 569551930}
+  titleLabel: {fileID: 2125990737}
   tipLabel: {fileID: 1473026692}
   tipsData: {fileID: 11400000, guid: a7aab497b33810f49a51c4021298b6bd, type: 2}
   minimumDisplayTime: 1.5
@@ -7282,7 +7283,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 1000, y: 200}
+  m_SizeDelta: {x: 1600, y: 200}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2125990737
 MonoBehaviour:

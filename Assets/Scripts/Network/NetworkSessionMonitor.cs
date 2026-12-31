@@ -1,4 +1,5 @@
-﻿using Unity.Netcode;
+﻿using System.Threading.Tasks;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -12,7 +13,7 @@ namespace Network
         // HOST only - fires when a player drops from the NGO session
         [HideInInspector] public UnityEvent<ulong> onPlayerDisconnected;
 
-        // CLIENT only - fires if the connection to the host is lost mid-session
+        // Fires if the session is lost: the host dropped, or our own connection failed (host included)
         [HideInInspector] public UnityEvent onHostLost;
         public static NetworkSessionMonitor Instance { get; private set; }
 
@@ -37,6 +38,7 @@ namespace Network
         {
             NetworkManager.Singleton.OnClientConnectedCallback += OnClientConnected;
             NetworkManager.Singleton.OnClientDisconnectCallback += OnClientDisconnected;
+            NetworkManager.Singleton.OnTransportFailure += OnTransportFailure;
         }
 
         private void OnDestroy()
@@ -44,6 +46,20 @@ namespace Network
             if (NetworkManager.Singleton == null) return;
             NetworkManager.Singleton.OnClientConnectedCallback -= OnClientConnected;
             NetworkManager.Singleton.OnClientDisconnectCallback -= OnClientDisconnected;
+            NetworkManager.Singleton.OnTransportFailure -= OnTransportFailure;
+        }
+
+        // Our own connection to Relay failed. Netcode stops, but reports no disconnect
+        private async void OnTransportFailure()
+        {
+            // A session that failed to start is already handled by whoever started it
+            if (!NetworkManager.Singleton.IsListening) return;
+
+            // Clean up only once Netcode has stopped, or the clock would carry over to the next session
+            while (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening) await Task.Yield();
+
+            _ = GameLobby.Instance.LeaveLobby();
+            onHostLost?.Invoke();
         }
 
         private void OnClientConnected(ulong clientId)
@@ -63,7 +79,8 @@ namespace Network
                 onPlayerDisconnected?.Invoke(clientId);
                 _ = GameLobby.Instance.KickPlayer(clientId);
             }
-            else if (clientId == NetworkManager.ServerClientId)
+            // Leaving on purpose also ends up here, but with the shutdown already in progress
+            else if (!NetworkManager.Singleton.ShutdownInProgress)
             {
                 Debug.Log("[NetworkSessionMonitor] Host connection lost.");
                 _ = GameLobby.Instance.LeaveLobby();

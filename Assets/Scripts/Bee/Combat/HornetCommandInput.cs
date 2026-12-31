@@ -1,3 +1,4 @@
+using Input;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -16,7 +17,7 @@ namespace Bee.Combat
         private void Update()
         {
             if (Keyboard.current == null) return;
-            if (!Keyboard.current[sendKey].wasPressedThisFrame) return;
+            if (!Keyboard.current[sendKey].wasPressedThisFrame || !InputManager.Instance.Game.enabled) return;
 
             var mgr = HornetEventManager.Instance;
             if (mgr == null || !mgr.EventActive) return;

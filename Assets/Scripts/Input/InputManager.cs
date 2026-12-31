@@ -1,6 +1,7 @@
 using Bee;
 using EditSystem.WorkbenchEditMode;
 using MouseInputs;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -25,6 +26,8 @@ namespace Input
 
         private PlayerInputActions _actions;
 
+        private bool _isTyping;
+
         private bool awaitingWorkbenchSelection;
         private Bee.Bee pendingWorkbenchSelectionBee;
 
@@ -48,6 +51,8 @@ namespace Input
         public PlayerInputActions.CameraActions Camera => _actions.Camera;
         public InputContext CurrentContext { get; private set; }
 
+        public bool PointerOverUI { get; private set; }
+
         private void Awake()
         {
             if (_instance != null && _instance != this)
@@ -65,6 +70,9 @@ namespace Input
 
         private void Update()
         {
+            PointerOverUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            UpdateTyping();
+
             if (awaitingWorkbenchSelection &&
                 Keyboard.current != null &&
                 Keyboard.current.escapeKey.wasPressedThisFrame)
@@ -123,8 +131,7 @@ namespace Input
                 Debug.Log("[Lavoro][Input] Nessuna opzione del menu rilevata su questo click.");
             }
 
-            if (EventSystem.current != null &&
-                EventSystem.current.IsPointerOverGameObject())
+            if (PointerOverUI)
             {
                 Debug.Log("[Lavoro][Input] Click bloccato da EventSystem.IsPointerOverGameObject().");
                 return;
@@ -248,8 +255,23 @@ namespace Input
             awaitingWorkbenchSelection = false;
         }
 
+        // Letters typed into a text field (e.g. the room code) must not trigger game shortcuts
+        private void UpdateTyping()
+        {
+            var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            var typing = selected != null &&
+                         selected.TryGetComponent(out TMP_InputField field) && field.isFocused;
+
+            if (typing == _isTyping) return;
+
+            _isTyping = typing;
+            if (CurrentContext != InputContext.Chat) SwitchContext(CurrentContext);
+        }
+
         public void SwitchContext(InputContext newContext)
         {
+            CurrentContext = newContext;
+
             Game.Disable();
             Chat.Disable();
             MainMenu.Disable();
@@ -258,6 +280,9 @@ namespace Input
             FurnitureEditMode.Disable();
             WorkbenchEditMode.Disable();
             Camera.Disable();
+
+            // Chat needs its own keys while typing; the rest comes back when typing ends
+            if (_isTyping && newContext != InputContext.Chat) return;
 
             switch (newContext)
             {
@@ -296,8 +321,6 @@ namespace Input
                     Debug.LogError($"[InputManager] Unhandled context {newContext}");
                     break;
             }
-
-            CurrentContext = newContext;
         }
 
         private static T FindComponentInHits<T>(Collider2D[] hitColliders) where T : Component

@@ -1,5 +1,4 @@
-﻿using System.Collections.Generic;
-using Input;
+﻿using Input;
 using MouseInputs;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -72,7 +71,7 @@ namespace EditSystem.CellEditMode
             _cellEditModeActions.Delete.canceled += OnDeleteCanceled;
             _cellEditModeActions.Confirm.performed += OnConfirm;
             _cellEditModeActions.Cancel.performed += OnCancel;
-            _cellEditModeActions.ScrollBuildTarget.performed += OnScrollBuildTarget;
+            _cellEditModeActions.SelectBuildTarget.performed += OnSelectBuildTarget;
         }
 
         private void OnDisable()
@@ -83,14 +82,14 @@ namespace EditSystem.CellEditMode
             _cellEditModeActions.Delete.canceled -= OnDeleteCanceled;
             _cellEditModeActions.Confirm.performed -= OnConfirm;
             _cellEditModeActions.Cancel.performed -= OnCancel;
-            _cellEditModeActions.ScrollBuildTarget.performed -= OnScrollBuildTarget;
+            _cellEditModeActions.SelectBuildTarget.performed -= OnSelectBuildTarget;
         }
 
         #region Input Manager Callbacks
 
         private void OnPaintStarted(InputAction.CallbackContext ctx)
         {
-            _isPainting = true;
+            _isPainting = !InputManager.Instance.PointerOverUI;
         }
 
         private void OnPaintCanceled(InputAction.CallbackContext ctx)
@@ -101,7 +100,7 @@ namespace EditSystem.CellEditMode
 
         private void OnDeleteStarted(InputAction.CallbackContext ctx)
         {
-            _isDeleting = true;
+            _isDeleting = !InputManager.Instance.PointerOverUI;
         }
 
         private void OnDeleteCanceled(InputAction.CallbackContext ctx)
@@ -120,29 +119,24 @@ namespace EditSystem.CellEditMode
             CellEditModeManager.Instance.CancelPlacement();
         }
 
-        private void OnScrollBuildTarget(InputAction.CallbackContext ctx)
+        private void OnSelectBuildTarget(InputAction.CallbackContext ctx)
         {
             if (!CellEditModeManager.Instance.CanChangeTarget) return;
 
-            var scroll = ctx.ReadValue<Vector2>().y;
-            if (scroll == 0f) return;
+            // Key 1 selects player P1, key 2 selects P2, and so on
+            var playerTag = (PlayerNumTag)(int.Parse(ctx.control.name) - 1);
 
-            var playerIds = new List<ulong>(HiveRegistry.GetAllPlayerIds());
-            if (playerIds.Count <= 1) return;
+            foreach (var (playerId, entry) in HiveRegistry.GetRegistry())
+            {
+                if (entry.PlayerNumTag != playerTag) continue;
+                if (playerId == CellEditModeManager.Instance.currentTargetId) return;
 
-            var currentIdx = playerIds.IndexOf(CellEditModeManager.Instance.currentTargetId);
-            if (currentIdx < 0) currentIdx = 0;
+                CellEditModeManager.Instance.currentTargetId = playerId;
+                CellEditModeManager.Instance.ShowPaintableCells();
 
-            var dir = scroll > 0f ? 1 : -1;
-            var newIdx = (currentIdx + dir + playerIds.Count) % playerIds.Count;
-            var newTarget = playerIds[newIdx];
-
-            if (newTarget == CellEditModeManager.Instance.currentTargetId) return;
-
-            CellEditModeManager.Instance.currentTargetId = newTarget;
-            CellEditModeManager.Instance.ShowPaintableCells();
-
-            CellEditModeManager.Instance.UpdateTargetId(newTarget);
+                CellEditModeManager.Instance.UpdateTargetId(playerId);
+                return;
+            }
         }
 
         #endregion

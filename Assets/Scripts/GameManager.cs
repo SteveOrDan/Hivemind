@@ -1,8 +1,11 @@
 ﻿using System.Collections.Generic;
 using System.Threading.Tasks;
+using EditSystem;
+using Input;
 using Network;
 using SaveAndLoad;
 using UI.Loading;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
@@ -38,6 +41,9 @@ public class GameManager : MonoBehaviour
     // Set this to true from a bootstrapper that runs BEFORE GameManager.Awake()
     // (use [DefaultExecutionOrder(-200)] on the bootstrapper).
     public static bool IsSandboxMode { get; set; }
+
+    // Set while a join request is running
+    private ManualNetworkTask _joinTask;
 
     private void Awake()
     {
@@ -92,12 +98,28 @@ public class GameManager : MonoBehaviour
 
     public async Task JoinFriendSession(string roomCode) // Used in: Join friend as client
     {
+        if (_joinTask != null) return;
+
+        roomCode = roomCode.Trim();
+        if (roomCode.Length == 0) return;
+
+        // If this join failed, the friend's hive would stay loaded as ours and be saved over our own
+        if (NetworkManager.Singleton.IsClient && !NetworkManager.Singleton.IsHost)
+        {
+            Debug.LogWarning("[GameManager] Cannot join another session while being a guest.");
+            return;
+        }
+
         if (GameLobby.Instance.HasGuests)
         {
             Debug.LogWarning("[GameManager] Cannot join while having guests.");
             onJoinBlockedByGuests?.Invoke();
             return;
         }
+
+        // Our session is closed until the friend answers, so cover the game: nothing in it works
+        _joinTask = new ManualNetworkTask();
+        LoadingScreen.Instance.BeginLoadingProcess(new List<ILoadingTask> { _joinTask });
 
         await GameLobby.Instance.ShutdownSession();
 
@@ -108,6 +130,9 @@ public class GameManager : MonoBehaviour
 
         if (joined)
         {
+            // Moving the bar also restarts the loading screen's own 30 second limit
+            _joinTask?.UpdateProgress(0.5f);
+            LoadingScreen.Instance.SetTitle("WAITING FOR APPROVAL...");
             Debug.Log("[GameManager] Join request sent, waiting for host response...");
         }
         else
@@ -115,15 +140,25 @@ public class GameManager : MonoBehaviour
             Debug.Log("[GameManager] Join request failed. Reconnecting...");
 
             await RestartHostSilently();
+            FinishJoin();
         }
+    }
+
+    private void FinishJoin()
+    {
+        _joinTask?.Complete();
+        _joinTask = null;
     }
 
     private async void OnJoinRejected()
     {
         Debug.Log("[GameManager] Join rejected. Reconnecting...");
+        _joinTask?.UpdateProgress(0.9f);
+        LoadingScreen.Instance.SetTitle();
 
         await GameLobby.Instance.ShutdownSession();
         await RestartHostSilently();
+        FinishJoin();
 
         onJoinFailed?.Invoke();
     }
@@ -161,6 +196,7 @@ public class GameManager : MonoBehaviour
     private void OnJoinAccepted()
     {
         Debug.Log("[GameManager] Accepted by host, hive sync in progress...");
+        FinishJoin();
 
         var syncTask = new EventTask(HiveSessionManager.Instance.onClientReadyToPlay);
         var mergingTask = new LoadableTask(HiveLoader.Instance);
@@ -181,24 +217,31 @@ public class GameManager : MonoBehaviour
 
     public async Task EndSession()
     {
-        await GameLobby.Instance.ShutdownSession();
+        // Resources gathered since the last build are only in memory
+        if (NetworkManager.Singleton.IsHost) SaveAndLoadSystem.Service?.SaveGameData(currentGameData);
+
+        // Not awaited: closing the lobby can take seconds, only Netcode has to stop before the cleanup
+        _ = GameLobby.Instance.ShutdownSession();
+        while (NetworkManager.Singleton.IsListening) await Task.Yield();
 
         CleanupSessionWorld();
+        onSessionEnded?.Invoke(); // before the game UI is switched off, or it would miss it
         SwitchToMainMenu();
-        onSessionEnded?.Invoke();
 
         Debug.Log("[GameManager] Session ended.");
     }
 
-    // CLIENT - fires if the host connection is lost mid-session
+    // Fires on both HOST and CLIENT if the connection is lost mid-session
 
     private void OnHostLost()
     {
+        // Only visible if a loading screen is open, e.g. while joining
+        LoadingScreen.Instance.Cancel("The connection was lost.");
         CleanupSessionWorld();
-        SwitchToMainMenu();
         onSessionEnded?.Invoke();
+        SwitchToMainMenu();
 
-        Debug.Log("[GameManager] Host lost, returned to main menu.");
+        Debug.Log("[GameManager] Connection lost, returned to main menu.");
     }
 
     // UI switching
@@ -213,5 +256,9 @@ public class GameManager : MonoBehaviour
     {
         if (gameRoot != null) gameRoot.SetActive(false);
         if (mainMenuRoot != null) mainMenuRoot.SetActive(true);
+
+        // Edit mode outlives the session: left open, E would do nothing in the next game
+        if (EditingSystemInputHandler.Instance != null) EditingSystemInputHandler.Instance.ExitEditMode();
+        InputManager.Instance.SwitchContext(InputContext.MainMenu);
     }
 }

@@ -11,6 +11,7 @@ namespace UI.Loading
         [Header("UI References")] [SerializeField]
         private Image progressBar;
 
+        [SerializeField] private TextMeshProUGUI titleLabel;
         [SerializeField] private TextMeshProUGUI tipLabel;
 
         [Header("Tips")] [SerializeField] private LoadingTipsData tipsData;
@@ -48,6 +49,7 @@ namespace UI.Loading
 
         public void BeginLoadingProcess(List<ILoadingTask> initialTasks)
         {
+            SetTitle();
             _tasks.Clear();
             _visualProgress = 0f;
             progressBar.fillAmount = 0f;
@@ -55,6 +57,11 @@ namespace UI.Loading
             if (initialTasks != null) _tasks.AddRange(initialTasks);
 
             if (!_isShowing) StartCoroutine(ShowCoroutine());
+        }
+
+        public void SetTitle(string title = "LOADING...")
+        {
+            titleLabel.text = title;
         }
 
         /// Stops waiting, shows the reason to the player, then closes the screen.

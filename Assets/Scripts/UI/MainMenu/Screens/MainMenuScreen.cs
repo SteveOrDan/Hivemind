@@ -16,6 +16,7 @@ namespace UI.MainMenu.Screens
             playButton.onClick.AddListener(OnPlayClicked);
             settingsButton.onClick.AddListener(OnSettingsClicked);
             quitButton.onClick.AddListener(OnQuitClicked);
+            quitButton.gameObject.SetActive(Application.platform != RuntimePlatform.WebGLPlayer);
         }
 
         private void OnDestroy()

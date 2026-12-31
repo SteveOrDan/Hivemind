@@ -293,7 +293,7 @@ namespace EditSystem.WorkbenchEditMode
             ClearPreview();
         }
 
-        private void ClearPreview()
+        public void ClearPreview()
         {
             selectedWorkbench = null;
 

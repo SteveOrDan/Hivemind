@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Bee.BeeMovement;
 using Bee.BeeState;
 using Bee.Species;
+using Input;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.AI;
@@ -225,7 +226,7 @@ namespace Bee
             if (Keyboard.current == null)
                 return;
 
-            if (Keyboard.current[spawnHotkey].wasPressedThisFrame)
+            if (Keyboard.current[spawnHotkey].wasPressedThisFrame && InputManager.Instance.Game.enabled)
                 SpawnAtCursor();
         }
 

@@ -27,7 +27,7 @@ namespace Network
             }
 
             Instance = this;
-            DontDestroyOnLoad(gameObject);
+            // No DontDestroyOnLoad: Netcode only spawns it if it is still in its scene after loading
         }
 
         private void Start()
@@ -320,6 +320,7 @@ namespace Network
 
         private void OnSessionEnded()
         {
+            _pendingHiveSubmit = false;
             Debug.Log("[HiveSessionManager] Session ended.");
         }
     }

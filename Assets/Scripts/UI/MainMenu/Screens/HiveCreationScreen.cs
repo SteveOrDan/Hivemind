@@ -21,13 +21,13 @@ namespace UI.MainMenu.Screens
             _hiveService = SaveAndLoadSystem.Service;
 
             createNewHiveButton.onClick.AddListener(OnCreateNewHive);
-            cancelButton.onClick.AddListener(OnCancel);
+            cancelButton.onClick.AddListener(Back);
         }
 
         private void OnDestroy()
         {
             createNewHiveButton.onClick.RemoveListener(OnCreateNewHive);
-            cancelButton.onClick.RemoveListener(OnCancel);
+            cancelButton.onClick.RemoveListener(Back);
         }
 
         public override void Open()
@@ -53,7 +53,7 @@ namespace UI.MainMenu.Screens
             MainMenuUIManager.Instance.ShowHiveSelectionScreen();
         }
 
-        private void OnCancel()
+        public override void Back()
         {
             MainMenuUIManager.Instance.ShowHiveSelectionScreen();
         }

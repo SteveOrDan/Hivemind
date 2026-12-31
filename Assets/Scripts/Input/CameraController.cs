@@ -40,8 +40,7 @@ namespace Input
 
         private Transform _spawnedBackground;
 
-        private bool _ctrlPressed;
-        
+
         private float _targetOrthoSize;
 
         private void Awake()
@@ -64,11 +63,7 @@ namespace Input
 
             CinemachineCore.GetBlendOverride = BlendOverrideHandler;
             
-            _ctrlPressed = false;
-            
-            _cameraActions.Ctrl.started += _ => _ctrlPressed = true;
-            _cameraActions.Ctrl.canceled += _ => _ctrlPressed = false;
-            
+
             // Camera runs on real time: keeps moving while the sim is paused and
             // doesn't speed up at 2x/3x. (Cinemachine damps the follow on its own
             // clock, so this is what actually un-freezes the view during pause.)
@@ -90,14 +85,12 @@ namespace Input
             if (_targetOrthoSize <= 0f)
                 _targetOrthoSize = freeRoamCinemachine.Lens.OrthographicSize;
 
-            if (_ctrlPressed)
-            {
-                var zoomValue = _cameraActions.Zoom.ReadValue<float>();
-                if (Mathf.Abs(zoomValue) > 0.1f)
-                    _targetOrthoSize = Mathf.Clamp(
-                        _targetOrthoSize - Mathf.Sign(zoomValue) * zoomStep,
-                        minCameraFOV, maxCameraFOV);
-            }
+            // Over UI the wheel scrolls lists instead
+            var zoomValue = _cameraActions.Zoom.ReadValue<float>();
+            if (Mathf.Abs(zoomValue) > 0.1f && !InputManager.Instance.PointerOverUI)
+                _targetOrthoSize = Mathf.Clamp(
+                    _targetOrthoSize - Mathf.Sign(zoomValue) * zoomStep,
+                    minCameraFOV, maxCameraFOV);
 
             // Frame-rate-independent ease toward the target. Unscaled time -> smooth
             // while paused and identical speed at 1x / 2x / 3x.

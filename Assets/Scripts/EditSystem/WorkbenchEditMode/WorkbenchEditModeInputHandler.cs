@@ -57,6 +57,7 @@ namespace EditSystem.WorkbenchEditMode
             _workbenchEditModeActions.Place.performed += OnPlace;
             _workbenchEditModeActions.Rotate.performed += OnRotate;
             _workbenchEditModeActions.Mirror.performed += OnMirror;
+            _workbenchEditModeActions.Cancel.performed += OnCancel;
         }
 
         private void OnDisable()
@@ -64,13 +65,21 @@ namespace EditSystem.WorkbenchEditMode
             _workbenchEditModeActions.Place.performed -= OnPlace;
             _workbenchEditModeActions.Rotate.performed -= OnRotate;
             _workbenchEditModeActions.Mirror.performed -= OnMirror;
+            _workbenchEditModeActions.Cancel.performed -= OnCancel;
         }
 
         #region Input Callbacks
 
         private void OnPlace(InputAction.CallbackContext ctx)
         {
+            if (InputManager.Instance.PointerOverUI) return;
+
             WorkbenchEditModeManager.Instance.TryPlace(_hoveredCell);
+        }
+
+        private void OnCancel(InputAction.CallbackContext ctx)
+        {
+            WorkbenchEditModeManager.Instance.ClearPreview();
         }
 
         private void OnRotate(InputAction.CallbackContext ctx)

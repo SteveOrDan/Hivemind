@@ -364,13 +364,13 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""priority"": 0
                 },
                 {
-                    ""name"": ""ScrollBuildTarget"",
-                    ""type"": ""Value"",
+                    ""name"": ""SelectBuildTarget"",
+                    ""type"": ""Button"",
                     ""id"": ""4a76842c-3a02-4a78-899b-0bdf5f5934ec"",
-                    ""expectedControlType"": ""Vector2"",
+                    ""expectedControlType"": """",
                     ""processors"": """",
                     ""interactions"": """",
-                    ""initialStateCheck"": true,
+                    ""initialStateCheck"": false,
                     ""priority"": 0
                 }
             ],
@@ -400,7 +400,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                 {
                     ""name"": """",
                     ""id"": ""eb717ad4-1d26-41a6-a52e-d7d2caf088fa"",
-                    ""path"": ""<Keyboard>/enter"",
+                    ""path"": ""<Keyboard>/space"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",
@@ -433,11 +433,44 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                 {
                     ""name"": """",
                     ""id"": ""4b8df420-dd4c-44a5-9c26-8a89756ad81c"",
-                    ""path"": ""<Mouse>/scroll"",
+                    ""path"": ""<Keyboard>/1"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",
-                    ""action"": ""ScrollBuildTarget"",
+                    ""action"": ""SelectBuildTarget"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""c1a6f0d2-5b0e-4c39-9d57-2e8f1b7a4c02"",
+                    ""path"": ""<Keyboard>/2"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""SelectBuildTarget"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""7e3d9b14-86fa-4d21-b0c5-91a4de6f3b03"",
+                    ""path"": ""<Keyboard>/3"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""SelectBuildTarget"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""a95c2e78-1f43-4be6-8a7d-0c6b5d82ef04"",
+                    ""path"": ""<Keyboard>/4"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""SelectBuildTarget"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -692,16 +725,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""initialStateCheck"": true,
                     ""priority"": 0
-                },
-                {
-                    ""name"": ""Ctrl"",
-                    ""type"": ""Button"",
-                    ""id"": ""f13f1c15-a377-4547-962c-ddbf74541bd4"",
-                    ""expectedControlType"": """",
-                    ""processors"": """",
-                    ""interactions"": """",
-                    ""initialStateCheck"": false,
-                    ""priority"": 0
                 }
             ],
             ""bindings"": [
@@ -768,17 +791,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""groups"": """",
                     ""action"": ""Zoom"",
-                    ""isComposite"": false,
-                    ""isPartOfComposite"": false
-                },
-                {
-                    ""name"": """",
-                    ""id"": ""335f47ae-5ef7-4dee-964d-7c3ce5ab0b6a"",
-                    ""path"": ""<Keyboard>/leftCtrl"",
-                    ""interactions"": """",
-                    ""processors"": """",
-                    ""groups"": """",
-                    ""action"": ""Ctrl"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -872,7 +884,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         m_CellEditMode_Confirm = m_CellEditMode.FindAction("Confirm", throwIfNotFound: true);
         m_CellEditMode_Cancel = m_CellEditMode.FindAction("Cancel", throwIfNotFound: true);
         m_CellEditMode_CursorPosition = m_CellEditMode.FindAction("CursorPosition", throwIfNotFound: true);
-        m_CellEditMode_ScrollBuildTarget = m_CellEditMode.FindAction("ScrollBuildTarget", throwIfNotFound: true);
+        m_CellEditMode_SelectBuildTarget = m_CellEditMode.FindAction("SelectBuildTarget", throwIfNotFound: true);
         // FurnitureEditMode
         m_FurnitureEditMode = asset.FindActionMap("FurnitureEditMode", throwIfNotFound: true);
         m_FurnitureEditMode_Place = m_FurnitureEditMode.FindAction("Place", throwIfNotFound: true);
@@ -891,7 +903,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         m_Camera = asset.FindActionMap("Camera", throwIfNotFound: true);
         m_Camera_Movement = m_Camera.FindAction("Movement", throwIfNotFound: true);
         m_Camera_Zoom = m_Camera.FindAction("Zoom", throwIfNotFound: true);
-        m_Camera_Ctrl = m_Camera.FindAction("Ctrl", throwIfNotFound: true);
     }
 
     ~@PlayerInputActions()
@@ -1423,7 +1434,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     private readonly InputAction m_CellEditMode_Confirm;
     private readonly InputAction m_CellEditMode_Cancel;
     private readonly InputAction m_CellEditMode_CursorPosition;
-    private readonly InputAction m_CellEditMode_ScrollBuildTarget;
+    private readonly InputAction m_CellEditMode_SelectBuildTarget;
     /// <summary>
     /// Provides access to input actions defined in input action map "CellEditMode".
     /// </summary>
@@ -1456,9 +1467,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @CursorPosition => m_Wrapper.m_CellEditMode_CursorPosition;
         /// <summary>
-        /// Provides access to the underlying input action "CellEditMode/ScrollBuildTarget".
+        /// Provides access to the underlying input action "CellEditMode/SelectBuildTarget".
         /// </summary>
-        public InputAction @ScrollBuildTarget => m_Wrapper.m_CellEditMode_ScrollBuildTarget;
+        public InputAction @SelectBuildTarget => m_Wrapper.m_CellEditMode_SelectBuildTarget;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -1500,9 +1511,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @CursorPosition.started += instance.OnCursorPosition;
             @CursorPosition.performed += instance.OnCursorPosition;
             @CursorPosition.canceled += instance.OnCursorPosition;
-            @ScrollBuildTarget.started += instance.OnScrollBuildTarget;
-            @ScrollBuildTarget.performed += instance.OnScrollBuildTarget;
-            @ScrollBuildTarget.canceled += instance.OnScrollBuildTarget;
+            @SelectBuildTarget.started += instance.OnSelectBuildTarget;
+            @SelectBuildTarget.performed += instance.OnSelectBuildTarget;
+            @SelectBuildTarget.canceled += instance.OnSelectBuildTarget;
         }
 
         /// <summary>
@@ -1529,9 +1540,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @CursorPosition.started -= instance.OnCursorPosition;
             @CursorPosition.performed -= instance.OnCursorPosition;
             @CursorPosition.canceled -= instance.OnCursorPosition;
-            @ScrollBuildTarget.started -= instance.OnScrollBuildTarget;
-            @ScrollBuildTarget.performed -= instance.OnScrollBuildTarget;
-            @ScrollBuildTarget.canceled -= instance.OnScrollBuildTarget;
+            @SelectBuildTarget.started -= instance.OnSelectBuildTarget;
+            @SelectBuildTarget.performed -= instance.OnSelectBuildTarget;
+            @SelectBuildTarget.canceled -= instance.OnSelectBuildTarget;
         }
 
         /// <summary>
@@ -1851,7 +1862,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     private List<ICameraActions> m_CameraActionsCallbackInterfaces = new List<ICameraActions>();
     private readonly InputAction m_Camera_Movement;
     private readonly InputAction m_Camera_Zoom;
-    private readonly InputAction m_Camera_Ctrl;
     /// <summary>
     /// Provides access to input actions defined in input action map "Camera".
     /// </summary>
@@ -1871,10 +1881,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "Camera/Zoom".
         /// </summary>
         public InputAction @Zoom => m_Wrapper.m_Camera_Zoom;
-        /// <summary>
-        /// Provides access to the underlying input action "Camera/Ctrl".
-        /// </summary>
-        public InputAction @Ctrl => m_Wrapper.m_Camera_Ctrl;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -1907,9 +1913,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @Zoom.started += instance.OnZoom;
             @Zoom.performed += instance.OnZoom;
             @Zoom.canceled += instance.OnZoom;
-            @Ctrl.started += instance.OnCtrl;
-            @Ctrl.performed += instance.OnCtrl;
-            @Ctrl.canceled += instance.OnCtrl;
         }
 
         /// <summary>
@@ -1927,9 +1930,6 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @Zoom.started -= instance.OnZoom;
             @Zoom.performed -= instance.OnZoom;
             @Zoom.canceled -= instance.OnZoom;
-            @Ctrl.started -= instance.OnCtrl;
-            @Ctrl.performed -= instance.OnCtrl;
-            @Ctrl.canceled -= instance.OnCtrl;
         }
 
         /// <summary>
@@ -2166,12 +2166,12 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnCursorPosition(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "ScrollBuildTarget" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// Method invoked when associated input action "SelectBuildTarget" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnScrollBuildTarget(InputAction.CallbackContext context);
+        void OnSelectBuildTarget(InputAction.CallbackContext context);
     }
     /// <summary>
     /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "FurnitureEditMode" which allows adding and removing callbacks.
@@ -2280,12 +2280,5 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnZoom(InputAction.CallbackContext context);
-        /// <summary>
-        /// Method invoked when associated input action "Ctrl" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
-        /// </summary>
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
-        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnCtrl(InputAction.CallbackContext context);
     }
 }

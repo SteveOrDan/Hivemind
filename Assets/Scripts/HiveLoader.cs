@@ -6,6 +6,7 @@ using EditSystem.CellEditMode;
 using EditSystem.FurnitureEditMode;
 using EditSystem.NurseryEditMode;
 using EditSystem.WorkbenchEditMode;
+using Input;
 using SaveAndLoad;
 using UI.Loading;
 using UnityEngine;
@@ -57,7 +58,7 @@ public class HiveLoader : MonoBehaviour, ILoadable
 
     private void Update()
     {
-        if (Keyboard.current.pKey.wasPressedThisFrame) HiveRegistry.DebugRegistry();
+        if (Keyboard.current.pKey.wasPressedThisFrame && InputManager.Instance.Game.enabled) HiveRegistry.DebugRegistry();
     }
 
     public float InitProgress { get; private set; }
