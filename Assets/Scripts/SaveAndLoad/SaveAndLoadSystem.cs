@@ -36,7 +36,13 @@ namespace SaveAndLoad
             Service = this;
             DontDestroyOnLoad(gameObject);
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // persistentDataPath depends on the page address, which itch.io changes with every upload.
+            // Never rename this folder: players would lose their saves.
+            _hivesDirectory = "/idbfs/hivemind-3a872195/hives";
+#else
             _hivesDirectory = Path.Combine(Application.persistentDataPath, "hives");
+#endif
             _manifestPath = Path.Combine(_hivesDirectory, "manifest.json");
 
             EnsureDirectoryExists();
