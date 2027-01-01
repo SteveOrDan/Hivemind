@@ -21,17 +21,17 @@ namespace Editor
 
             _scanButtonStyle = new GUIStyle(GUI.skin.button)
             {
-                fontSize  = 13,
+                fontSize = 13,
                 fontStyle = FontStyle.Bold,
-                normal    = { textColor = Color.white },
-                hover     = { textColor = Color.cyan  },
+                normal = { textColor = Color.white },
+                hover = { textColor = Color.cyan },
             };
 
             _clearButtonStyle = new GUIStyle(GUI.skin.button)
             {
                 fontSize = 12,
-                normal    = { textColor = Color.white },
-                hover   = { textColor = new Color(1f, 0.4f, 0.4f) },
+                normal = { textColor = Color.white },
+                hover = { textColor = new Color(1f, 0.4f, 0.4f) },
             };
         }
 
@@ -74,7 +74,7 @@ namespace Editor
             EditorGUILayout.Space(4);
             DrawDefaultInspector();
         }
-        
+
         private void ScanAndRebuild()
         {
             var discovered = DiscoverCommands();
@@ -87,7 +87,7 @@ namespace Editor
                 {
                     Debug.LogWarning(
                         $"[Console] Duplicate command '{attr.Name}' " +
-                        $"in {method.DeclaringType?.FullName} — skipping.");
+                        $"in {method.DeclaringType?.FullName}, skipping it.");
                     continue;
                 }
 
@@ -96,8 +96,8 @@ namespace Editor
                 entries.Add(entry);
             }
 
-            CommandDatabaseScrObj database = (CommandDatabaseScrObj)target; 
-            
+            CommandDatabaseScrObj database = (CommandDatabaseScrObj)target;
+
             database.ReplaceAll(entries);
             AssetDatabase.SaveAssets();
 
@@ -116,9 +116,8 @@ namespace Editor
 
             foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
-                // Careful with assembly filtering: we can skip unrequired assemblies or only check specific ones
-                // if (ShouldSkip(assembly)) continue;
-                if (!ShouldCheck(assembly)) continue;
+                // Commands outside Assembly-CSharp (e.g. behind an asmdef) are not found
+                if (!assembly.FullName.StartsWith("Assembly-CSharp")) continue;
 
                 foreach (var type in assembly.GetTypes())
                 {
@@ -148,24 +147,6 @@ namespace Editor
             }
 
             return results;
-        }
-        
-        private static bool ShouldCheck(Assembly assembly)
-        {
-            var name = assembly.FullName;
-            return name.StartsWith("Assembly-CSharp") ||
-                   name.StartsWith("Assembly-CSharp-Editor");
-        }
-        
-        private static bool ShouldSkip(Assembly assembly)
-        {
-            var name = assembly.FullName;
-            return name.StartsWith("Unity") ||
-                   name.StartsWith("System") ||
-                   name.StartsWith("mscorlib") ||
-                   name.StartsWith("Mono") ||
-                   name.StartsWith("netstandard") ||
-                   name.StartsWith("nunit");
         }
     }
 }
